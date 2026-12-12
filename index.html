@@ -1078,16 +1078,17 @@ function cloudTip(){
     +(cloudState.lastErr?'<br><span style="color:#c0392b">最近错误：'+esc(cloudState.lastErr)+'</span>':'')
     +((DB.syncLog&&DB.syncLog.length)? '<br>最近同步事件：'+DB.syncLog.slice(-4).map(x=>'<br>· '+new Date(x.ts).toLocaleTimeString('zh-CN',{hour12:false})+' '+esc(x.detail)).join('') : '');
 }
-const SYNC={state:'ok',lastPull:0,lastPush:0,fail:0,nextAt:0,msg:'',lastToast:0};
+const SYNC={state:'ok',lastPull:0,lastPush:0,fail:0,nextAt:0,msg:'',lastToast:0,authOk:false,cool:0};
 function syncPaint(){
   try{
     const d=document.getElementById('syncDot'); if(!d) return;
-    const st = !cloudReady()? 'off' : (cloudBusy? 'busy' : (SYNC.state==='err'?'err':'ok'));
+    const cooling = SYNC.cool && Date.now()<SYNC.cool;
+    const st = !cloudReady()? 'off' : (cloudBusy? 'busy' : (cooling||SYNC.state==='err'?'err':'ok'));
     d.className='sync-dot '+st;
     const m=syncMeta();
     d.title = st==='off'? '还没开启同步'
       : st==='busy'? '正在同步…'
-      : st==='err'? ('同步失败：'+String(SYNC.msg).slice(0,60))
+      : st==='err'? (cooling? ('接口限流，冷却中，'+Math.ceil((SYNC.cool-Date.now())/60000)+' 分钟后自动恢复'):('同步失败：'+String(SYNC.msg).slice(0,60)))
       : ('已同步 · '+(m.at? new Date(m.at).toLocaleTimeString('zh-CN',{hour12:false}) : '—'));
   }catch(e){}
 }
@@ -1111,12 +1112,24 @@ function cloudSchedule(){
   cloudTimer=setTimeout(()=>{ cloudPush().catch((e)=>{ syncSay(e&&e.message); }); },1200);
 }
 async function cloudPull(force){
+  /* 被限流后进入冷却：冷却期内不发请求，等冷却结束（或写入后强拉）再说 */
+  if(!force && SYNC.cool && Date.now()<SYNC.cool) return {ok:true,cooled:true};
   const url=ghURL('?ref='+GH.branch+'&t='+Date.now());
   let r;
-  try{ r=await fetch(url,{headers:ghHeaders(false),cache:'no-store'}); }
+  try{ r=await fetch(url,{headers:ghHeaders(SYNC.authOk),cache:'no-store'}); }
   catch(e){ cloudState.lastErr=cloudErrMsg(e); throw new Error(cloudState.lastErr); }
+  /* 匿名额度被限流（403/429）时，用页面内的令牌再试一次，成功就记住以后都带令牌 */
+  if(r.status===403 || r.status===429){
+    try{
+      const r2=await fetch(url,{headers:ghHeaders(true),cache:'no-store'});
+      if(r2.ok){ SYNC.authOk=true; SYNC.cool=0; r=r2; }
+    }catch(e){}
+  }
   if(r.status===404) return {ok:true,empty:true};
-  if(!r.ok) throw new Error('拉取失败 HTTP '+r.status+(r.status===403?'（请求太频繁，稍等几分钟）':''));
+  if(!r.ok){
+    if(r.status===403 || r.status===429) SYNC.cool=Date.now()+8*60*1000;
+    throw new Error('拉取失败 HTTP '+r.status+(r.status===403||r.status===429?'（请求太频繁，稍后自动恢复）':''));
+  }
   const j=await r.json();
   let data;
   try{ data=JSON.parse(decJson(ghB64d(j.content))); }
@@ -4610,13 +4623,15 @@ function startAutoSync(){
   _autoSync=setInterval(async()=>{
     if(!cloudReady()||!cloudAuto()||cloudBusy){ syncPaint(); return; }
     if(document.hidden) return;
+    if(SYNC.cool && Date.now()<SYNC.cool){ syncPaint(); return; }
     if(SYNC.nextAt && Date.now()<SYNC.nextAt) return;
     try{
       await cloudPull(false);
       SYNC.state='ok'; SYNC.fail=0; SYNC.nextAt=0;
     }catch(e){
       SYNC.fail=(SYNC.fail||0)+1;
-      SYNC.nextAt=Date.now()+Math.min(60000,5000*Math.pow(2,Math.min(4,SYNC.fail-1)));
+      SYNC.nextAt=Date.now()+Math.min(300000,5000*Math.pow(2,Math.min(5,SYNC.fail-1)));
+      if(SYNC.cool>Date.now()) SYNC.nextAt=SYNC.cool;
       syncSay((e&&e.message)||'未知错误');
     }
     syncPaint();

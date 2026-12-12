@@ -142,7 +142,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .beam{position:absolute;z-index:0;left:50%;top:-40px;margin-left:-56px;width:112px;height:400px;
   background:linear-gradient(180deg,rgba(255,240,200,.65),rgba(255,225,160,0) 78%);
   filter:blur(9px);opacity:0;animation:beamOn 3.6s ease-in-out infinite;}
-.petimg{position:relative;z-index:3;width:var(--p,214px);height:var(--p,214px);object-fit:contain;
+.petimg{position:relative;z-index:3;top:var(--shift,0px);width:var(--p,214px);height:var(--p,214px);object-fit:contain;
   animation:petIdle 4.2s ease-in-out infinite;transition:width .45s,height .45s,filter .45s;
   filter:drop-shadow(0 0 3px rgba(255,255,255,.92)) drop-shadow(0 0 15px rgba(255,228,190,.75))
          drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.06) contrast(1.03);}
@@ -198,7 +198,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .stage.justup .petimg{animation:justPop .95s cubic-bezier(.2,1.45,.4,1) both;}
 @keyframes justPop{0%{transform:scale(.72) translateY(16px);opacity:.55}
   55%{transform:scale(1.1) translateY(-6px);opacity:1}75%{transform:scale(.99)}100%{transform:scale(1)}}
-.acc.sparkle{left:calc(50% + var(--p,214px)*.17);top:calc(50% + var(--p,214px)*var(--brow,-.26));bottom:auto;transform:none;font-size:16px;
+.acc.sparkle{left:calc(50% + var(--p,214px)*.17);top:calc(50% + var(--shift,0px) - var(--p,214px)*.045 + var(--p,214px)*var(--brow,-.26));bottom:auto;transform:none;font-size:16px;
   opacity:.9;animation:sparkleTwinkle 2.6s ease-in-out infinite;}
 @keyframes sparkleTwinkle{0%,100%{opacity:.55;transform:scale(.92)}
   50%{opacity:1;transform:scale(1.06)}}
@@ -218,6 +218,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .famchip{flex:none;font-size:12px;padding:6px 11px;border-radius:14px;border:1px solid var(--line);
   background:#FFF8F1;color:var(--ink2);font-family:inherit;}
 .famchip.on{background:#FBE0E9;border-color:#F0BFD3;color:#9C4363;font-weight:700;}
+.famchip.done{background:#EAF7EC;border-color:#B9E3C2;color:#2F7A46;font-weight:700;}
 .formsgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0 4px;}
 .fcell{background:#fff;border-radius:12px;padding:6px 4px 5px;text-align:center;
   box-shadow:0 4px 12px rgba(120,80,40,.08);}
@@ -244,23 +245,23 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .fx{position:absolute;left:50%;pointer-events:none;transform:translate(-50%,-50%);
   animation:fxGlow 3.8s ease-in-out infinite;will-change:opacity;}
 @keyframes fxGlow{0%,100%{opacity:.9}50%{opacity:1}}
-.fx-scarf{z-index:4;top:calc(50% + var(--p,214px)*var(--neck,-.13));width:calc(var(--p,214px)*.48);
+.fx-scarf{z-index:4;top:calc(50% + var(--shift,0px) + var(--p,214px)*.17 + var(--p,214px)*var(--neck,-.13));width:calc(var(--p,214px)*.48);
   filter:drop-shadow(0 4px 8px rgba(90,60,40,.22));}
-.fx-cape{z-index:4;top:calc(50% + var(--p,214px)*.20);width:calc(var(--p,214px)*.58);
+.fx-cape{z-index:4;top:calc(50% + var(--shift,0px) + var(--p,214px)*.20);width:calc(var(--p,214px)*.58);
   mix-blend-mode:multiply;filter:drop-shadow(0 6px 10px rgba(30,20,60,.25)) saturate(1.25) contrast(1.15);}
-.fx-wing{z-index:2;top:calc(50% + var(--p,214px)*.06);width:calc(var(--p,214px)*1.10);
+.fx-wing{z-index:2;top:calc(50% + var(--shift,0px) + var(--p,214px)*.06);width:calc(var(--p,214px)*1.10);
   animation:wingGlow 2.8s ease-in-out infinite;}
 @keyframes wingGlow{0%,100%{opacity:.6;filter:brightness(.9) saturate(1.1)}50%{opacity:.82;filter:brightness(1.02) saturate(1.2)}}
-.fx-crown{z-index:5;top:calc(50% + var(--p,214px)*var(--crown,-.28));width:calc(var(--p,214px)*.36);
+.fx-crown{z-index:5;top:calc(50% + var(--shift,0px) + var(--p,214px)*var(--crown,-.28));width:calc(var(--p,214px)*.36);
   filter:drop-shadow(0 0 12px rgba(255,205,110,.9));}
-.fx-ring{z-index:2;top:calc(50% + var(--p,214px)*.03);width:calc(var(--p,214px)*1.02);
+.fx-ring{z-index:2;top:calc(50% + var(--shift,0px) + var(--p,214px)*.03);width:calc(var(--p,214px)*1.02);
   mix-blend-mode:screen;animation:fxSpin 14s linear infinite;filter:brightness(1.25) contrast(1.2);}
 @keyframes fxSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
-.fx-rune{z-index:1;top:calc(50% + var(--p,214px)*.27);width:calc(var(--p,214px)*.64);
+.fx-rune{z-index:1;top:calc(50% + var(--shift,0px) + var(--p,214px)*.27);width:calc(var(--p,214px)*.64);
   opacity:.92;animation:fxSpin 20s linear infinite reverse;}
-.acc.neck{top:calc(50% + var(--p,214px)*var(--neck,-.13));font-size:26px;}
-.acc.brow{top:calc(50% + var(--p,214px)*var(--brow,-.20));font-size:18px;z-index:5;}
-.acc.brow.big{font-size:24px;top:calc(50% + var(--p,214px)*var(--brow,-.20));filter:drop-shadow(0 0 10px rgba(255,210,120,.95));}
+.acc.neck{top:calc(50% + var(--shift,0px) + var(--p,214px)*var(--neck,-.13));font-size:26px;}
+.acc.brow{top:calc(50% + var(--shift,0px) + var(--p,214px)*var(--brow,-.20));font-size:18px;z-index:5;}
+.acc.brow.big{font-size:21px;top:calc(50% + var(--shift,0px) + var(--p,214px)*var(--brow,-.20));filter:drop-shadow(0 0 10px rgba(255,210,120,.95));}
 /* 升级瞬间：整屏光爆 */
 .stage.justup::before{animation:spin 16s linear infinite,burst .9s ease-out both;}
 @keyframes burst{0%{opacity:.35;filter:blur(20px)}45%{opacity:1;filter:blur(0)}
@@ -849,7 +850,7 @@ body.lowfx .coinfly{display:none;}
 .stage.purr .petimg{animation:purrBody .34s ease-in-out 4;}
 @keyframes purrBody{0%,100%{transform:translateX(0) scale(1)}50%{transform:translateX(1.6px) scale(1.014)}}
 /* ---- 升级形态过渡 / 图鉴徽章 ---- */
-.morphold{position:absolute;left:50%;top:50%;z-index:2;width:calc(var(--p,214px)*.92);height:calc(var(--p,214px)*.92);
+.morphold{position:absolute;left:50%;top:calc(50% + var(--shift,0px));z-index:2;width:calc(var(--p,214px)*.92);height:calc(var(--p,214px)*.92);
   object-fit:contain;pointer-events:none;transform:translate(-50%,-50%);
   animation:morphFade 1.6s ease-out forwards;}
 @keyframes morphFade{
@@ -864,6 +865,16 @@ body.lowfx .coinfly{display:none;}
   100%{transform:translateY(120vh) rotate(680deg);opacity:.9}
 }
 .flash{position:fixed;inset:0;background:#FFFDF6;z-index:9999;pointer-events:none;animation:flashout .5s ease-out forwards;}
+/* 升级瞬间：先定格约 0.2 秒的强光，再散开，看起来像"变身那一下" */
+.freeze{position:absolute;inset:0;z-index:8;pointer-events:none;
+  background:radial-gradient(circle at 50% 45%,#fff 0%,rgba(255,255,255,.86) 42%,rgba(255,246,220,.4) 62%,transparent 74%);
+  animation:freezeFrame 1.05s ease-out forwards;}
+@keyframes freezeFrame{0%{opacity:0}10%{opacity:1}32%{opacity:1}100%{opacity:0}}
+/* 手机上让脚下的法阵/星环完整入镜：右下角一键上下取景 */
+.viewbtn{position:absolute;right:10px;bottom:10px;z-index:9;width:34px;height:34px;border-radius:50%;
+  border:1px solid var(--line);background:rgba(255,252,246,.92);color:var(--ink2);font-size:15px;
+  line-height:1;cursor:pointer;box-shadow:0 3px 10px rgba(120,80,40,.14);font-family:inherit;}
+.viewbtn:active{transform:scale(.94);}
 @keyframes flashout{0%{opacity:0}18%{opacity:.5}100%{opacity:0}}
 .fneed{font-size:11px;color:var(--ink3);margin-top:2px;letter-spacing:.2px}
 .bonusgrid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;}
@@ -1194,8 +1205,15 @@ for(const k in IMG_URL) IMG_URL[k] = 'pets/' + k + '.png';
 const IMG_VER = '1';
 const IMG_CACHE = 'xingchong-pets-v' + IMG_VER;
 let IMG_BLOB = {};
-function imgBlobReady(){
-  let n=0; for(const k in IMG_BLOB) if(IMG_BLOB[k]) n++; return n;
+let IMG_CACHE_N = 0;
+function imgBlobReady(){ return IMG_CACHE_N || Object.keys(IMG_BLOB).length; }
+/* 只把"当前出场"的图转成 blob：出战的每一只 + 特效件。其余留本地路径靠 HTTP/SW 缓存，
+   以前 144 张全转，打开页面要建 144 个 blob URL，平板首屏明显卡 */
+function prioImgKeys(){
+  const s=new Set(['_fx_wing','_fx_ring','_fx_cape','_fx_crown','_fx_rune','_fx_scarf']);
+  (DB.pets||[]).forEach(p=>{ const sp=SP(p.speciesId); if(!sp) return;
+    s.add(sp.base); s.add(sp.base+'_l'+p.level); });
+  return s;
 }
 async function imgCacheClean(){
   if(!('caches' in window)) return;
@@ -1210,13 +1228,18 @@ async function primeBlobs(silent){
     const c=await caches.open(IMG_CACHE);
     const reqs=await c.keys();
     if(!reqs.length) return 0;
+    const prio=prioImgKeys();
     const map={};
+    let nCached=0;
     for(const req of reqs){
+      const key=String(req.url||'').replace(/^.*?\/pets\//,'').replace(/\.png$/,'');
       const res=await c.match(req);
-      if(!res) continue;
+      if(res) nCached++;
+      if(!res||!prio.has(key)) continue;
       try{ const blob=await res.blob(); map[req.url]=URL.createObjectURL(blob); }catch(e){}
     }
     IMG_BLOB=map;
+    IMG_CACHE_N=nCached;
     const ready=[];
     for(const k in IMG_URL){
       const abs=new URL(IMG_URL[k],location.href).href;
@@ -1300,12 +1323,68 @@ const SPECIES = [
   ['云朵精灵','☁️','自然','#DCE6EE','nature_cloud']
 ].map((x,i)=>({id:'s'+i, name:x[0], emoji:x[1], fam:x[2], color:x[3], base:x[4], img: IMG_URL[x[4]] || IMG_REMOTE[x[4]] || ('pets/'+x[4]+'.png')}));
 const SP = id => SPECIES.find(s=>s.id===id) || SPECIES[0];
+/* 50 只宠物逐个量出来的头部/颈部锚点：c=皇冠落点,n=脖子落点（都是相对舞台中心、以图高 p 为单位的系数）
+   由 pets/*.png 的 alpha 包围盒算出，同家族里站姿/坐姿差异也能对上 */
+const ANCHOR={
+  'bird_chick':{c:'-0.267',n:'-0.167'},
+  'bird_owl':{c:'-0.302',n:'-0.181'},
+  'bird_parrot':{c:'-0.278',n:'-0.169'},
+  'bird_penguin':{c:'-0.294',n:'-0.18'},
+  'bird_swan':{c:'-0.329',n:'-0.2'},
+  'cat_black':{c:'-0.298',n:'-0.185'},
+  'cat_calico':{c:'-0.275',n:'-0.168'},
+  'cat_orange':{c:'-0.306',n:'-0.186'},
+  'cat_ragdoll':{c:'-0.298',n:'-0.183'},
+  'cat_tabby':{c:'-0.294',n:'-0.183'},
+  'dog_corgi':{c:'-0.329',n:'-0.199'},
+  'dog_frenchie':{c:'-0.286',n:'-0.172'},
+  'dog_golden':{c:'-0.31',n:'-0.188'},
+  'dog_husky':{c:'-0.29',n:'-0.175'},
+  'dog_shiba':{c:'-0.294',n:'-0.182'},
+  'fantasy_dragon':{c:'-0.314',n:'-0.189'},
+  'fantasy_elfcat':{c:'-0.314',n:'-0.192'},
+  'fantasy_firefox':{c:'-0.325',n:'-0.203'},
+  'fantasy_mooncat':{c:'-0.31',n:'-0.187'},
+  'fantasy_unicorn':{c:'-0.329',n:'-0.198'},
+  'forest_bear':{c:'-0.318',n:'-0.186'},
+  'forest_deer':{c:'-0.29',n:'-0.172'},
+  'forest_fox':{c:'-0.298',n:'-0.184'},
+  'forest_raccoon':{c:'-0.259',n:'-0.159'},
+  'forest_wolf':{c:'-0.306',n:'-0.184'},
+  'myth_bluedragon':{c:'-0.31',n:'-0.19'},
+  'myth_ninetails':{c:'-0.318',n:'-0.193'},
+  'myth_phoenix':{c:'-0.325',n:'-0.196'},
+  'myth_pixiu':{c:'-0.278',n:'-0.174'},
+  'myth_qilin':{c:'-0.333',n:'-0.199'},
+  'nature_bamboo':{c:'-0.31',n:'-0.191'},
+  'nature_cloud':{c:'-0.282',n:'-0.176'},
+  'nature_dandelion':{c:'-0.282',n:'-0.173'},
+  'nature_moss':{c:'-0.318',n:'-0.197'},
+  'nature_sunflower':{c:'-0.325',n:'-0.197'},
+  'rabbit_dwarf':{c:'-0.294',n:'-0.177'},
+  'rabbit_grey':{c:'-0.31',n:'-0.187'},
+  'rabbit_lop':{c:'-0.271',n:'-0.17'},
+  'rabbit_panda':{c:'-0.31',n:'-0.187'},
+  'rabbit_white':{c:'-0.314',n:'-0.19'},
+  'sea_clownfish':{c:'-0.232',n:'-0.156'},
+  'sea_dolphin':{c:'-0.314',n:'-0.19'},
+  'sea_jellyfish':{c:'-0.314',n:'-0.183'},
+  'sea_turtle':{c:'-0.216',n:'-0.146'},
+  'sea_whale':{c:'-0.325',n:'-0.194'},
+  'small_chinchilla':{c:'-0.294',n:'-0.178'},
+  'small_guinea':{c:'-0.29',n:'-0.178'},
+  'small_hamster':{c:'-0.294',n:'-0.182'},
+  'small_hedgehog':{c:'-0.31',n:'-0.186'},
+  'small_squirrel':{c:'-0.333',n:'-0.196'}
+};
 /* 每级一个独立形态图：pets/xxx_l1.png … _l8.png；某级图还没做时自动回退基础图 */
 /* 有 8 级图的物种用分级图；没有的直接用基础图，绝不去请求一个不存在的路径 */
 const lvImg = (sp,lv) => {
   const k = sp.base + '_l' + Math.min(8,Math.max(1,Math.round(lv||1)));
   return IMG_URL[k] || IMG_URL[sp.base] || IMG_REMOTE[k] || IMG_REMOTE[sp.base] || ('pets/'+sp.base+'.png');
 };
+/* 图鉴用 128px 本地缩略图（pets/thumb/*.webp，50 张一共约 260KB），不再拉 256px 原图 */
+const thumbOf = sp => 'pets/thumb/'+sp.base+'.webp';
 /* 宠物显示名：家长改过的昵称优先，没改就用品种名 */
 const petLabel = p => { const sp=SP(p&&p.speciesId); const n=String((p&&p.nick)||'').trim(); return n || sp.name; };
 
@@ -1737,11 +1816,21 @@ function unsubmit(instId){
   toast('已撤回，可以改好再交'); sfx('happy'); render();
 }
 /* 全屏撒花 + 闪白（升级时用） */
-function fxConfetti(n){
+function hex2rgb(h){ h=String(h||'').replace('#',''); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  const v=parseInt(h,16); return [(v>>16)&255,(v>>8)&255,v&255]; }
+function mixHex(a,b,t){ const A=hex2rgb(a),B=hex2rgb(b); const f=i=>Math.round(A[i]+(B[i]-A[i])*t);
+  return 'rgb('+f(0)+','+f(1)+','+f(2)+')'; }
+/* Lv8 撒花的配色跟着宠物本身的颜色走（青龙青、凤凰橙），不再一律马卡龙 */
+function confettiColors(sp){
+  const c=(sp&&sp.color)||'#FFD98A';
+  return [c, mixHex(c,'#FFFFFF',.45), mixHex(c,'#FFFFFF',.72), mixHex(c,'#FFE27A',.35),
+    '#FFFFFF', mixHex(c,'#2B2118',.18), '#FFEFC2', mixHex(c,'#FF9E7D',.3)];
+}
+function fxConfetti(n, cols){
   n=n||80;
   const box=document.createElement('div');
   box.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9998;overflow:hidden';
-  const cols=['#FFB4C4','#FFD98A','#A8E6CF','#A9D6FF','#C9B4FF','#FF9E7D','#9BE5D4','#FFE27A'];
+  if(!cols||!cols.length) cols=['#FFB4C4','#FFD98A','#A8E6CF','#A9D6FF','#C9B4FF','#FF9E7D','#9BE5D4','#FFE27A'];
   for(let k=0;k<n;k++){
     const d=document.createElement('div');
     d.className='confetti2';
@@ -2091,7 +2180,7 @@ function evolve(){
   window._morph={pid:pet.id,from:pet.level-1,at:Date.now()};
   if(pet.level>=8){ sfx('legend'); } else { sfx('level'); setTimeout(()=>sfx('coin'),260); }
   try{ if(navigator.vibrate) navigator.vibrate([140,70,200,70,320]); }catch(e){}
-  fxBurst(); fxConfetti(84);
+  fxBurst(); fxConfetti(84, confettiColors(SP(pet.speciesId)));
   const st=$('.stage'); if(st){ st.classList.add('legend'); setTimeout(()=>st.classList.remove('legend'),3400); }
   openModal({type:'evolve', pet});
 }
@@ -2419,13 +2508,19 @@ function idleLong(){
 /* 配饰落点：不同家族体型差别大（鸟站枝头高、猫狗坐姿头低），
    用 CSS 变量按家族微调脖子/皇冠/额头的纵向位置，避免统一系数造成错位 */
 const STAGE_VARS={
-  '鸟类':{neck:'-.17',crown:'-.30',brow:'-.30'},
-  '神话':{neck:'-.16',crown:'-.29',brow:'-.28'},
-  '幻想':{neck:'-.15',crown:'-.28',brow:'-.27'},
-  '森林':{neck:'-.13',crown:'-.28',brow:'-.26'}
+  '鸟类':{neck:'-.17',crown:'-.30',brow:'-.225'},
+  '神话':{neck:'-.16',crown:'-.29',brow:'-.215'},
+  '幻想':{neck:'-.15',crown:'-.28',brow:'-.205'},
+  '森林':{neck:'-.13',crown:'-.28',brow:'-.205'}
 };
 function stageVars(sp){
-  const v=STAGE_VARS[(sp&&sp.fam)]||{neck:'-.12',crown:'-.28',brow:'-.26'};
+  /* 优先用这只宠物自己的锚点；没有（新加的物种）再退回家族系数 */
+  const a=(sp&&ANCHOR[sp.base]);
+  if(a){
+    const brow=(parseFloat(a.c)+0.075).toFixed(3);
+    return '--neck:'+a.n+';--crown:'+a.c+';--brow:'+brow;
+  }
+  const v=STAGE_VARS[(sp&&sp.fam)]||{neck:'-.12',crown:'-.28',brow:'-.21'};
   return '--neck:'+v.neck+';--crown:'+v.crown+';--brow:'+v.brow;
 }
 /* 升级瞬间：旧等级形态叠在下面淡出，看上去像"变身"而不是直接换图 */
@@ -2447,8 +2542,8 @@ function petCard(){
   const gTop=gk.length?(GEAR[gk[0]]||GEAR['其他']):null;
   return `
   <div class="hero">
-    <div class="stage lv${pet.level}${upCls}${hungry?' hungry':''}${(night||idle)?' sleeping':''}" style="${stageVars(sp)}">
-      ${upCls?'<div class="flash"></div>':''}
+    <div class="stage lv${pet.level}${upCls}${hungry?' hungry':''}${(night||idle)?' sleeping':''}" style="${stageVars(sp)};--shift:${DB.petShift||0}px">
+      ${upCls?'<div class="flash"></div><div class="freeze"></div>':''}
       <div class="spot"></div>
       <div class="bk b1"></div><div class="bk b2"></div><div class="bk b3"></div>
       <div class="aura"></div>
@@ -2477,6 +2572,7 @@ function petCard(){
       <div class="bub" style="left:21%;top:26%;animation-delay:2.2s">🎵</div>
       <div class="bub" style="left:79%;top:68%;animation-delay:3.1s">🍀</div>
       <div class="lv-badge">Lv${pet.level} · ${LEVEL_NAME[pet.level-1]}</div>
+      ${pet.level>=6?`<button class="viewbtn" data-act="shiftview" title="调整取景：让脚下的法阵完整入镜">${DB.petShift?'⬇':'⬆'}</button>`:''}
     </div>
     <div class="nametag">🐾 ${esc(petLabel(pet))} <span class="fam">${sp.fam}</span></div>
     ${buffChips()?`<div style="text-align:center;margin-top:6px;">${buffChips()}</div>`:''}
@@ -2611,24 +2707,25 @@ const ATLAS_FAMS=['全部','已领养','猫科','犬科','兔类','鸟类','小�
 function atlasList(){
   const f=UI.atlasFam||'全部';
   let arr=SPECIES.filter(sp=> f==='全部' ? true : (f==='已领养' ? DB.pets.some(p=>p.speciesId===sp.id) : sp.fam===f));
-  if(f==='全部' && !UI.atlasAll && arr.length>18) arr=arr.slice(0,18);
+  /* 第十一轮：不再分批加载——缩略图只有 128px，一次把 50 只全铺出来 */
   return arr;
 }
 function viewAtlas(){
   const limit=DB.petLimit||3, full=DB.pets.length>=limit, owned=DB.pets.length;
   const pct=Math.round(owned/SPECIES.length*100), f=UI.atlasFam||'全部', list=atlasList();
-  const more=(f==='全部' && !UI.atlasAll && SPECIES.length>18);
+  const more=false; /* 已改为一次全部加载 */
   return `<h2>宠物图鉴 <span class="muted" style="font-size:13px">${owned}/${limit}</span></h2>
   <div class="atlasbar"><span>图鉴完成度 ${owned}/${SPECIES.length}</span>
     <i><b style="width:${pct}%"></b></i><em>${pct}%</em></div>
-  <div class="famchips">${ATLAS_FAMS.map(x=>`<button class="famchip${x===f?' on':''}" data-act="atlasfam" data-fam="${x}">${x}</button>`).join('')}</div>
+  <div class="famchips">${ATLAS_FAMS.map(x=>`<button class="famchip${x===f?' on':''}${famDone(x)?' done':''}" data-act="atlasfam" data-fam="${x}">${x}${famDone(x)?' ✓':''}</button>`).join('')}</div>
   ${full?`<div class="tipbar">已领养 ${limit} 只（上限）。想多养，让家长在「设置 → 宠物领养上限」里调高。</div>`:''}
   <div class="atlas">
     ${list.length?list.map((sp,idx)=>{
       const own=DB.pets.find(p=>p.speciesId===sp.id);
       return `<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
-        <img class="ei" src="${lvImg(sp, own?own.level:1)}" data-fb="${sp.img}"
-          onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async"
+        <img class="ei" src="${own?lvImg(sp,own.level):thumbOf(sp)}" data-fb="${sp.img}"
+          data-thumb="${thumbOf(sp)}"
+          onerror="this.onerror=null;this.src=this.dataset.thumb||this.dataset.fb" loading="lazy" decoding="async"
           alt="${esc(sp.name)}" draggable="false">
         <div class="nm">${esc(own?petLabel(own):sp.name)}</div>
         <div class="lv">${own?'Lv'+own.level:'未领养'}</div>
@@ -2636,7 +2733,7 @@ function viewAtlas(){
       </div>`;
     }).join(''):`<div class="empty" style="grid-column:1/-1">这个分类下还没有宠物</div>`}
   </div>
-  ${more?`<button class="btn ghost block" style="margin-top:12px;" data-act="atlasall">再看其余 ${SPECIES.length-18} 只（不占流量，点了才加载）</button>`:''}
+  <div class="muted" style="margin-top:8px;">已显示 ${list.length} 只 · 缩略图版（128px），点 ▦ 看 1~8 级大图</div>
   <div class="row" style="gap:8px;margin-top:12px;">
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet/wall">收藏墙 & 徽章</button>
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet">回到宠物</button>
@@ -2645,12 +2742,18 @@ function viewAtlas(){
 }
 
 /* ---- 收藏墙与徽章 ---- */
+const FAMS_ALL=['猫科','犬科','兔类','鸟类','小型','森林','海洋','幻想','神话','自然'];
+function famDone(f){
+  if(f==='全部'||f==='已领养') return false;
+  return SPECIES.filter(s=>s.fam===f).every(s=>DB.pets.some(p=>p.speciesId===s.id));
+}
 const BADGES = [
   ['first','第一次完成任务'],['ten','完成 10 个任务'],['fifty','完成 50 个任务'],
   ['streak3','连续打卡 3 天'],['streak7','连续打卡 7 天'],
   ['lv3','宠物升到 Lv3'],['lv5','宠物升到 Lv5'],['lv8','养出 Lv8 传说形态'],
   ['three','领养 3 只宠物'],['five','领养 5 只宠物'],
-  ['pat','抚摸宠物 100 次'],['redeem','兑换过一次奖励']
+  ['pat','抚摸宠物 100 次'],['redeem','兑换过一次奖励'],
+  ...FAMS_ALL.map(f=>['fam_'+f,'集齐'+f+' 全部 5 只'])
 ];
 function badgeState(){
   const done=DB.instances.filter(i=>i.state==='approved').length;
@@ -2661,6 +2764,7 @@ function badgeState(){
     lv3:maxLv>=3,lv5:maxLv>=5,lv8:maxLv>=8,
     three:DB.pets.length>=3,five:DB.pets.length>=5,
     pat:touched>=100,redeem:DB.redemptions.length>=1};
+  FAMS_ALL.forEach(f=>{ map['fam_'+f]=famDone(f); });
   return BADGES.map(([k,n])=>({k,n,ok:!!map[k]}));
 }
 function viewWall(){
@@ -4079,6 +4183,8 @@ document.addEventListener('click', e=>{
     }
     case 'devclear': { DB.devices=[]; save(); render(); toast('设备记录已清空'); break; }
     case 'atlasfam': { UI.atlasFam=el.dataset.fam||'全部'; render(); break; }
+    case 'shiftview': { DB.petShift=(DB.petShift? 0 : -28); save(); render();
+      toast(DB.petShift?'取景上移，脚下的法阵完整入镜':'取景已复位'); break; }
     case 'atlasall': { UI.atlasAll=true; render(); break; }
     case 'snapnow': { cloudSnapshot().then(()=>toast('今天的云端快照已保存')).catch(()=>toast('快照没成功，检查网络或令牌')); break; }
     case 'ghclear': {
@@ -4380,3 +4486,4 @@ setInterval(()=>{
 </script>
 </body>
 </html>
+

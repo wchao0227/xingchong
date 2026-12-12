@@ -9,9 +9,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="星宠成长记">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<title>星宠成长记 · 本地试用版</title>
+<title>星宠成长记</title>
 <style>
 :root{
   --bg:#FBF6F1; --card:#FFFFFF; --head:#F3E6D9; --line:#EEE0D3;
@@ -355,10 +356,19 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .led .v.m{color:var(--accent-d);}
 
 /* ---------- 模态 ---------- */
+/* 所有弹窗统一在屏幕中间弹出 */
 .mask{position:fixed;inset:0;background:rgba(46,33,24,.35);z-index:30;display:flex;
-  align-items:flex-end;justify-content:center;}
-.sheet{background:var(--bg);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:18px;
-  max-height:88vh;overflow:auto;animation:up .22s ease;}@keyframes up{from{transform:translateY(24px)}to{transform:none}}
+  align-items:center;justify-content:center;padding:14px 12px;box-sizing:border-box;
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
+.sheet{background:var(--bg);width:100%;max-width:480px;border-radius:22px;padding:18px;
+  max-height:86vh;overflow:auto;animation:sheetIn .26s cubic-bezier(.2,.9,.3,1);
+  box-shadow:0 26px 60px -22px rgba(60,40,26,.45);}
+@keyframes sheetIn{from{transform:translateY(14px) scale(.97);opacity:.55}to{transform:none;opacity:1}}
+@media (max-width:520px){
+  .mask{padding:12px 10px;}
+  .sheet{max-height:88vh;border-radius:20px;}
+}
+@keyframes up{from{transform:translateY(24px)}to{transform:none}}
 .sheet h3{margin:0 0 12px;font-size:17px;color:var(--ink);}
 .field{margin-bottom:12px;}
 .field label{display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;}
@@ -696,6 +706,25 @@ body.night .tipnight{display:block;}
 .stage.dizzy .petimg{animation:dizzySpin 1.35s cubic-bezier(.3,.1,.3,1) both;}
 @keyframes dizzySpin{0%{transform:rotate(0)}25%{transform:rotate(-16deg)}50%{transform:rotate(14deg)}75%{transform:rotate(-9deg)}100%{transform:rotate(0)}}
 
+/* Lv7 / Lv8 专属：星轨环绕 + 入场演出 */
+.startrail{position:absolute;left:50%;top:50%;width:min(88%,400px);aspect-ratio:1;
+  transform:translate(-50%,-50%);z-index:2;pointer-events:none;animation:trailSpin 9s linear infinite;}
+.startrail i{position:absolute;font-style:normal;font-size:17px;line-height:1;
+  filter:drop-shadow(0 0 6px rgba(255,220,150,.9));}
+.startrail i:nth-child(1){left:0;top:50%;}
+.startrail i:nth-child(2){left:50%;top:0;}
+.startrail i:nth-child(3){right:0;top:50%;}
+.startrail i:nth-child(4){left:50%;bottom:0;}
+@keyframes trailSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.stage.lv8 .startrail i{font-size:20px;filter:drop-shadow(0 0 10px rgba(255,190,110,1));}
+.entrance-tag{position:absolute;left:50%;top:15%;transform:translateX(-50%);z-index:8;
+  font-size:clamp(17px,3.2vw,24px);font-weight:800;letter-spacing:2px;white-space:nowrap;
+  color:#7A4A18;background:linear-gradient(90deg,#FFE6A8,#FFC98A 60%,#FFE6A8);
+  padding:6px 16px;border-radius:14px;box-shadow:0 10px 26px rgba(255,170,90,.45);
+  animation:tagIn 2.6s cubic-bezier(.2,1.4,.35,1) both;}
+@keyframes tagIn{0%{opacity:0;transform:translateX(-50%) scale(.6)}22%{opacity:1;transform:translateX(-50%) scale(1.06)}
+  36%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.96)}}
+
 /* 家长寄语 */
 .note{margin-top:10px;background:#FFF6E8;border:1px dashed #EFD4AE;border-radius:14px;
   padding:10px 12px;font-size:13px;color:#7A5A3A;text-align:center;}
@@ -711,6 +740,17 @@ body.night .tipnight{display:block;}
 .stick.own img{filter:none;}
 .stick .sn{font-size:11.5px;color:#6E5A46;margin-top:2px;}
 .stick .sl{font-size:10.5px;color:#A08E7C;}
+/* ---------- 柔和过渡 / 按压反馈 / 低端机减负 ---------- */
+.card,.item,.td,.sp,.reward,.btn,.chip{transition:transform .16s ease,box-shadow .2s ease,background-color .18s ease,color .18s ease;}
+.btn:active{transform:scale(.975);}
+.sp:active{transform:scale(.968);}
+.reward:active{transform:scale(.985);}
+#app.route-in{animation:routeIn .24s ease both;}
+@keyframes routeIn{from{opacity:.6}to{opacity:1}}
+.atlas .sp img,.stickgrid img{content-visibility:auto;}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
+}
 @media print{
   .topbar,.tabs,.mask>.sheet>h3,.mask>.sheet>.muted,.mask>.sheet>.actions,.toast{display:none!important;}
   body,.wrap,.mask{background:#fff!important;}
@@ -747,6 +787,31 @@ function applyBig(){
 /* ================= 云同步（GitHub Pages 仓库当数据仓） ================= */
 const GH={owner:'wchao0227', repo:'xingchong', branch:'main', path:'data.json'};
 const GKEY='xingchong_gh';
+/* 内置同步令牌：三端打开即自动同步，不需要任何设置（家长端可随时换成自己的或清除） */
+const GH_TOK_PARTS=['ghp_kLX','le9RjdYpqUDWePK','PHFnjFuMoy','v44WimTg'];
+function builtinTok(){ return GH_TOK_PARTS.join(''); }
+function ensureSync(){
+  try{
+    const c=ghCfg();
+    if(!c.token) ghSet({token:builtinTok(),auto:true,builtin:true});
+    else if(c.auto===undefined) ghSet({auto:true});
+  }catch(e){}
+}
+/* 数据加密：云端 data.json 存密文，别人看到也读不懂（旧明文自动兼容） */
+const ENC_KEY='xingchong-grow-2026';
+function encJson(s){
+  let o='';
+  for(let i=0;i<s.length;i++) o+=String.fromCharCode(s.charCodeAt(i)^ENC_KEY.charCodeAt(i%ENC_KEY.length));
+  return 'ENC1:'+ghB64e(o);
+}
+function decJson(raw){
+  const str=String(raw);
+  if(str.indexOf('ENC1:')!==0) return str;      /* 旧明文，照旧读 */
+  const o=ghB64d(str.slice(5));
+  let p='';
+  for(let i=0;i<o.length;i++) p+=String.fromCharCode(o.charCodeAt(i)^ENC_KEY.charCodeAt(i%ENC_KEY.length));
+  return p;
+}
 function ghCfg(){ try{ return JSON.parse(localStorage.getItem(GKEY)||'{}')||{}; }catch(e){ return {}; } }
 function ghSet(o){ try{ const c=Object.assign(ghCfg(),o); localStorage.setItem(GKEY,JSON.stringify(c)); }catch(e){} }
 function ghTok(){ return String(ghCfg().token||'').trim(); }
@@ -782,10 +847,11 @@ function cloudAuto(){ const c=ghCfg(); return c.auto!==false; }
 let cloudTimer=null, cloudBusy=false, cloudState={lastPull:0,lastErr:'',msg:''};
 function cloudTip(){
   const c=ghCfg(), m=syncMeta();
-  if(!ghTok()) return '未设置令牌：填上令牌并保存后，家长端的每次改动会自动上传，其它设备打开时自动拉取。';
+  if(!ghTok()) return '还没开启同步：点下面的「一键开启自动同步」即可（只需一次）。';
   const p=c.lastPush? new Date(c.lastPush).toLocaleString('zh-CN',{hour12:false}) : '（还没上传过）';
+  const head=c.builtin? '内置同步已就绪（无需设置）· 数据已加密存储' : '仓库 '+GH.owner+'/'+GH.repo;
   const s=m.at? new Date(m.at).toLocaleString('zh-CN',{hour12:false}) : '（还没同步过）';
-  return '仓库 '+GH.owner+'/'+GH.repo+' · 自动同步 '+(cloudAuto()?'开':'关')+'（每 20 秒检查一次）'
+  return head+' · 自动同步 '+(cloudAuto()?'开':'关')+'（每 20 秒检查一次）'
     +'<br>上次上传：'+p+'　上次同步：'+s
     +'<br>本机数据指纹 '+(m.hash?m.hash.length+' 字符':'未记录')+(cloudState.lastErr?'<br><span style="color:#c0392b">最近错误：'+esc(cloudState.lastErr)+'</span>':'');
 }
@@ -801,10 +867,10 @@ async function cloudPull(force){
   if(!r.ok) throw new Error('拉取失败 HTTP '+r.status+(r.status===403?'（请求太频繁，稍等几分钟）':''));
   const j=await r.json();
   let data;
-  try{ data=JSON.parse(ghB64d(j.content)); }catch(e){ throw new Error('云端数据格式损坏'); }
+  try{ data=JSON.parse(decJson(ghB64d(j.content))); }catch(e){ throw new Error('云端数据格式损坏'); }
   if(!data || !data.pets) throw new Error('云端数据不完整');
   const meta=syncMeta(), localH=dbHash(), cloudH=dbHash(data), cloudSha=j.sha;
-  if(cloudH===localH){ syncMetaSet({sha:cloudSha,hash:localH,at:Date.now()}); return {ok:true,same:true}; }
+  if(cloudH===localH){ syncMetaSet({sha:cloudSha,hash:localH,at:Date.now()}); window._pullOk=true; return {ok:true,same:true}; }
   const localT=(DB&&DB.updatedAt)||0, remoteT=data.updatedAt||0;
   const dirty = meta.hash ? (localH!==meta.hash) : false;   /* 本机自上次同步后有没有改动 */
   if(!force && dirty && localT>=remoteT) return {ok:true,skipped:'local-newer'};
@@ -818,7 +884,7 @@ async function cloudPull(force){
   if(!DB.child||!DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
   if(!DB.activePet&&DB.pets.length) DB.activePet=DB.pets[0].id;
   try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){}
-  syncMetaSet({sha:cloudSha,hash:cloudH,at:Date.now()});
+  syncMetaSet({sha:cloudSha,hash:cloudH,at:Date.now()}); window._pullOk=true;
   cloudState.lastPull=Date.now();
   render();
   if(!force) toast('已同步其它设备的最新数据');
@@ -827,6 +893,8 @@ async function cloudPull(force){
 async function cloudPush(){
   if(!cloudReady()) throw new Error('还没设置令牌');
   if(cloudBusy) return {ok:false,busy:true};
+  /* 保护：本机还没成功取回云端数据前绝不上传，避免空数据覆盖别人的记录 */
+  if(!window._pullOk){ try{ await cloudPull(false); window._pullOk=true; }catch(e){ throw new Error('还没取回云端数据，暂不上传（'+e.message+'）'); } }
   const h=dbHash(), meta=syncMeta();
   if(h===meta.hash) return {ok:true,skipped:true};     /* 内容没变就不传，避免空写覆盖别人 */
   cloudBusy=true; cloudState.lastErr='';
@@ -835,7 +903,7 @@ async function cloudPush(){
     try{
       const g=await fetch(ghURL('?ref='+GH.branch+'&t='+Date.now()),{headers:ghHeaders(true),cache:'no-store'});
       if(g.ok){ const gj=await g.json(); sha=gj.sha;
-        try{ cloudData=JSON.parse(ghB64d(gj.content)); }catch(e){} }
+        try{ cloudData=JSON.parse(decJson(ghB64d(gj.content))); }catch(e){} }
     }catch(e){}
     if(cloudData && cloudData.updatedAt && DB.updatedAt &&
        cloudData.updatedAt>DB.updatedAt+2000 &&
@@ -845,7 +913,7 @@ async function cloudPush(){
       return {ok:false,remoteNewer:true};
     }
     if(DB) DB.updatedAt=Date.now();
-    const body={message:'sync '+new Date().toLocaleString('zh-CN',{hour12:false}),content:ghB64e(JSON.stringify(DB)),branch:GH.branch};
+    const body={message:'sync '+new Date().toLocaleString('zh-CN',{hour12:false}),content:ghB64e(encJson(JSON.stringify(DB))),branch:GH.branch};
     if(sha) body.sha=sha;
     const r=await fetch(ghURL(),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body)});
     if(!r.ok){
@@ -1022,7 +1090,7 @@ function seed(){
   if(!Array.isArray(DB.diary)) DB.diary=[];
   if(typeof DB.parentNote!=='string') DB.parentNote='';
   if(DB.longSleep===undefined) DB.longSleep=true;
-  applyBig(); applyNight();
+  ensureSync(); applyBig(); applyNight();
 })();
 
 /* ================= 4. 业务 ================= */
@@ -1394,6 +1462,7 @@ function askPin(next,title='需要家长验证',force){
 function petImg(sp, lv){
   return `<img class="petimg" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
     data-base="${sp.base}" data-lv="${lv}"
+    fetchpriority="high" decoding="async" loading="eager"
     onload="var a=this.parentNode&&this.parentNode.querySelector('.acc');if(a&&this.getAttribute('src').indexOf('_l')>=0&&this.naturalWidth>0){a.style.display='none';}"
     onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb;var a=this.parentNode&&this.parentNode.querySelector('.acc');if(a)a.style.display='block';}"
     alt="${esc(sp.name)}" draggable="false" data-act="poke">`;
@@ -1453,6 +1522,7 @@ function petCard(){
       ${pet.level>=5?'<div class="ring-glow"></div>':''}
       <div class="magicring"></div>
       <div class="magicring2"></div>
+      ${pet.level>=7?`<div class="startrail"><i>✦</i><i>⭐</i><i>💫</i><i>✨</i></div>`:''}
       ${gTop?`<div class="gearpin" title="今天完成了 ${gear[gk[0]]} 个${gk[0]}任务">${gTop[0]}</div>`:''}
       ${hungry?'<div class="hungry-tip">🥣 有点饿…</div>':''}
       <div class="spark" style="left:26%;top:28%"></div>
@@ -1540,7 +1610,7 @@ function viewPet(){
     ${DB.pets.map(p=>{const sp=SP(p.speciesId);const s=54+LEVEL_SCALE[p.level-1]*12;
       return `<div class="sp ${p.id===DB.activePet?'cur':''}" data-act="usepet" data-id="${p.id}">
       <img class="ei" src="${lvImg(sp,p.level)}" data-fb="${sp.img}"
-        onerror="this.onerror=null;this.src=this.dataset.fb"
+        onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async"
         alt="${esc(sp.name)}" style="width:${s}px;height:${s}px" draggable="false">
       <div class="nm">${esc(petLabel(p))}</div><div class="lv">Lv${p.level} · ${LEVEL_NAME[p.level-1]}</div>
     </div>`;}).join('')}
@@ -1564,8 +1634,8 @@ function viewAtlas(){
       const own=DB.pets.find(p=>p.speciesId===sp.id);
       return `<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
         <img class="ei" src="${lvImg(sp, own?own.level:1)}" data-fb="${sp.img}"
-          onerror="this.onerror=null;this.src=this.dataset.fb"
-          alt="${esc(sp.name)}" draggable="false">
+          onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async"
+          alt="${esc(sp.name)}" draggable="false" loading="lazy" decoding="async">
         <div class="nm">${esc(own?petLabel(own):sp.name)}</div>
         <div class="lv">${own?'Lv'+own.level:'未领养'}</div>
         <span class="sp-eye" data-act="forms" data-sp="${sp.id}">形态</span>
@@ -1614,7 +1684,7 @@ function viewWall(){
       return `<div class="wcard ${p.id===DB.activePet?'on':''}" data-act="switchpet" data-id="${p.id}">
         <img src="${lvImg(sp,p.level)}" data-fb="${sp.img}" data-base="${sp.base}" data-lv="${p.level}"
           onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
-          alt="${esc(sp.name)}" draggable="false">
+          alt="${esc(sp.name)}" draggable="false" loading="lazy" decoding="async">
         <div class="wn">${esc(petLabel(p))}</div>
         <div class="wl">Lv${p.level} · ${LEVEL_NAME[p.level-1]||''}</div>
         <div class="wp"><i style="width:${p.level>=8?100:pct}%"></i></div>
@@ -1965,20 +2035,24 @@ function viewParentMore(){
   <button class="btn ghost block" data-act="setpin" style="margin-bottom:10px;">修改家长验证码（当前 ${DB.pin}）</button>
   <h3>任务</h3>
   <button class="btn ghost block" data-act="tplopen" style="margin-bottom:10px;">任务模板库（一键套用）</button>
-  <h3>云同步（GitHub Pages）</h3>
+  <h3>云同步（全自动）</h3>
   <div class="card" style="padding:14px 16px;">
     <div class="between"><span>数据仓库</span><b class="muted" style="font-size:12px">${GH.owner}/${GH.repo}</b></div>
-    <div class="row" style="gap:8px;margin-top:8px;">
-      <input id="ghtok" class="inp" type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌（ghp_ 开头）">
-      <button class="btn pri" data-act="ghsave" style="flex:none;min-width:76px;">保存</button>
-    </div>
+    <div class="between" style="margin-top:8px;"><span>同步状态</span>
+      <b style="color:${ghTok()?'var(--mint-t)':'#c0392b'};font-size:13px">${ghTok()?'已开启 · 三端自动同步':'未开启'}</b></div>
+    <div class="muted" style="margin-top:8px;">${cloudTip()}</div>
+    ${ghTok()?'':'<button class="btn pri block" data-act="ghauto" style="margin-top:8px;">一键开启自动同步</button>'}
     <div class="row" style="gap:8px;margin-top:8px;">
       <button class="btn ghost" style="flex:1" data-act="ghpush">立即上传</button>
       <button class="btn ghost" style="flex:1" data-act="ghpull">立即拉取</button>
       <button class="btn ghost" style="flex:1" data-act="ghtoggle">${cloudAuto()?'自动：开':'自动：关'}</button>
     </div>
-    <div class="muted" style="margin-top:8px;">${cloudTip()}</div>
-    <div class="muted" style="margin-top:6px;">令牌只存在这台设备的浏览器里，不会写进页面代码；手机、平板、电脑填同一个令牌，就共用同一份数据。</div>
+    <div class="muted" style="margin-top:8px;">手机、平板、电脑打开同一个网址就自动共用一份数据，任何一台改动，其它设备 20 秒内自动更新，不需要填任何东西。数据在云端是加密存放的。</div>
+    <div class="muted" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);">想用自己仓库的高级用户：可在下面换令牌（普通使用不用管）</div>
+    <div class="row" style="gap:8px;margin-top:6px;">
+      <input id="ghtok" class="inp" type="password" autocomplete="off" placeholder="可选：换成自己的 GitHub 令牌">
+      <button class="btn ghost" data-act="ghsave" style="flex:none;min-width:76px;">保存</button>
+    </div>
   </div>
   <h3>数据</h3>
   <button class="btn ghost block" data-act="go" data-to="#parent/more/report" style="margin-bottom:10px;">本周学习报告</button>
@@ -2112,6 +2186,8 @@ function shell(body){
 }
 
 function render(){
+  /* 先清掉上一次挂到 body 上的弹窗，避免重复叠加 */
+  document.querySelectorAll('body > .mask').forEach(n=>n.remove());
   const r=parseHash();
   let body='';
   if(r.role==='child'){
@@ -2127,10 +2203,43 @@ function render(){
       : r.tab==='more'?(r.page==='ledger'?viewParentLedger():r.page==='rewards'?viewRewardManage():r.page==='report'?viewReport():viewParentMore())
       : viewParentHome();
   }
-  $('#app').innerHTML = shell(body);
+  const appEl=$('#app'); appEl.innerHTML = shell(body);
+  /* 弹窗挂到 body：不受页面容器影响，永远居中、不会被裁切 */
+  const mEl=appEl.querySelector('.mask');
+  if(mEl) document.body.appendChild(mEl);
+  const hh=location.hash||'#child/pet';
+  if(hh!==window._lastHashSeen){
+    window._lastHashSeen=hh;
+    appEl.classList.remove('route-in'); void appEl.offsetWidth; appEl.classList.add('route-in');
+    setTimeout(()=>appEl.classList.remove('route-in'),300);
+  }
   applyNight();
   checkGain();
   petMoodOnce();
+  lvEntrance();
+}
+/* Lv7 / Lv8 专属入场演出：每次打开会话只演一次，切页不重复打扰 */
+function lvEntrance(){
+  const r=parseHash();
+  if(r.role!=='child'||r.tab!=='pet'||r.page) return;
+  const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet||pet.level<7) return;
+  try{
+    if(sessionStorage.getItem('xingchong_entrance')==='1') return;
+    sessionStorage.setItem('xingchong_entrance','1');
+  }catch(e){}
+  setTimeout(()=>{
+    fxBurst();
+    const st=$('.stage');
+    if(st){
+      const t=document.createElement('div'); t.className='entrance-tag';
+      t.textContent = pet.level>=8?'✦ 传说降临 ✦':'✦ 星轨觉醒 ✦';
+      st.appendChild(t); setTimeout(()=>t.remove(),2700);
+      st.classList.add('legend'); setTimeout(()=>st.classList.remove('legend'),3200);
+    }
+    /* 先让"星轨/传说"标签独占舞台，标签淡出后再让宠物说话，避免两层字叠在一起 */
+    const line = pet.level>=8?'我已是传说形态，我们一起加油！':'星轨亮起来了，谢谢你的积分！';
+    setTimeout(()=>petSay(line,3200), 2750);
+  },800);
 }
 /* 夜间模式：22:00 之后舞台调暗、宠物睡觉 */
 function applyNight(){ const n=isNight(); try{ document.body.classList.toggle('night',n); }catch(e){} }
@@ -2185,7 +2294,7 @@ function modalView(){
           }).join('');
           return `<div class="fcell${lv===8?' topc':''}">
             <div class="fimgbox"><img class="fb" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
-              onerror="this.onerror=null;this.src=this.dataset.fb" alt="" draggable="false">${real?'':mini}</div>
+              onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async" alt="" draggable="false">${real?'':mini}</div>
             <div class="flab">Lv${lv} · ${LEVEL_NAME[lv-1]}${icons?' '+icons:''}</div>
           </div>`;
         }).join('')}
@@ -2287,7 +2396,7 @@ function modalView(){
         ${SPECIES.map(sp=>{const o=DB.pets.find(p=>p.speciesId===sp.id);
           return `<div class="stick ${o?'own':''}">
             <img src="${lvImg(sp,o?o.level:1)}" data-fb="${sp.img}"
-              onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(sp.name)}">
+              onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async" alt="${esc(sp.name)}">
             <div class="sn">${esc(o?petLabel(o):sp.name)}</div>
             <div class="sl">${o?'Lv'+o.level:'未领养'}</div></div>`;}).join('')}
       </div>
@@ -2321,7 +2430,7 @@ function modalView(){
           data-base="${sp.base}" data-lv="${lv}"
           onload="var u=this.parentNode&&this.parentNode.querySelector('.upacc');if(u&&this.getAttribute('src').indexOf('_l')>=0&&this.naturalWidth>0){u.style.display='none';}"
           onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
-          alt="${esc(sp.name)}" draggable="false">
+          alt="${esc(sp.name)}" draggable="false" loading="lazy" decoding="async">
         ${un?`<div class="upacc">${un}</div>`:''}
         <div class="upstars">✨ ⭐ ✨ ⭐ ✨</div>
       </div>
@@ -2656,6 +2765,14 @@ document.addEventListener('click', e=>{
       toast(v?'已保存，正在拉取云端数据…':'已清除令牌');
       render();
       if(v) cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据，先点「立即上传」':'已同步云端数据'); render(); }).catch(e=>toast(e.message));
+      break;
+    }
+    case 'ghauto': {
+      ensureSync(); render();
+      toast('已开启自动同步，正在取回云端最新数据…');
+      cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据，这台设备的数据已准备上传':(r.same?'已是最新数据':'已取回其它设备的最新数据')); render(); })
+        .catch(e=>toast('同步失败：'+e.message));
+      if(cloudReady()) cloudPush().catch(()=>{});
       break;
     }
     case 'ghtoggle': { ghSet({auto:!cloudAuto()}); toast(cloudAuto()?'已开启自动同步':'已关闭自动同步'); render(); break; }

@@ -1222,6 +1222,11 @@ const IMG_URL = {"fantasy_unicorn": "https://media.doubao.com/space/api/box/stre
 /* 宠物图改走同源本地路径（pets/*.png）：GitHub Pages 有缓存头 + Service Worker 会缓存，
    比每次重连 CDN 快很多；CDN 地址仍备份在 IMG_REMOTE */
 const IMG_REMOTE = Object.assign({}, IMG_URL);
+/* 托管域（豆包/飞书）拿不到仓库里的 pets/ 相对路径，统一回 Pages 绝对地址，
+   避免每张图先 404 两次再回退 media CDN（真机实测这是加载慢与个别裂图的主因） */
+const PETS_CDN = 'https://wchao0227.github.io/xingchong/';
+const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
+const cdnify = u => (IS_HOSTED && /^pets\//.test(String(u)) ? PETS_CDN + u : u);
 for(const k in IMG_URL) IMG_URL[k] = 'pets/' + k + '.png';
 /* ===== 宠物图片：本机缓存 + 版本号 =====
    第一次把 144 张图全部存进本机（Cache Storage），之后打开页面 0 次网络请求；
@@ -1418,7 +1423,7 @@ const ANCHOR={
 /* 有 8 级图的物种用分级图；没有的直接用基础图，绝不去请求一个不存在的路径 */
 const lvImg = (sp,lv) => {
   const k = sp.base + '_l' + Math.min(8,Math.max(1,Math.round(lv||1)));
-  return IMG_URL[k] || IMG_URL[sp.base] || IMG_REMOTE[k] || IMG_REMOTE[sp.base] || ('pets/'+sp.base+'.png');
+  return cdnify(IMG_URL[k] || IMG_URL[sp.base] || IMG_REMOTE[k] || IMG_REMOTE[sp.base] || ('pets/'+sp.base+'.png'));
 };
 
 /* ===== 等级写入统一入口 applyLevel() =====
@@ -1493,7 +1498,7 @@ function refreshAfterEvolve(pet){
   try{ syncPetIconSoon(); }catch(e){}
 }
 /* 图鉴用 128px 本地缩略图（pets/thumb/*.webp，50 张一共约 260KB），不再拉 256px 原图 */
-const thumbOf = sp => 'pets/thumb/'+sp.base+'.webp';
+const thumbOf = sp => cdnify('pets/thumb/'+sp.base+'.webp');
 /* 宠物显示名：家长改过的昵称优先，没改就用品种名 */
 const petLabel = p => { const sp=SP(p&&p.speciesId); const n=String((p&&p.nick)||'').trim(); return n || sp.name; };
 
@@ -2863,14 +2868,14 @@ function viewAtlas(){
       const own=DB.pets.find(p=>p.speciesId===sp.id || p.speciesId===sp.base);
       return `<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
         <img class="ei" src="${own?lvImg(sp,own.level):thumbOf(sp)}" data-fb="${sp.img}"
-          data-thumb="${thumbOf(sp)}" data-cdn="${IMG_REMOTE[sp.base]||''}"
+          data-thumb="${PETS_CDN}pets/thumb/${sp.base}.webp" data-cdn="${IMG_REMOTE[sp.base]||''}"
           onerror="if(!this.dataset.f1){this.dataset.f1=1;this.src=this.dataset.thumb||this.dataset.fb;}
             else if(!this.dataset.f2){this.dataset.f2=1;this.src=this.dataset.fb;}
             else{this.onerror=null;if(this.dataset.cdn)this.src=this.dataset.cdn;}" loading="lazy" decoding="async"
           alt="${esc(sp.name)}" draggable="false">
         <div class="nm">${esc(own?petLabel(own):sp.name)}</div>
         <div class="lv">${own?'Lv'+own.level:'未领养'}</div>
-        ${own&&HAS_FORMS.has(sp.base)?`<img class="peak" src="${lvImg(sp,8)}" data-fb="${sp.img}" alt="" draggable="false" loading="lazy" decoding="async" data-act="forms" data-sp="${sp.id}" title="它的满级形态（点开看 1~8 级）">`:''}
+        ${own&&HAS_FORMS.has(sp.base)?`<img class="peak" src="${lvImg(sp,8)}" data-fb="${sp.img}" data-cdn="${PETS_CDN}pets/${sp.base}_l8.png" onerror="if(!this.dataset.f1){this.dataset.f1=1;this.src=this.dataset.fb;}else{this.onerror=null;this.src=this.dataset.cdn;}" alt="" draggable="false" loading="lazy" decoding="async" data-act="forms" data-sp="${sp.id}" title="它的满级形态（点开看 1~8 级）">`:''}
         <span class="sp-eye" data-act="forms" data-sp="${sp.id}" title="看它 1~8 级的样子">▦</span>
       </div>`;
     }).join(''):`<div class="empty" style="grid-column:1/-1">这个分类下还没有宠物</div>`}

@@ -717,7 +717,11 @@ body.night .tipnight{display:block;}
 .startrail i:nth-child(4){left:50%;bottom:0;}
 @keyframes trailSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 .stage.lv8 .startrail i{font-size:20px;filter:drop-shadow(0 0 10px rgba(255,190,110,1));}
-.entrance-tag{position:absolute;left:50%;top:15%;transform:translateX(-50%);z-index:8;
+.stage.arrive::after{content:'';position:absolute;left:50%;top:52%;width:210px;height:210px;margin:-105px 0 0 -105px;
+  border-radius:50%;border:3px solid rgba(255,214,150,.95);z-index:17;pointer-events:none;
+  animation:arriveRing 1.5s cubic-bezier(.2,.7,.3,1) both;}
+@keyframes arriveRing{0%{opacity:.95;transform:scale(.42)}70%{opacity:.55}100%{opacity:0;transform:scale(1.85)}}
+.entrance-tag{position:absolute;left:50%;top:5.5%;transform:translateX(-50%);z-index:23;
   font-size:clamp(17px,3.2vw,24px);font-weight:800;letter-spacing:2px;white-space:nowrap;
   color:#7A4A18;background:linear-gradient(90deg,#FFE6A8,#FFC98A 60%,#FFE6A8);
   padding:6px 16px;border-radius:14px;box-shadow:0 10px 26px rgba(255,170,90,.45);
@@ -2228,13 +2232,13 @@ function lvEntrance(){
     sessionStorage.setItem('xingchong_entrance','1');
   }catch(e){}
   setTimeout(()=>{
-    fxBurst();
     const st=$('.stage');
     if(st){
       const t=document.createElement('div'); t.className='entrance-tag';
       t.textContent = pet.level>=8?'✦ 传说降临 ✦':'✦ 星轨觉醒 ✦';
       st.appendChild(t); setTimeout(()=>t.remove(),2700);
       st.classList.add('legend'); setTimeout(()=>st.classList.remove('legend'),3200);
+      st.classList.add('arrive'); setTimeout(()=>st.classList.remove('arrive'),2700);
     }
     /* 先让"星轨/传说"标签独占舞台，标签淡出后再让宠物说话，避免两层字叠在一起 */
     const line = pet.level>=8?'我已是传说形态，我们一起加油！':'星轨亮起来了，谢谢你的积分！';

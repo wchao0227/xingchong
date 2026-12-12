@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FDF3E7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="星宠成长记">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>星宠成长记 · 安装到桌面</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:linear-gradient(180deg,#FFF7EC 0%,#FDEFE0 55%,#FBE6E9 100%);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:#3A2A1E;padding:22px 16px calc(26px + env(safe-area-inset-bottom));}
+.wrap{max-width:520px;margin:0 auto}
+.hero{text-align:center;margin-bottom:18px}
+.hero img{width:96px;height:96px;border-radius:26px;box-shadow:0 14px 30px -12px rgba(140,90,60,.55);background:#fff}
+h1{font-size:21px;margin:12px 0 4px;letter-spacing:1px}
+.sub{font-size:13px;color:#8A6A50}
+.card{background:#fff;border-radius:20px;padding:16px 16px 14px;margin-bottom:14px;
+  box-shadow:0 14px 30px -22px rgba(120,80,50,.5);border:1px solid #F5E7D8}
+h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h2 .tag{font-size:11px;font-weight:600;color:#8A5734;background:#FCEBDD;border-radius:9px;padding:2px 8px}
+ol{margin:0;padding-left:20px}
+li{font-size:14px;line-height:1.85;color:#4A3527}
+li b{color:#7A4E32}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;text-align:center;font-size:13.5px;padding:10px 0;border-radius:13px;background:#fff;
+  border:1px solid #F0DFCE;color:#7A6250;transition:transform .16s ease}
+.tab.on{background:#B08163;border-color:#B08163;color:#fff;font-weight:700}
+.tab:active{transform:scale(.97)}
+.link{display:block;text-align:center;background:#B08163;color:#fff;text-decoration:none;
+  border-radius:15px;padding:14px;font-size:15.5px;font-weight:700;margin:4px 0 10px;
+  box-shadow:0 12px 24px -14px rgba(140,90,60,.9)}
+.link:active{transform:scale(.98)}
+.note{font-size:12.5px;color:#8A6A50;line-height:1.7}
+.tip{background:#FFF6E8;border:1px dashed #EFD4AE;border-radius:14px;padding:10px 12px;font-size:12.5px;color:#7A5A3A;margin-top:10px}
+.hide{display:none}
+.qr{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:6px}
+.qr canvas{width:132px;height:132px;border-radius:12px;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <img src="icon-192.png" alt="星宠成长记">
+    <h1>星宠成长记</h1>
+    <div class="sub">装到桌面，像 App 一样用 · 三端数据自动同步</div>
+  </div>
+
+  <div class="card">
+    <h2>先打开网页 <span class="tag">三端通用</span></h2>
+    <a class="link" href="https://wchao0227.github.io/xingchong/" target="_blank" rel="noopener">打开星宠成长记</a>
+    <div class="note">手机、平板、电脑都开这个网址。装上桌面之后每次点图标直接进入，不用再输网址。</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" data-p="android">安卓 / 华为</div>
+    <div class="tab" data-p="ios">苹果 iPhone / iPad</div>
+    <div class="tab" data-p="pc">电脑</div>
+  </div>
+
+  <div class="card" id="p-android">
+    <h2>安卓 / 华为（含 MatePad）</h2>
+    <ol>
+      <li>用 <b>Chrome</b> 或 <b>华为浏览器</b> 打开上面的网址。</li>
+      <li>等页面完全显示后，点浏览器右下/右上角的 <b>菜单（三条横线 或 ⋮）</b>。</li>
+      <li>选 <b>「添加到主屏幕」/「添加到桌面」/「安装应用」</b>。</li>
+      <li>弹窗里点 <b>「添加」或「安装」</b>，桌面上就出现「星宠」图标。</li>
+      <li>以后从桌面图标打开，就是全屏 App，没有地址栏。</li>
+    </ol>
+    <div class="tip">华为手机如果没看到「添加到桌面」，去 设置 → 应用 → 浏览器 → 权限，把「创建桌面快捷方式」打开再试一次。</div>
+  </div>
+
+  <div class="card hide" id="p-ios">
+    <h2>苹果 iPhone / iPad</h2>
+    <ol>
+      <li>必须用 <b>Safari</b> 打开上面的网址（微信、QQ 里点开不行）。</li>
+      <li>点屏幕底部中间的 <b>分享按钮（方框带向上箭头）</b>。</li>
+      <li>往下滑，选 <b>「添加到主屏幕」</b>。</li>
+      <li>右上角点 <b>「添加」</b>，桌面出现「星宠」图标。</li>
+      <li>从图标打开即全屏，没有浏览器边框。</li>
+    </ol>
+    <div class="tip">iPad 上分享按钮在屏幕顶部中间。第一次打开若提示「无痕模式无法使用」，请关闭无痕再试。</div>
+  </div>
+
+  <div class="card hide" id="p-pc">
+    <h2>电脑（Windows / Mac）</h2>
+    <ol>
+      <li>用 <b>Chrome</b> 或 <b>Edge</b> 打开网址。</li>
+      <li>点地址栏右侧的 <b>安装图标（⊕ 或 显示器带箭头）</b>；或打开右上角菜单，选 <b>「安装星宠成长记」</b>。</li>
+      <li>确认后会在桌面/开始菜单生成图标，独立窗口打开。</li>
+    </ol>
+    <div class="tip">也可以直接把这个网址拖到桌面做快捷方式，效果一样。</div>
+  </div>
+
+  <div class="card">
+    <h2>装好后怎么同步 <span class="tag">全自动</span></h2>
+    <ol>
+      <li>三台设备打开的都是<b>同一个网址</b>，数据自动共用，不用登录、不用填令牌。</li>
+      <li>任意一台改了任务、积分、宠物，其它设备 <b>20 秒内自动更新</b>；从后台切回前台会立刻同步。</li>
+      <li>云端数据是<b>加密存放</b>的，别人打开仓库也看不到内容。</li>
+    </ol>
+    <div class="tip">如果某台设备显示的是旧数据：下拉刷新一次，或等 20 秒；仍然不对时进家长端 → 云同步 → 点「立即拉取」。</div>
+  </div>
+
+  <div class="note" style="text-align:center;margin-top:8px;">星宠成长记 · 孩子做任务、宠物陪成长</div>
+</div>
+<script>
+/* 自动识别平台，默认展示对应步骤 */
+(function(){
+  var ua=navigator.userAgent||'';
+  var isIOS=/iPhone|iPad|iPod/i.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  var def = isIOS ? 'ios' : (/Android|HarmonyOS/i.test(ua) ? 'android' : 'pc');
+  function show(p){
+    ['android','ios','pc'].forEach(function(k){
+      var box=document.getElementById('p-'+k); if(!box) return;
+      box.classList.toggle('hide', k!==p);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){
+      t.classList.toggle('on', t.getAttribute('data-p')===p);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){
+    t.addEventListener('click',function(){ show(t.getAttribute('data-p')); });
+  });
+  show(def);
+  if(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches){
+    document.querySelector('.hero .sub').textContent='你已经在用 App 版了 · 三端数据自动同步';
+  }
+})();
+</script>
+</body>
+</html>

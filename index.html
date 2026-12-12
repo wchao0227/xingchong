@@ -1919,29 +1919,79 @@ async function primeBlobs(silent){
     return ready.length;
   }catch(e){ return 0; }
 }
+let PC_BUSY=false;
 async function precachePets(){
   if(!('caches' in window)){ toast('这台设备/浏览器不支持离线缓存'); return; }
+  if(PC_BUSY){ toast('正在存，进度看按钮下面的小字'); return; }
   const keys=Object.keys(IMG_URL).filter(k=>IMG_URL[k].indexOf('data:')<0&&IMG_URL[k].indexOf('blob:')<0);
-  const c=await caches.open(IMG_CACHE);
-  let ok=0,fail=0;
-  toast('开始缓存 '+keys.length+' 张宠物图，大约 30 秒…');
-  await imgCacheClean();
-  for(let i=0;i<keys.length;i++){
-    const u=IMG_URL[keys[i]];
-    try{
-      const abs=new URL(u,location.href).href;
-      const hit=await c.match(abs);
-      if(hit){ ok++; } else {
-        const r=await fetch(u,{cache:'force-cache'});
-        if(r&&r.ok){ await c.put(abs,r.clone()); ok++; } else fail++;
+  const total=keys.length;
+  if(!total){ toast('没有需要存的图'); return; }
+  PC_BUSY=true;
+  window.__pc={done:0,total:total,ok:0,fail:0,fails:[]};
+  pcPaint();
+  toast('开始存 '+total+' 张宠物图，可以边用边存');
+  try{
+    const c=await caches.open(IMG_CACHE);
+    await imgCacheClean();
+    let idx=0;
+    const worker=async()=>{
+      while(idx<total){
+        const i=idx++;
+        const u=IMG_URL[keys[i]];
+        const abs=new URL(u,location.href).href;
+        let done=false;
+        try{ const hit=await c.match(abs); if(hit) done=true; }catch(e){}
+        if(!done){
+          for(let att=0;att<2 && !done;att++){
+            try{
+              const ctrl=new AbortController();
+              const tm=setTimeout(()=>{ try{ctrl.abort();}catch(e){} },15000);
+              const r=await fetch(u,{cache:'force-cache',signal:ctrl.signal});
+              clearTimeout(tm);
+              if(r && r.ok){ await c.put(abs,r.clone()); done=true; }
+            }catch(e){ done=false; }
+          }
+        }
+        const st=window.__pc;
+        if(done) st.ok++; else { st.fail++; st.fails.push(keys[i]); }
+        st.done++;
+        if(st.done%10===0 || st.done===total) pcPaint();
       }
-    }catch(e){ fail++; }
-    if(i%40===39) toast('已缓存 '+ok+'/'+keys.length+' 张…');
+    };
+    await Promise.all([worker(),worker(),worker(),worker()]);
+    await primeBlobs(true);
+    try{ localStorage.setItem('xingchong_imgcache', JSON.stringify({ver:IMG_VER,ok:window.__pc.ok,fail:window.__pc.fail,total:total,at:Date.now()})); }catch(e){}
+  }catch(e){
+    toast('存图出错：'+(e&&e.message?e.message:'未知')+'。已存下的不会丢，再点一次会接着补。');
   }
-  const n=await primeBlobs(true);
-  try{ localStorage.setItem('xingchong_imgcache', JSON.stringify({ver:IMG_VER,ok:ok,fail:fail,at:Date.now()})); }catch(e){}
-  render();
-  toast('宠物图已存到本机：'+ok+' 张'+(fail?('，失败 '+fail+' 张（检查网络）'):'')+'。以后打开不用再下载。');
+  PC_BUSY=false;
+  try{ render(); }catch(e){}
+  const st=window.__pc||{ok:0,fail:0,total:total};
+  pcPaint(true);
+  toast('宠物图已存本机：'+st.ok+'/'+st.total+(st.fail?('，'+st.fail+' 张没成功（再点一次会补）'):'')+'。以后打开不用再下载。');
+}
+function pcPaint(finished){
+  try{
+    const b=document.getElementById('pcBtn');
+    const el=document.getElementById('pcStat');
+    const st=window.__pc;
+    if(b){
+      if(PC_BUSY && st && !finished){
+        b.textContent='⏳ 正在存 '+st.done+'/'+st.total+'（'+Math.round(st.done*100/(st.total||1))+'%）';
+      }else{
+        b.textContent='📥 一键把宠物图存到本机（打开更快）';
+      }
+    }
+    if(el){
+      if(st && PC_BUSY && st.done<st.total){
+        el.textContent='已成功 '+st.ok+' 张'+(st.fail?('，'+st.fail+' 张重试中'):'')+'　·　可切到别的页面，下次再点会接着存';
+      }else if(st && !PC_BUSY && st.done>=st.total && st.done>0){
+        el.textContent='已存 '+st.ok+'/'+st.total+' 张'+(st.fail?('，失败 '+st.fail+' 张（再点一次会补）'):'')+'　·　以后打开 0 请求';
+      }else if(el && !st){
+        el.textContent=imgCacheInfo()+'　·　存过一次以后打开 0 请求；换宠物图会自动按新版本重下。';
+      }
+    }
+  }catch(e){}
 }
 function imgCacheInfo(){
   try{
@@ -4055,6 +4105,20 @@ function syncTip(){
 }
 function viewParentMore(){
   return `<h2>设置</h2>
+  <h3>名称</h3>
+  <div class="card" style="padding:14px 16px;">
+    <div class="field"><label>孩子昵称</label>
+      <input id="nm_child" value="${esc(DB.child.name)}" maxlength="12" placeholder="如 小雨"></div>
+    <div class="field"><label>要改名的宠物</label>
+      <select id="nm_pet">${DB.pets.map(p=>`<option value="${p.id}">${esc(SP(p.speciesId).name)}${p.nick?'（'+esc(p.nick)+'）':''}</option>`).join('')||'<option value="">还没领养宠物</option>'}</select></div>
+    <div class="field"><label>宠物昵称</label>
+      <input id="nm_petname" maxlength="10" placeholder="如 团子、小橘"></div>
+    <div class="row" style="gap:8px;">
+      <button class="btn pri" style="flex:1" data-act="savenames">保存名称</button>
+      <button class="btn ghost" style="flex:1" data-act="clearpetname">改回品种名</button>
+    </div>
+    <div class="muted" style="margin-top:8px;">改完孩子端首页、宠物卡、图鉴、升级弹窗都会换成新名字。</div>
+  </div>
   <h3>积分</h3>
   <div class="card" style="padding:14px 16px;">
     <div class="between" style="margin-bottom:8px;"><span>随意加减分</span><span class="muted">当前余额 ${balance()}</span></div>
@@ -4072,6 +4136,8 @@ function viewParentMore(){
   </div>
   <h3>奖励</h3>
   <button class="btn ghost block" data-act="go" data-to="#parent/more/rewards" style="margin-bottom:10px;">奖励管理（${DB.rewards.length} 个）</button>
+  <h3>任务</h3>
+  <button class="btn ghost block" data-act="tplopen" style="margin-bottom:10px;">任务模板库（一键套用）</button>
   <h3>宠物</h3>
   <div class="card" style="padding:14px 16px;">
     <div class="between"><span>领养上限</span>
@@ -4124,23 +4190,6 @@ function viewParentMore(){
     <div class="hr"></div>
     <button class="btn danger block" data-act="resetpet">重置当前宠物进度</button>
   </div>
-  <h3>一键重来</h3>
-  <div class="card" style="padding:14px 16px;">
-    <button class="btn ghost block" data-act="wipe" data-mode="soft">重置宠物与积分（保留任务和奖励）</button>
-    <div class="muted" style="margin-top:6px;">清空全部宠物、积分、打卡与兑换记录，任务和家长设的奖励保留。适合"孩子重新养一只"。</div>
-    <div class="hr"></div>
-    <button class="btn danger block" data-act="wipe" data-mode="hard">清空全部数据（含任务、奖励、昵称）</button>
-
-    <div class="muted" style="margin-top:6px;">回到刚装好的样子：名字恢复默认、任务与奖励清空、宠物全部退回图鉴。验证码、领养上限、换宠费用保留。</div>
-    <div class="muted" style="margin-top:6px;">两者都会把云端 data.json 一起清空（其它设备下次打开也是空的），清空前建议先「导出备份」。</div>
-    <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v0.7 · 2026-12-12 更新<br>三端同一份数据，一端改动其余自动更新</div>
-  </div>
-  <h3>危险操作</h3>
-  <button class="btn danger block" data-act="clearpts" style="margin-bottom:10px;">清零全部积分</button>
-  <button class="btn ghost block" data-act="cachepets" style="margin-bottom:6px;">📥 一键把宠物图存到本机（打开更快）</button>
-  <div class="muted" style="text-align:center;margin:0 0 10px;font-size:12px;">${imgCacheInfo()}　·　存过一次以后打开 0 请求；换宠物图会自动按新版本重下。</div>
-  <button class="btn ghost block" data-act="newicon" style="margin-bottom:6px;">🔄 让桌面图标换成第一只宠物</button>
-  <div class="muted" style="text-align:center;margin:0 0 12px;font-size:12px;">已装到桌面的图标，要删掉重新添加一次才会变成新图（安卓、苹果都一样）；之后换宠物会自动跟着变。</div>
   <h3>显示</h3>
   <div class="card" style="padding:14px 16px;">
     <div class="between"><span>幼儿大字号</span>
@@ -4155,17 +4204,11 @@ function viewParentMore(){
       <button class="btn sm ${perfShould()&&(DB.perfMode!=='off')?'mint':'ghost'}" data-act="perfmode">${(DB.perfMode==='off')?'已关闭':(DB.perfMode==='on'?'强制开启':'自动判断')}</button></div>
     <div class="muted" style="margin-top:6px;">平板、手机自动开启：去掉最耗性能的发光、模糊与粒子，动画只动位置，滑动和切换更顺更省电。桌面电脑想全特效就点成「已关闭」。</div>
   </div>
-  <h3>设备与使用</h3>
-  <div class="card" style="padding:14px 16px;">
-    <div class="between"><span>在用设备</span><b class="muted" style="font-size:12px">${((DB.devices||[]).length)||1} 台</b></div>
-    <div class="muted" style="margin-top:6px;">${((DB.devices||[]).slice().sort((a,b)=>b.lastAt-a.lastAt).map(d=>'· '+esc(d.n)+'（'+new Date(d.lastAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})+' 活跃）').join('<br>'))||'· 还没有记录'}</div>
-    <div class="muted" style="margin-top:8px;">三端共用一个云端数据；发现不认识的设备，说明有人拿你的网址在用——可换令牌并清空同步（见下方云同步）。</div>
-    <div class="hr"></div>
-    <div class="between"><span>最常使用的页面</span><span class="muted" style="font-size:12px">只统计本机，不上报</span></div>
-    <div class="muted" style="margin-top:6px;">${usageTop(4).map(([k,v])=>{const nm=({'child/pet':'宠物','child/tasks':'任务','child/points':'积分','child/me':'我的','parent/home':'家长总览','parent/manage':'任务管理','parent/audit':'审核','parent/more':'设置'})[k]||k;return '· '+nm+' '+v+' 次';}).join('　')||'还没统计'}</div>
-    <div class="hr"></div>
-    <button class="btn ghost block" data-act="devclear">清空设备记录</button>
-  </div>
+  <h3>本机与图标</h3>
+  <button class="btn ghost block" id="pcBtn" data-act="cachepets" style="margin-bottom:6px;">📥 一键把宠物图存到本机（打开更快）</button>
+  <div class="muted" id="pcStat" style="text-align:center;margin:0 0 12px;font-size:12px;">${imgCacheInfo()}　·　存过一次以后打开 0 请求；换宠物图会自动按新版本重下。</div>
+  <button class="btn ghost block" data-act="newicon" style="margin-bottom:6px;">🔄 让桌面图标换成第一只宠物</button>
+  <div class="muted" style="text-align:center;margin:0 0 12px;font-size:12px;">已装到桌面的图标，要删掉重新添加一次才会变成新图（安卓、苹果都一样）；之后换宠物会自动跟着变。</div>
   <h3>鼓励与陪伴</h3>
   <div class="card" style="padding:14px 16px;">
     <div class="field"><label>给孩子的一句话（升级时宠物会念出来）</label>
@@ -4184,24 +4227,17 @@ function viewParentMore(){
     <div class="hr"></div>
     <button class="btn ghost block" data-act="stickers">🏷️ 图鉴贴纸册（可打印）</button>
   </div>
-  <h3>名称</h3>
+  <h3>设备与使用</h3>
   <div class="card" style="padding:14px 16px;">
-    <div class="field"><label>孩子昵称</label>
-      <input id="nm_child" value="${esc(DB.child.name)}" maxlength="12" placeholder="如 小雨"></div>
-    <div class="field"><label>要改名的宠物</label>
-      <select id="nm_pet">${DB.pets.map(p=>`<option value="${p.id}">${esc(SP(p.speciesId).name)}${p.nick?'（'+esc(p.nick)+'）':''}</option>`).join('')||'<option value="">还没领养宠物</option>'}</select></div>
-    <div class="field"><label>宠物昵称</label>
-      <input id="nm_petname" maxlength="10" placeholder="如 团子、小橘"></div>
-    <div class="row" style="gap:8px;">
-      <button class="btn pri" style="flex:1" data-act="savenames">保存名称</button>
-      <button class="btn ghost" style="flex:1" data-act="clearpetname">改回品种名</button>
-    </div>
-    <div class="muted" style="margin-top:8px;">改完孩子端首页、宠物卡、图鉴、升级弹窗都会换成新名字。</div>
+    <div class="between"><span>在用设备</span><b class="muted" style="font-size:12px">${((DB.devices||[]).length)||1} 台</b></div>
+    <div class="muted" style="margin-top:6px;">${((DB.devices||[]).slice().sort((a,b)=>b.lastAt-a.lastAt).map(d=>'· '+esc(d.n)+'（'+new Date(d.lastAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})+' 活跃）').join('<br>'))||'· 还没有记录'}</div>
+    <div class="muted" style="margin-top:8px;">三端共用一个云端数据；发现不认识的设备，说明有人拿你的网址在用——可换令牌并清空同步（见下方云同步）。</div>
+    <div class="hr"></div>
+    <div class="between"><span>最常使用的页面</span><span class="muted" style="font-size:12px">只统计本机，不上报</span></div>
+    <div class="muted" style="margin-top:6px;">${usageTop(4).map(([k,v])=>{const nm=({'child/pet':'宠物','child/tasks':'任务','child/points':'积分','child/me':'我的','parent/home':'家长总览','parent/manage':'任务管理','parent/audit':'审核','parent/more':'设置'})[k]||k;return '· '+nm+' '+v+' 次';}).join('　')||'还没统计'}</div>
+    <div class="hr"></div>
+    <button class="btn ghost block" data-act="devclear">清空设备记录</button>
   </div>
-  <h3>安全</h3>
-  <button class="btn ghost block" data-act="setpin" style="margin-bottom:10px;">修改家长验证码（当前 ${DB.pin}）</button>
-  <h3>任务</h3>
-  <button class="btn ghost block" data-act="tplopen" style="margin-bottom:10px;">任务模板库（一键套用）</button>
   <h3>云同步（全自动）</h3>
   <div class="card" style="padding:14px 16px;">
     <div class="between"><span>数据仓库</span><b class="muted" style="font-size:12px">${GH.owner}/${GH.repo}</b></div>
@@ -4251,7 +4287,23 @@ function viewParentMore(){
     <button class="btn ghost" style="flex:1" data-act="syncmake">生成同步码</button>
     <button class="btn ghost" style="flex:1" data-act="syncapply">粘贴同步码</button>
   </div>
-  <div class="muted" style="margin-top:8px;">${syncTip()}${memoryOnly?'<div style="margin-top:10px;color:var(--red-t)">当前环境无法写入本地存储，数据仅保存在内存中，关闭页面会丢失。</div>':''}</div>`;
+  <div class="muted" style="margin-top:8px;">${syncTip()}${memoryOnly?'<div style="margin-top:10px;color:var(--red-t)">当前环境无法写入本地存储，数据仅保存在内存中，关闭页面会丢失。</div>':''}</div>
+  <h3>安全</h3>
+  <button class="btn ghost block" data-act="setpin" style="margin-bottom:10px;">修改家长验证码（当前 ${DB.pin}）</button>
+  <h3>一键重来</h3>
+  <div class="card" style="padding:14px 16px;">
+    <button class="btn danger block" data-act="clearpts" style="margin-bottom:10px;">清零全部积分（保留宠物）</button>
+    <div class="muted" style="margin-top:6px;">只把可用积分归零；宠物等级和已投入的分不受影响。</div>
+    <div class="hr"></div>
+    <button class="btn ghost block" data-act="wipe" data-mode="soft">重置宠物与积分（保留任务和奖励）</button>
+    <div class="muted" style="margin-top:6px;">清空全部宠物、积分、打卡与兑换记录，任务和家长设的奖励保留。适合"孩子重新养一只"。</div>
+    <div class="hr"></div>
+    <button class="btn danger block" data-act="wipe" data-mode="hard">清空全部数据（含任务、奖励、昵称）</button>
+
+    <div class="muted" style="margin-top:6px;">回到刚装好的样子：名字恢复默认、任务与奖励清空、宠物全部退回图鉴。验证码、领养上限、换宠费用保留。</div>
+    <div class="muted" style="margin-top:6px;">两者都会把云端 data.json 一起清空（其它设备下次打开也是空的），清空前建议先「导出备份」。</div>
+    <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v0.7 · 2026-12-12 更新<br>三端同一份数据，一端改动其余自动更新</div>
+  </div>`;
 }
 /* ---------- 本周学习报告 ---------- */
 function logTouch(){

@@ -919,6 +919,14 @@ body.lowfx .coinfly{display:none;}
   border:1px solid var(--line);background:#fff;color:var(--ink3);font-size:13px;line-height:1;
   padding:0;display:flex;align-items:center;justify-content:center;}
 .fs-btn:active{background:var(--head);}
+.fsgate{position:fixed;inset:0;z-index:99990;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;padding:26px;}
+.fsgate-in{text-align:center;max-width:420px;}
+.fsgate-logo{font-size:64px;line-height:1;margin-bottom:10px;}
+.fsgate-in h2{margin:0 0 6px;font-size:24px;color:var(--ink);}
+.fsgate-in p{margin:0 0 20px;font-size:14px;color:var(--ink3);line-height:1.6;}
+.fsgate-btn{min-width:186px;height:52px;font-size:17px;border-radius:999px;}
+.fsgate-tip{display:block;margin-top:14px;font-size:12px;color:var(--ink3);}
 .sync-dot{flex:0 0 auto;width:24px;height:24px;margin-right:8px;border-radius:50%;
   border:1px solid var(--line);background:#fff;padding:0;position:relative;}
 .sync-dot::after{content:'';position:absolute;left:50%;top:50%;width:9px;height:9px;
@@ -2313,6 +2321,7 @@ function seed(){
   if(DB.lowFx===undefined) DB.lowFx=false;
   if(DB.familyCodeOn===undefined) DB.familyCodeOn=false;
   ensureSync(); applyBig(); applyNight(); applyLowFx(); applyPerf();
+  initFsGate();
   try{
     if(cloudReady() && DB.iconKey!==iconKeyNow() && (Date.now()-(DB.iconAt||0))>6*3600*1000){
       setTimeout(()=>{ try{ pushPetIcon(false).catch(()=>{}); }catch(e){} }, 12000);
@@ -2321,6 +2330,29 @@ function seed(){
   /* 本机已设配对码但数据还没打标：自动补上，避免其他设备不知道该要码 */
   if(!DB.familyCodeOn && famCode()) DB.familyCodeOn=true;
 })();
+
+/* 从桌面图标带 ?fs=1 打开时：先给一屏"进入"页，点一下进全屏（浏览器只允许用户手势触发全屏） */
+function initFsGate(){
+  try{
+    if(location.search.indexOf('fs=1')<0) return;
+    if(document.fullscreenElement) return;
+    if(!document.body){ setTimeout(initFsGate, 60); return; }
+    var gate=document.createElement('div');
+    gate.className='fsgate';
+    gate.innerHTML='<div class="fsgate-in"><div class="fsgate-logo">🐾</div>'
+      +'<h2>星宠成长记</h2>'
+      +'<p>点一下进入，之后界面上就没有网址和地址栏了</p>'
+      +'<button class="btn pri fsgate-btn">进入星宠成长记</button>'
+      +'<span class="fsgate-tip">随时点右上角 ⛶ 也能全屏 / 退出</span></div>';
+    document.body.appendChild(gate);
+    var go=function(){
+      try{ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){}); }catch(e){}
+      if(gate.parentNode) gate.parentNode.removeChild(gate);
+    };
+    gate.querySelector('.fsgate-btn').addEventListener('click', function(e){ e.stopPropagation(); go(); });
+    gate.addEventListener('click', function(e){ if(e.target===gate) go(); });
+  }catch(e){}
+}
 
 /* ================= 4. 业务 ================= */
 const balance = () => DB.ledger.reduce((a,b)=>a+(Number(b.delta)||0),0);

@@ -2,7 +2,7 @@
    页面：在线优先（拿不到才回缓存）——保证升级后的新页面、新逻辑永远优先；
    宠物图：先出本机缓存（秒开），同时后台向服务器确认一次，有新版本就替换；
    外部图片（CDN）与 GitHub API 不拦截。 */
-const CACHE = 'xingchong-page-v17';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
+const CACHE = 'xingchong-page-v18';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
 const IMGC  = 'xingchong-imgs-v4';         /* 宠物图缓存：跨版本保留，避免每次发版都重下 400+ 张立绘 */
 const LOCAL = ['./', './index.html', './install.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 

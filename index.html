@@ -146,6 +146,13 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   animation:petIdle 4.2s ease-in-out infinite;transition:width .45s,height .45s,filter .45s;
   filter:drop-shadow(0 0 3px rgba(255,255,255,.92)) drop-shadow(0 0 15px rgba(255,228,190,.75))
          drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.06) contrast(1.03);}
+/* 无立绘物种的分级形体光环：Lv1-3 / 4-6 / 7-8 三档，脚下光晕一圈圈变大 */
+.stage .grow{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);z-index:1;pointer-events:none;
+  width:calc(var(--p,214px)*1.10);height:calc(var(--p,214px)*.46);border-radius:50%;
+  background:radial-gradient(ellipse at 50% 62%, var(--aurac,rgba(255,222,186,.42)) 0%, transparent 70%);
+  opacity:.5;transition:width .45s ease,height .45s ease,opacity .45s ease;}
+.stage.lv4 .grow,.stage.lv5 .grow,.stage.lv6 .grow{width:calc(var(--p,214px)*1.26);height:calc(var(--p,214px)*.54);opacity:.66;}
+.stage.lv7 .grow,.stage.lv8 .grow{width:calc(var(--p,214px)*1.42);height:calc(var(--p,214px)*.62);opacity:.82;}
 .stage.lv1{--aura:226px;--aurac:rgba(255,222,186,.42);--p:min(188px,30vh);}
 .stage.lv2{--aura:240px;--aurac:rgba(255,190,206,.50);--p:min(196px,30vh);}
 .stage.lv3{--aura:254px;--aurac:rgba(160,230,200,.54);--p:min(204px,30vh);}
@@ -320,6 +327,14 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   animation:flow 2.4s linear infinite;box-shadow:0 0 10px rgba(226,172,128,.65);}
 /* 升级 */
 .upstage{position:relative;text-align:center;padding:10px 0 6px;overflow:hidden;}
+/* 升级弹窗改底部半屏：上方主舞台始终可见，能直接看到形象变化 */
+.mask.bottom{align-items:flex-end;justify-content:center;padding:0;}
+.mask.bottom .sheet{border-radius:24px 24px 0 0;max-height:76vh;
+  padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));animation:sheetUp .28s ease-out both;}
+@keyframes sheetUp{from{transform:translateY(26px);opacity:.62;}to{transform:translateY(0);opacity:1;}}
+.sheet.ups.half{max-width:520px;width:100%;}
+.sheet.ups.half .upsky{height:236px;}
+.sheet.ups.half .upimg{width:196px;height:196px;margin-left:-98px;bottom:14px;}
 .mask.center{align-items:center;padding:20px 16px;box-sizing:border-box;}
 .mask.center .sheet{max-width:400px;border-radius:26px;max-height:78vh;background:#FFFAF4;
   padding:20px 18px 18px;box-shadow:0 20px 50px rgba(46,33,24,.28);}
@@ -811,6 +826,9 @@ body.night .tipnight{display:block;}
 .reward:active{transform:scale(.985);}
 #app.route-in{animation:routeIn .24s ease both;}
 @keyframes routeIn{from{opacity:.6}to{opacity:1}}
+/* 图鉴：已领养的、有分级立绘的物种，右下角加一枚满级形态小图，方便对比"现在 vs 满级" */
+.sp .peak{position:absolute;right:2px;bottom:56px;width:26px;height:26px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 8px rgba(120,90,60,.22);object-fit:contain;padding:1px;z-index:2;}
 .atlas .sp img,.stickgrid img{content-visibility:auto;}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
@@ -1125,6 +1143,12 @@ async function cloudPull(force){
   if(MODAL && !force) return {ok:true,deferred:true};        /* 正在弹窗操作，下一轮再同步 */
   if(MODAL && force) MODAL=null;
   try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:data})); }catch(e){}
+  try{
+    (DB&&DB.pets||[]).forEach(function(op){
+      const np=(data.pets||[]).find(x=>x.id===op.id);
+      if(np && Number(np.level)!==Number(op.level)) syncNote('evolve-remote', petLabel(op)+' Lv'+op.level+'→Lv'+np.level+'（采用云端）');
+    });
+  }catch(e){}
   if(data.swapCost===undefined) data.swapCost=30;
   if(!data.pin||!/^\d{6}$/.test(String(data.pin))) data.pin='258096';
   DB=data;
@@ -1202,8 +1226,8 @@ for(const k in IMG_URL) IMG_URL[k] = 'pets/' + k + '.png';
 /* ===== 宠物图片：本机缓存 + 版本号 =====
    第一次把 144 张图全部存进本机（Cache Storage），之后打开页面 0 次网络请求；
    换图片时把 IMG_VER 改一下，旧缓存自动清掉、按新版本重新拉取。 */
-const IMG_VER = '1';
-const IMG_CACHE = 'xingchong-pets-v' + IMG_VER;
+let IMG_VER = '1';
+let IMG_CACHE = 'xingchong-pets-v' + IMG_VER;
 let IMG_BLOB = {};
 let IMG_CACHE_N = 0;
 function imgBlobReady(){ return IMG_CACHE_N || Object.keys(IMG_BLOB).length; }
@@ -1215,6 +1239,18 @@ function prioImgKeys(){
     s.add(sp.base); s.add(sp.base+'_l'+p.level); });
   Object.keys(PRIO_EXTRA||{}).forEach(function(k){ s.add(k); });
   return s;
+}
+/* 素材版本号放在 manifest.json 的 imgVer 里：改图后把 imgVer +1，
+   打开页面自动清掉旧版本缓存、按新版本重新拉，不用再改页面代码 */
+async function syncImgVer(){
+  try{
+    const r=await fetch('manifest.json',{cache:'no-store'});
+    if(!r || !r.ok) return;
+    const j=await r.json();
+    if(j && j.imgVer && String(j.imgVer)!==String(IMG_VER)){
+      IMG_VER=String(j.imgVer); IMG_CACHE='xingchong-pets-v'+IMG_VER;
+    }
+  }catch(e){}
 }
 async function imgCacheClean(){
   if(!('caches' in window)) return;
@@ -1395,6 +1431,12 @@ let PRIO_EXTRA = {};
 function rememberLv(sp, lv){
   try{ if(sp && sp.base) PRIO_EXTRA[sp.base+'_l'+Math.min(8,Math.max(1,lv))]=1; }catch(e){}
 }
+function idleDo(fn, wait){
+  try{
+    if(window.requestIdleCallback) requestIdleCallback(fn,{timeout:2500});
+    else setTimeout(fn, wait||60);
+  }catch(e){ setTimeout(fn, wait||60); }
+}
 function preloadLvImg(sp, lv){
   try{
     const u=lvImg(sp,lv);
@@ -1426,11 +1468,14 @@ function applyLevel(pet, opt){
   pet.evolvedAt=Date.now();
   DB._lastUp=Date.now(); window._lastUp=DB._lastUp;
   const sp=SP(pet.speciesId);
-  rememberLv(sp, pet.level); preloadLvImg(sp, pet.level); cacheLvImg(sp, pet.level);
+  rememberLv(sp, pet.level);
+  idleDo(function(){ preloadLvImg(sp, pet.level); });
+  idleDo(function(){ cacheLvImg(sp, pet.level); },900);
   if(!Array.isArray(DB.diary)) DB.diary=[];
   DB.diary.push({ts:Date.now(),pid:pet.id,name:petLabel(pet),lv:pet.level});
   if(DB.diary.length>300) DB.diary=DB.diary.slice(-300);
   save();
+  try{ syncNote('evolve', petLabel(pet)+' Lv'+from+'→Lv'+pet.level+'（本机写入）'); }catch(e){}
   return {from:from,to:pet.level};
 }
 /* 升完立刻把四类视图拉一遍：主舞台 / 宠物卡 / 详情 / 等级进度 + 桌面图标 */
@@ -2007,9 +2052,9 @@ function feed(n){
   addLed('feed',-n,pet.id,'投入积分 '+n);
   pet.pointsIn+=n; save(); render(); feedFx(n); sfx('coin');
   if(pet.level<8 && pet.pointsIn>=need(pet.level)){
-    if(DB.autoEvolve){
+    if(DB.autoEvolve && pet.level < (Number(DB.autoEvolveMax)||8)){
       setTimeout(function(){
-        try{ if(pet.pointsIn>=need(pet.level)){ evolve(); toast('自动升级：'+petLabel(pet)+'长大了'); } }catch(e){}
+        try{ if(pet.pointsIn>=need(pet.level) && pet.level < (Number(DB.autoEvolveMax)||8)){ evolve(); toast('自动升级：'+petLabel(pet)+'长大了'); } }catch(e){}
       },900);
     } else {
       setTimeout(()=>toast('积分够了，可以升级啦！'),900);
@@ -2240,7 +2285,7 @@ function fxBurst(){
 }
 function evolve(){
   const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return;
-  if(pet.level>=8){ toast('已经是传说形态啦'); return; }
+  if(pet.level>=8){ toast('已经是传说形态啦'); sfx('deny'); return; }
   const nd=need(pet.level);
   if((Number(pet.pointsIn)||0) < nd){ toast('还差 '+(nd-(Number(pet.pointsIn)||0))+' 分'); sfx('deny'); return; }
   const r=applyLevel(pet);
@@ -2556,7 +2601,7 @@ function petImg(sp, lv){
      以前用 src 里有没有 "_l" 猜"这是形态图"，换成 blob 缓存地址后判断失效，
      会出现 emoji 配饰和形态图重复叠放，所以整段隐藏逻辑已移除 */
   return `<img class="petimg" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
-    data-base="${sp.base}" data-lv="${lv}"
+    data-base="${sp.base}" data-lv="${lv}" data-fx="${HAS_FORMS.has(sp.base)?0:1}"
     fetchpriority="high" decoding="async" loading="eager"
     onerror="imgFallback(this)"
     alt="${esc(sp.name)}" draggable="false" data-act="poke">`;
@@ -2658,6 +2703,7 @@ function petCard(){
       ${pet.level>=7?'<div class="orbit"><span>✨</span><span>⭐</span><span>💫</span><span>🌟</span></div>':''}
       ${morphOldHtml(pet, sp)}
       ${petImg(sp, pet.level)}
+      ${HAS_FORMS.has(sp.base)?'':'<div class="grow"></div>'}
       <div class="glint g1"></div><div class="glint g2"></div>
       ${fxLayer(pet.level, sp)}
       <div class="bub" style="left:15%;top:60%">💗</div>
@@ -2824,6 +2870,7 @@ function viewAtlas(){
           alt="${esc(sp.name)}" draggable="false">
         <div class="nm">${esc(own?petLabel(own):sp.name)}</div>
         <div class="lv">${own?'Lv'+own.level:'未领养'}</div>
+        ${own&&HAS_FORMS.has(sp.base)?`<img class="peak" src="${lvImg(sp,8)}" data-fb="${sp.img}" alt="" draggable="false" loading="lazy" decoding="async" data-act="forms" data-sp="${sp.id}" title="它的满级形态（点开看 1~8 级）">`:''}
         <span class="sp-eye" data-act="forms" data-sp="${sp.id}" title="看它 1~8 级的样子">▦</span>
       </div>`;
     }).join(''):`<div class="empty" style="grid-column:1/-1">这个分类下还没有宠物</div>`}
@@ -3200,10 +3247,15 @@ function viewParentMore(){
         <button class="btn sm ghost" data-act="delpet" data-id="${p.id}" title="删除" style="color:#C0392B">✕</button>
       </span></div>`).join('') || '<div class="muted" style="margin-top:8px;">还没有领养宠物</div>'}
     <div class="muted" style="margin-top:10px;">第一只（📌）就是桌面图标用的那只。删除需要家长验证码，它已投入的积分不退回，别的宠物不受影响。</div>
+    <div class="between"><span>形象自检</span>
+      <button class="btn sm ghost" data-act="petdiag">🩺 检查每只宠物用图</button></div>
     <div class="hr"></div>
     <div class="between"><span>自动升级</span>
-      <button class="btn sm ${DB.autoEvolve?'mint':'ghost'}" data-act="toggleauto">${DB.autoEvolve?'已开启':'关闭'}</button></div>
-    <div class="muted" style="margin-top:8px;">默认由孩子手动点升级；开启后积分够即自动进化。</div>
+      <span class="row" style="gap:6px">
+        <button class="btn sm ghost" data-act="autocap" title="自动升级停在几级">上限 Lv${Number(DB.autoEvolveMax)||8}</button>
+        <button class="btn sm ${DB.autoEvolve?'mint':'ghost'}" data-act="toggleauto">${DB.autoEvolve?'已开启':'关闭'}</button>
+      </span></div>
+    <div class="muted" style="margin-top:8px;">默认由孩子手动点升级；开启后积分够即自动进化，到上限就停下，剩下的分留给孩子自己点。</div>
     <div class="hr"></div>
     <div class="between"><span>更换宠物消耗</span>
       <span class="row" style="gap:6px">
@@ -3826,13 +3878,33 @@ function modalView(){
       </div>
     </div></div>`;
   }
+  if(m.type==='petdiag'){
+    const rows=(DB.pets||[]).map(function(p){
+      const sp=SP(p.speciesId), has=HAS_FORMS.has(sp.base);
+      const u=lvImg(sp,p.level), tail=String(u).replace(/^.*?\/pets\//,'pets/').replace(/^blob:.*$/,'（内存 blob）');
+      const cached=Object.keys(IMG_BLOB||{}).some(function(k){ return k.indexOf('/pets/'+sp.base+(has?'_l'+p.level:'')+'.png')>=0; });
+      return `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed #EFE2D4;">
+        <img src="${lvImg(sp,p.level)}" data-fb="${sp.img}" alt="" style="width:34px;height:34px;object-fit:contain;border-radius:10px;background:#FFF3E6" loading="lazy" decoding="async">
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;">${esc(petLabel(p))} · Lv${p.level} ${LEVEL_NAME[p.level-1]||''}</div>
+          <div style="font-size:11.5px;color:#8A7768;word-break:break-all;">${tail} ${has?'（有分级图）':'（无分级图·配饰合成）'} ${cached?'· 命中本机缓存':''}</div>
+        </div></div>`;
+    }).join('') || '<div class="muted">还没有宠物</div>';
+    return `<div class="mask center"><div class="sheet" style="max-width:460px">
+      <div style="font-weight:800;font-size:17px;margin-bottom:4px;">🩺 宠物形象自检</div>
+      <div class="muted" style="margin-bottom:8px;font-size:12px;">每只宠物现在用哪张图、有没有分级立绘、是否命中本机缓存。图不对时先看这一列。</div>
+      <div style="max-height:56vh;overflow:auto">${rows}</div>
+      <div class="muted" style="margin-top:8px;font-size:11.5px;">本机缓存 ${imgCacheInfo()} · 已转内存 ${Object.keys(IMG_BLOB||{}).length} 张</div>
+      <div class="actions" style="margin-top:10px;"><button class="btn pri" data-act="close">知道了</button></div>
+    </div></div>`;
+  }
   if(m.type==='evolve'){
     const sp=SP(m.pet.speciesId);
     const lv=m.pet.level;
     const cols=['#FFB4C4','#FFD98A','#A8E6CF','#A9D6FF','#C9B4FF','#FFE9A8','#FF9E7D','#9BE5D4','#FFC6E0','#BEE3FF'];
     const un=LEVEL_ACC[lv-1];
     const newTxt = lv>=8 ? '解锁 传说形态 · 皇冠与光翼' : ('解锁 '+LEVEL_GAIN[lv-1]);
-    return `<div class="mask center"><div class="sheet ups">
+    return `<div class="mask bottom"><div class="sheet ups half">
       <div class="upsky">
         <div class="beamgold"></div>
         <div class="bigspin"></div>
@@ -4265,6 +4337,10 @@ document.addEventListener('click', e=>{
       render(); break;
     }
     case 'toggleauto': DB.autoEvolve=!DB.autoEvolve; save(); render(); break;
+    case 'autocap': {
+      const cur=Number(DB.autoEvolveMax)||8;
+      DB.autoEvolveMax = cur>=8?3:(cur>=5?8:5);
+      save(); render(); toast('自动升级上限：Lv'+DB.autoEvolveMax); break; }
     case 'maxperday': {
       const d=parseInt(el.dataset.d||'0',10);
       DB.maxPerDayDefault=Math.min(10,Math.max(1,(Number(DB.maxPerDayDefault)||1)+d));
@@ -4278,6 +4354,7 @@ document.addEventListener('click', e=>{
     }
     case 'devclear': { DB.devices=[]; save(); render(); toast('设备记录已清空'); break; }
     case 'atlasfam': { UI.atlasFam=el.dataset.fam||'全部'; render(); break; }
+    case 'petdiag': MODAL={type:'petdiag'}; render(); break;
     case 'shiftview': { DB.petShift=(DB.petShift? 0 : -28); save(); render();
       toast(DB.petShift?'取景上移，脚下的法阵完整入镜':'取景已复位'); break; }
     case 'atlasall': { UI.atlasAll=true; render(); break; }
@@ -4543,7 +4620,7 @@ function startAutoSync(){
 startAutoSync();
 syncPaint();
 /* 本机已有宠物图缓存就直接用（不再请求网络） */
-try{ if('caches' in window) setTimeout(()=>{ initImgCache(); }, 1200); }catch(e){}   /* 先让首屏出字，再转本地图 */
+try{ if('caches' in window) setTimeout(()=>{ syncImgVer().then(()=>initImgCache()).catch(()=>initImgCache()); }, 1200); }catch(e){}   /* 先让首屏出字，再转本地图 */
 /* 从后台切回前台时立刻问一次云端 */
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden && cloudReady() && cloudAuto() && !cloudBusy) cloudPull(false).catch(()=>{});

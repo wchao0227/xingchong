@@ -12,6 +12,7 @@
   "lang": "zh-CN",
   "dir": "ltr",
   "categories": ["education", "kids", "lifestyle"],
+  "imgVer": 1,
   "description": "孩子完成任务赚积分，陪宠物升级的成长小工具；手机、平板、电脑三端数据自动同步。",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

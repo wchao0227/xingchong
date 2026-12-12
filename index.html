@@ -1625,11 +1625,15 @@ function syncPaint(){
       if(bn){
         const cooling2 = SYNC.cool && Date.now()<SYNC.cool;
         const bad = !cloudReady()? false : (SYNC.state==='err');
+        const offMine = !cloudReady() && ((DB.pets||[]).length>0 || (DB.tasks||[]).length>0 || (DB.ledger||[]).length>0);
         if(bad){
           bn.hidden=false;
           bn.innerHTML='<span>⚠ 同步没成功：'+esc(String(SYNC.msg||'网络问题').slice(0,46))
             +(cooling2?'（接口限流，'+Math.ceil((SYNC.cool-Date.now())/60000)+' 分钟后自动恢复）':'')
             +'　数据已存在本机，不会丢。</span><button data-act="syncretry">重试</button>';
+        }else if(offMine){
+          bn.hidden=false;
+          bn.innerHTML='<span>💾 这台设备还是本地副本：改动不会和手机/平板/电脑同步。</span><button data-act="syncsetup">接上云端</button>';
         }else{ bn.hidden=true; bn.innerHTML=''; }
       }
     }catch(e){}
@@ -2476,6 +2480,9 @@ function deviceId(){
 function deviceNick(){
   const ua=navigator.userAgent||'';
   if(/iPad|Tablet/i.test(ua)) return '平板';
+  /* iPadOS 13+ 的 UA 是 Macintosh，靠触点数区分，否则平板会被当成 Mac 电脑 */
+  if(/Mac/i.test(ua) && (navigator.maxTouchPoints||0)>1) return '平板';
+  if(/Android/i.test(ua) && !/Mobile/i.test(ua)) return '安卓平板';
   if(/Mobile|Android|iPhone/i.test(ua)) return '手机';
   if(/Mac/i.test(ua)) return 'Mac 电脑';
   return '电脑';
@@ -4150,6 +4157,7 @@ function viewParentMore(){
       <b style="color:${ghTok()?'var(--mint-t)':'#c0392b'};font-size:13px">${ghTok()?'已开启 · 三端自动同步':'未开启'}</b></div>
     <div class="muted" style="margin-top:8px;">${cloudTip()}</div>
     ${ghTok()?'':'<button class="btn pri block" data-act="ghauto" style="margin-top:8px;">粘贴令牌并开启同步</button>'}
+    ${ghTok()?'<button class="btn ghost block" data-act="pairmake" style="margin-top:8px;">生成设备对接码（给手机 / 平板接上云端）</button>':''}
     <div class="muted" style="margin-top:8px;">本次打开已发请求 <b>${SYNC.req||0}</b> 次${SYNC.rate?('，其中被限流 <b style="color:#c0392b">'+SYNC.rate+'</b> 次（已自动冷却）'):''}${(SYNC.cool&&Date.now()<SYNC.cool)?('　·　冷却剩 '+Math.ceil((SYNC.cool-Date.now())/60000)+' 分钟'):''}</div>
     <div class="row" style="gap:8px;margin-top:8px;">
       <button class="btn ghost" style="flex:1" data-act="ghpush">立即上传</button>
@@ -4265,8 +4273,21 @@ function viewReport(){
 const b64e = s => btoa(unescape(encodeURIComponent(s)));
 const b64d = s => decodeURIComponent(escape(atob(s)));
 function makeSyncCode(){ try{ return 'XC1:'+b64e(JSON.stringify(DB)); }catch(e){ return ''; } }
+function makePairCode(){
+  try{
+    const t=ghTok(); if(!t) return '';
+    return 'XC2:'+b64e(JSON.stringify({t:t, c:famCode(), n:deviceNick(), at:Date.now()}));
+  }catch(e){ return ''; }
+}
 function parseSyncCode(str){
   const s=String(str||'').trim().replace(/\s+/g,'');
+  if(s.startsWith('XC2:')){
+    try{
+      const o=JSON.parse(b64d(s.slice(4)));
+      if(!o || !/^(ghp_|github_pat_)/.test(String(o.t||''))) return null;
+      return {pair:true, t:String(o.t), c:String(o.c||''), n:String(o.n||'')};
+    }catch(e){ return null; }
+  }
   if(!s.startsWith('XC1:')) return null;
   try{
     const d=JSON.parse(b64d(s.slice(4)));
@@ -4508,12 +4529,16 @@ function modalView(){
   }
   if(m.type==='sync'){
     const show=m.mode==='show';
+    const pair=!!m.pair;
     return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
-      <h3>${show?'同步码（复制到另一台设备）':'粘贴同步码'}</h3>
-      <textarea id="syncTxt" class="sync-ta" ${show?'readonly':''} placeholder="XC1:...">${esc(m.code||'')}</textarea>
-      <div class="muted" style="margin-top:8px;">${show
-        ? '整段复制，粘到另一台设备的「粘贴同步码」里，设备数据就一致了。'
-        : '把另一台设备生成的整段同步码粘进来，确认后会覆盖本机数据。'}</div>
+      <h3>${pair?(show?'设备对接码（给手机 / 平板用）':'粘贴设备对接码')
+        :(show?'同步码（复制到另一台设备）':'粘贴同步码')}</h3>
+      <textarea id="syncTxt" class="sync-ta" ${show?'readonly':''} placeholder="${pair?'XC2:...':'XC1:...'}">${esc(m.code||'')}</textarea>
+      <div class="muted" style="margin-top:8px;">${pair
+        ? (show?'在新设备上打开同一个网址 → 家长端 设置 → 云同步 → 「粘贴同步码」→ 粘这一段，就会自动接上云端并拉取最新数据。<b>含本机令牌，只发给自己家的设备。</b>'
+           :'把另一台设备生成的设备对接码整段粘进来。不会覆盖本机数据，只把本机接上云端、然后拉取最新数据。')
+        : (show?'整段复制，粘到另一台设备的「粘贴同步码」里，设备数据就一致了。'
+           :'把另一台设备生成的整段同步码粘进来，确认后会覆盖本机数据。')}</div>
       <div class="actions"><button class="btn ghost" data-act="close">关闭</button>
       ${show?'<button class="btn pri" data-act="synccopy">复制</button>'
             :'<button class="btn pri" data-act="syncload">导入</button>'}</div>
@@ -5093,9 +5118,30 @@ document.addEventListener('click', e=>{
         catch(e){ toast('请长按文本框手动复制'); } }
       break;
     }
+    case 'pairmake': {
+      const code=makePairCode();
+      if(!code){ toast('这台设备还没配令牌，先在上面粘贴令牌并开启同步'); break; }
+      MODAL={type:'sync',mode:'show',pair:true,code:code}; render(); break;
+    }
+    case 'syncsetup': {
+      MODAL={type:'confirm',title:'把这台设备接上云端',
+        desc:'需要一段「设备对接码」：在已经能同步的设备上（家长端 设置 → 云同步）点「生成设备对接码」，复制后回到这里粘一次即可。也可以直接粘 GitHub 令牌。',
+        okText:'去粘贴',next:()=>{ location.hash='#parent/more'; setTimeout(()=>{ const t=$('#ghtok'); if(t){ t.focus(); } }, 300); }};
+      render(); break;
+    }
     case 'syncload': {
       const d=parseSyncCode($('#syncTxt')?$('#syncTxt').value:'');
       if(!d){ toast('同步码不对或已损坏'); break; }
+      if(d.pair){
+        MODAL=null;
+        ghSet({token:d.t, auto:true, builtin:false, off:false});
+        famSet(d.c||'');
+        render();
+        toast('已接上云端，正在拉最新数据…');
+        cloudPull(true).then(r=>{ toast(r&&r.same?'已是最新数据':'已拉到最新数据'); render(); })
+          .catch(e=>{ toast(cloudErrMsg(e)); render(); });
+        break;
+      }
       MODAL={type:'confirm',title:'导入同步数据',
         desc:'将用同步码里的数据覆盖本机（'+d.tasks.length+' 个任务、'+d.pets.length+' 只宠物）。',
         danger:true,okText:'确认覆盖',

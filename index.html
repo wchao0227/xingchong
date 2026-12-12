@@ -1920,75 +1920,127 @@ async function primeBlobs(silent){
   }catch(e){ return 0; }
 }
 let PC_BUSY=false;
+let PC_LAST=null;
+const pcSleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+function petFilesForCache(){
+  const pm0=(typeof packedMap==='function' ? (packedMap()||{}) : {});
+  const pm={};
+  for(const k in pm0){ const v=pm0[k]; if(v && /^https?:/.test(v)) pm[k]=v; }
+  const seen=new Set(); const list=[];
+  if(typeof SPECIES!=='undefined'){
+    for(const sp of SPECIES){
+      const b=(sp && (sp.base || sp[4]));
+      if(!b || typeof b!=='string') continue;
+      const add=(r)=>{ if(seen.has(r)) return; seen.add(r); list.push(r); };
+      add('pets/'+b+'.png');
+      for(let lv=1;lv<=8;lv++) add('pets/'+b+'_l'+lv+'.webp');
+      add('pets/thumb/'+b+'.webp');
+    }
+  }
+  const hasPm = Object.keys(pm).length > 120;
+  let rels = list;
+  if(hasPm){
+    const f = list.filter(r=>pm[r]);
+    if(f.length >= 300) rels = f;
+  }
+  const out = rels.map(r=>({ r:r, u:(pm[r] || ('https://wchao0227.github.io/xingchong/'+r)) }));
+  return out;
+}
 async function precachePets(){
   if(!('caches' in window)){ toast('这台设备/浏览器不支持离线缓存'); return; }
   if(PC_BUSY){ toast('正在存，进度看按钮下面的小字'); return; }
-  const keys=Object.keys(IMG_URL).filter(k=>IMG_URL[k].indexOf('data:')<0&&IMG_URL[k].indexOf('blob:')<0);
-  const total=keys.length;
+  const items=petFilesForCache();
+  const total=items.length;
   if(!total){ toast('没有需要存的图'); return; }
   PC_BUSY=true;
-  window.__pc={done:0,total:total,ok:0,fail:0,fails:[]};
-  pcPaint();
-  toast('开始存 '+total+' 张宠物图，可以边用边存');
-  try{
-    const c=await caches.open(IMG_CACHE);
-    await imgCacheClean();
-    let idx=0;
-    const worker=async()=>{
-      while(idx<total){
-        const i=idx++;
-        const u=IMG_URL[keys[i]];
-        const abs=new URL(u,location.href).href;
-        let done=false;
-        try{ const hit=await c.match(abs); if(hit) done=true; }catch(e){}
-        if(!done){
-          for(let att=0;att<2 && !done;att++){
-            try{
-              const ctrl=new AbortController();
-              const tm=setTimeout(()=>{ try{ctrl.abort();}catch(e){} },15000);
-              const r=await fetch(u,{cache:'force-cache',signal:ctrl.signal});
-              clearTimeout(tm);
-              if(r && r.ok){ await c.put(abs,r.clone()); done=true; }
-            }catch(e){ done=false; }
-          }
-        }
-        const st=window.__pc;
-        if(done) st.ok++; else { st.fail++; st.fails.push(keys[i]); }
-        st.done++;
-        if(st.done%10===0 || st.done===total) pcPaint();
+  const st={done:0,total:total,ok:0,skip:0,fail:0,fails:[],errs:[]};
+  PC_LAST=st;
+  pcPaint(st);
+  toast('开始存 '+total+' 张宠物图，边用边存（可以切页面）');
+  let c=null;
+  try{ c=await caches.open(IMG_CACHE); }
+  catch(e){ PC_BUSY=false; toast('打不开本机缓存：'+String(e).slice(0,40)); return; }
+  try{ await imgCacheClean(); }catch(e){}
+  const base=document.baseURI||location.href;
+  const absOf=(u)=>{ try{ return new URL(u,base).href; }catch(e){ return u; } };
+  const grab=async(it)=>{
+    const abs=absOf(it.u);
+    try{ const hit=await c.match(abs); if(hit) return {hit:true}; }catch(e){}
+    const ctrl=new AbortController();
+    const tm=setTimeout(()=>{ try{ctrl.abort();}catch(e){} },12000);
+    let r=null;
+    try{ r=await fetch(abs,{signal:ctrl.signal}); }
+    catch(e){ clearTimeout(tm); return {err:String((e&&e.name)||e).slice(0,24)}; }
+    clearTimeout(tm);
+    if(!(r.status>=200 && r.status<300) && r.status!==0) return {status:r.status};
+    try{ const hit2=await c.match(abs); if(!hit2) await c.put(abs,r.clone()); return {ok:true}; }
+    catch(e2){ return {ok:true, putWarn:String(e2.name||e2).slice(0,24)}; }
+  };
+  const CONC=4, GAP=150;
+  let idx=0, consec=0;
+  const worker=async()=>{
+    while(idx<total){
+      const it=items[idx++];
+      let r=await grab(it);
+      if(!r.ok && !r.hit && (r.status===429||r.status===403||r.err)){
+        consec++;
+        if(consec>=3) await pcSleep(2500);
+        if(consec>=6) await pcSleep(6000);
+        r=await grab(it);
       }
-    };
-    await Promise.all([worker(),worker(),worker(),worker()]);
-    await primeBlobs(true);
-    try{ localStorage.setItem('xingchong_imgcache', JSON.stringify({ver:IMG_VER,ok:window.__pc.ok,fail:window.__pc.fail,total:total,at:Date.now()})); }catch(e){}
-  }catch(e){
-    toast('存图出错：'+(e&&e.message?e.message:'未知')+'。已存下的不会丢，再点一次会接着补。');
-  }
+      let good=false;
+      if(r.hit){ st.skip++; good=true; }
+      else if(r.ok){ st.ok++; good=true; }
+      else {
+        st.fail++;
+        if(st.fails.length<300) st.fails.push(it.r);
+        let why = r.status ? ('HTTP '+r.status) : (r.err || '?');
+        if(st.errs.length<4) st.errs.push(it.r+' -> '+why);
+      }
+      consec = good ? 0 : consec;
+      st.done++;
+      if(st.done%10===0 || st.done===total) pcPaint(st);
+      await pcSleep(GAP);
+    }
+  };
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  let probeN=0, probeHit=0;
+  try{
+    const step=Math.max(1,Math.floor(total/10));
+    for(let i=0;i<total&&probeN<10;i+=step){
+      probeN++;
+      try{ if(await c.match(absOf(items[i].u))) probeHit++; }catch(e){}
+    }
+  }catch(e){}
+  try{ await primeBlobs(true); }catch(e){}
+  const good=st.ok+st.skip;
+  const pk={ver:IMG_VER,ok:good,fail:st.fail,total:total,at:Date.now(),probeHit:probeHit,probeN:probeN};
+  try{ localStorage.setItem('xingchong_imgcache', JSON.stringify(pk)); }catch(e){}
+  try{ localStorage.setItem('xingchong_imgerr', JSON.stringify({at:Date.now(),errs:st.errs,fails:st.fails.slice(0,60)})); }catch(e){}
   PC_BUSY=false;
   try{ render(); }catch(e){}
-  const st=window.__pc||{ok:0,fail:0,total:total};
-  pcPaint(true);
-  toast('宠物图已存本机：'+st.ok+'/'+st.total+(st.fail?('，'+st.fail+' 张没成功（再点一次会补）'):'')+'。以后打开不用再下载。');
+  pcPaint(PC_LAST,true);
+  if(probeN && probeHit<2){
+    toast('图已下载，但这台设备不允许写入离线缓存（浏览器限制），下次打开仍会请求一部分。');
+  }else{
+    toast('宠物图存好了：'+good+'/'+total+(st.fail?('，'+st.fail+' 张没成功（再点一次会接着补）'):'')+'。以后打开基本不用再下载。');
+  }
 }
-function pcPaint(finished){
+function pcPaint(st,finished){
   try{
     const b=document.getElementById('pcBtn');
     const el=document.getElementById('pcStat');
-    const st=window.__pc;
     if(b){
-      if(PC_BUSY && st && !finished){
-        b.textContent='⏳ 正在存 '+st.done+'/'+st.total+'（'+Math.round(st.done*100/(st.total||1))+'%）';
-      }else{
-        b.textContent='📥 一键把宠物图存到本机（打开更快）';
-      }
+      b.textContent = (PC_BUSY && st && !finished)
+        ? ('⏳ 正在存 '+st.done+'/'+st.total+'（'+Math.round(st.done*100/(st.total||1))+'%）· 还在跑')
+        : '📥 一键把宠物图存到本机（打开更快）';
     }
-    if(el){
-      if(st && PC_BUSY && st.done<st.total){
-        el.textContent='已成功 '+st.ok+' 张'+(st.fail?('，'+st.fail+' 张重试中'):'')+'　·　可切到别的页面，下次再点会接着存';
-      }else if(st && !PC_BUSY && st.done>=st.total && st.done>0){
-        el.textContent='已存 '+st.ok+'/'+st.total+' 张'+(st.fail?('，失败 '+st.fail+' 张（再点一次会补）'):'')+'　·　以后打开 0 请求';
-      }else if(el && !st){
-        el.textContent=imgCacheInfo()+'　·　存过一次以后打开 0 请求；换宠物图会自动按新版本重下。';
+    if(el && st){
+      const good=st.ok+st.skip;
+      if(PC_BUSY && st.done<st.total){
+        el.textContent='已存 '+good+' 张 · 已试 '+st.done+'/'+st.total+(st.fail?(' · '+st.fail+' 张重试中（网络忙会自动放慢）'):'')+'　·　可切到别的页面，下次再点接着存';
+      }else if(!PC_BUSY && st.done>=st.total && st.done>0){
+        el.textContent='已存 '+good+'/'+st.total+' 张'+(st.fail?('，失败 '+st.fail+' 张（再点一次会补）'):'')+'　·　以后打开基本 0 请求';
       }
     }
   }catch(e){}
@@ -1997,7 +2049,11 @@ function imgCacheInfo(){
   try{
     const o=JSON.parse(localStorage.getItem('xingchong_imgcache')||'null');
     if(!o) return '还没缓存过';
-    return '已缓存 '+(o.ok||0)+' 张 · '+new Date(o.at).toLocaleDateString('zh-CN')+(o.fail?('（'+o.fail+' 张失败）'):'');
+    let extra='';
+    if(o.fail){
+      try{ const e=JSON.parse(localStorage.getItem('xingchong_imgerr')||'null'); if(e&&e.errs&&e.errs[0]) extra='，原因：'+String(e.errs[0]).slice(0,46); }catch(e2){}
+    }
+    return '已缓存 '+(o.ok||0)+' 张 · '+new Date(o.at).toLocaleDateString('zh-CN')+(o.fail?('（'+o.fail+' 张失败'+extra+'）'):'');
   }catch(e){ return '还没缓存过'; }
 }
 async function initImgCache(){
@@ -4302,7 +4358,7 @@ function viewParentMore(){
 
     <div class="muted" style="margin-top:6px;">回到刚装好的样子：名字恢复默认、任务与奖励清空、宠物全部退回图鉴。验证码、领养上限、换宠费用保留。</div>
     <div class="muted" style="margin-top:6px;">两者都会把云端 data.json 一起清空（其它设备下次打开也是空的），清空前建议先「导出备份」。</div>
-    <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v0.7 · 2026-12-12 更新<br>三端同一份数据，一端改动其余自动更新</div>
+    <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v0.8 · 2026-12-13 更新<br>三端同一份数据，一端改动其余自动更新</div>
   </div>`;
 }
 /* ---------- 本周学习报告 ---------- */

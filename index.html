@@ -8,6 +8,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="星宠成长记">
+<link rel="preconnect" href="https://media.doubao.com" crossorigin>
+<link rel="dns-prefetch" href="https://media.doubao.com">
+<link rel="preconnect" href="https://api.github.com" crossorigin>
+<link rel="dns-prefetch" href="https://api.github.com">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
@@ -1949,6 +1953,24 @@ function viewPet(){
     <div class="muted">Lv1→2 50 分 · 2→3 80 · 3→4 120 · 4→5 170 · 5→6 230 · 6→7 310 · 7→8 410</div>
     <div class="muted" style="margin-top:6px;">升满一只共需 1370 分，每只宠物独立计；当前可用 ${balance()} 分</div>
   </div>
+  ${(()=>{ try{
+    const tl=(typeof todayList==='function'? todayList() : []);
+    const a=tl.filter(x=>x.i&&x.i.state==='approved').length, w=tl.filter(x=>x.i&&x.i.state==='submitted').length,
+          o=tl.filter(x=>x.i&&['pending','rejected'].includes(x.i.state)).length;
+    const cur=(DB.pets||[]).find(p=>p.id===DB.activePet);
+    const nd=cur?Math.max(0,need(cur.level)-cur.pointsIn):0;
+    const dy=(DB.diary||[]);
+    const pill=t=>`<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#F7EFE6;font-size:12px;color:#7B6B5B;">${t}</span>`;
+    return `<div class="card" style="padding:12px 14px;margin-top:12px;">
+      <div class="muted">今天的任务 · 共 ${tl.length} 项</div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">${pill('✅ 已通过 '+a)}${pill('⏳ 待审 '+w)}${pill('📝 还没做 '+o)}</div>
+      <div class="muted" style="margin-top:10px;">${cur?esc(petLabel(cur))+' 再攒 '+nd+' 分就能升级':'还没有宠物，去领养一只吧'}</div>
+    </div>
+    <div class="card" style="padding:12px 14px;margin-top:12px;">
+      <div class="muted">最近成长</div>
+      ${dy.length?dy.slice(-3).reverse().map(d=>`<div class="muted" style="margin-top:6px;">· ${new Date(d.ts).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'})} ${esc(d.name||'宠物')} 升到 Lv${d.lv||1}</div>`).join(''):'<div class="muted" style="margin-top:6px;">还没有记录，升级后会自动写在这里。</div>'}
+    </div>`;
+  }catch(e){ return ''; } })()}
   </div>
   </div>`;
 }

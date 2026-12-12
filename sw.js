@@ -1,7 +1,7 @@
 /* 星宠成长记 · 离线缓存（添加到主屏幕后断网也能打开）
    页面与图标：在线优先、失败读缓存；外部图片（宠物立绘）与 GitHub API 不拦截 */
-const CACHE = 'xingchong-v2';
-const LOCAL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'xingchong-v3';
+const LOCAL = ['./', './index.html', './install.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {

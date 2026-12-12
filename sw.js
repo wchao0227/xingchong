@@ -1,6 +1,9 @@
 /* 星宠成长记 · 离线缓存（添加到主屏幕后断网也能打开）
-   页面与图标：在线优先、失败读缓存；外部图片（宠物立绘）与 GitHub API 不拦截 */
-const CACHE = 'xingchong-v10';
+   页面：在线优先（拿不到才回缓存）——保证升级后的新页面、新逻辑永远优先；
+   宠物图：先出本机缓存（秒开），同时后台向服务器确认一次，有新版本就替换；
+   外部图片（CDN）与 GitHub API 不拦截。 */
+const CACHE = 'xingchong-page-v11';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
+const IMGC  = 'xingchong-imgs';         /* 宠物图缓存：跨版本保留，避免每次发版都重下 144 张 */
 const LOCAL = ['./', './index.html', './install.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -16,7 +19,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k !== CACHE && k !== IMGC).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -25,15 +28,16 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
-  if (u.origin !== self.location.origin) return;          // 外部资源交给浏览器
-  const isPage = req.mode === 'navigate' || /index\.html|\.\//.test(u.pathname) || u.pathname.endsWith('/');
+  if (u.origin !== self.location.origin) return;          /* 外部资源交给浏览器 */
+  const isPage = req.mode === 'navigate' || /index\.html/.test(u.pathname) || u.pathname.endsWith('/');
+  const isPet  = /\/pets\//.test(u.pathname);
 
   if (isPage) {
     e.respondWith((async () => {
       try {
         const fresh = await fetch(req, {cache: 'no-store'});
         const c = await caches.open(CACHE);
-        c.put('./index.html', fresh.clone());
+        if (fresh && fresh.ok) c.put('./index.html', fresh.clone());
         return fresh;
       } catch (err) {
         const c = await caches.open(CACHE);
@@ -44,8 +48,23 @@ self.addEventListener('fetch', e => {
     return;
   }
 
+  if (isPet) {
+    e.respondWith((async () => {
+      const c = await caches.open(IMGC);
+      const hit = await c.match(req);
+      const net = fetch(req, {cache: 'no-store'}).then(res => {
+        if (res && res.status === 200) c.put(req, res.clone());
+        return res;
+      }).catch(() => null);
+      if (hit) { net.then(()=>{}); return hit; }            /* 有缓存先出图，网络在后台更新 */
+      const res = await net;
+      return res || new Response('', {status: 504});
+    })());
+    return;
+  }
+
   e.respondWith((async () => {
-    const c = await caches.open(CACHE);
+    const c = await caches.open(IMGC);
     const hit = await c.match(req);
     if (hit) return hit;
     try {
@@ -57,5 +76,3 @@ self.addEventListener('fetch', e => {
     }
   })());
 });
-
-

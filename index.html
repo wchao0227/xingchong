@@ -1213,6 +1213,7 @@ function prioImgKeys(){
   const s=new Set(['_fx_wing','_fx_ring','_fx_cape','_fx_crown','_fx_rune','_fx_scarf']);
   (DB.pets||[]).forEach(p=>{ const sp=SP(p.speciesId); if(!sp) return;
     s.add(sp.base); s.add(sp.base+'_l'+p.level); });
+  Object.keys(PRIO_EXTRA||{}).forEach(function(k){ s.add(k); });
   return s;
 }
 async function imgCacheClean(){
@@ -1322,7 +1323,7 @@ const SPECIES = [
   ['竹笋精','🎋','自然','#9BD06B','nature_bamboo'],['向日葵','🌻','自然','#F7C33C','nature_sunflower'],
   ['云朵精灵','☁️','自然','#DCE6EE','nature_cloud']
 ].map((x,i)=>({id:'s'+i, name:x[0], emoji:x[1], fam:x[2], color:x[3], base:x[4], img: IMG_URL[x[4]] || IMG_REMOTE[x[4]] || ('pets/'+x[4]+'.png')}));
-const SP = id => SPECIES.find(s=>s.id===id) || SPECIES[0];
+const SP = id => SPECIES.find(s=>s.id===id) || SPECIES.find(s=>s.base===id) || SPECIES[0];
 /* 50 只宠物逐个量出来的头部/颈部锚点：c=皇冠落点,n=脖子落点（都是相对舞台中心、以图高 p 为单位的系数）
    由 pets/*.png 的 alpha 包围盒算出，同家族里站姿/坐姿差异也能对上 */
 const ANCHOR={
@@ -1383,6 +1384,69 @@ const lvImg = (sp,lv) => {
   const k = sp.base + '_l' + Math.min(8,Math.max(1,Math.round(lv||1)));
   return IMG_URL[k] || IMG_URL[sp.base] || IMG_REMOTE[k] || IMG_REMOTE[sp.base] || ('pets/'+sp.base+'.png');
 };
+
+/* ===== 等级写入统一入口 applyLevel() =====
+   以前 evolve() 里直接 pet.level++，只靠 openModal() 顺带 render()：
+   ① 图鉴 / 收藏墙 / 首页图标 / 详情没有统一刷新钩子；
+   ② 新等级图没有预载、也没写进本机 Cache，弱网下来不及解码；
+   ③ onerror 会把 data-lv 降一级并停在那里，于是"升级成功但画面还是旧形象"。
+   现在所有升级都必须走 applyLevel：写等级 + 扣分 + 预载新图 + 落缓存 + 存盘一次完成。 */
+let PRIO_EXTRA = {};
+function rememberLv(sp, lv){
+  try{ if(sp && sp.base) PRIO_EXTRA[sp.base+'_l'+Math.min(8,Math.max(1,lv))]=1; }catch(e){}
+}
+function preloadLvImg(sp, lv){
+  try{
+    const u=lvImg(sp,lv);
+    if(!u || u.indexOf('blob:')===0 || u.indexOf('data:')===0) return;
+    const im=new Image(); im.decoding='async'; im.src=u;
+    if(im.decode){ im.decode().catch(function(){}); }
+  }catch(e){}
+}
+async function cacheLvImg(sp, lv){
+  try{
+    if(!('caches' in window) || !sp || !sp.base) return;
+    const n=Math.min(8,Math.max(1,lv));
+    const c=await caches.open(IMG_CACHE);
+    const local='pets/'+sp.base+'_l'+n+'.png';
+    const abs=new URL(local,location.href).href;
+    if(await c.match(abs)) return;
+    const r=await fetch(local,{cache:'force-cache'});
+    if(r && r.ok) await c.put(abs, r.clone());
+  }catch(e){}
+}
+function applyLevel(pet, opt){
+  opt=opt||{};
+  if(!pet || pet.level>=8) return null;
+  const nd=need(pet.level);
+  if((Number(pet.pointsIn)||0) < nd) return null;
+  const from=pet.level;
+  pet.level=from+1;
+  pet.pointsIn=Math.max(0,(Number(pet.pointsIn)||0)-nd);
+  pet.evolvedAt=Date.now();
+  DB._lastUp=Date.now(); window._lastUp=DB._lastUp;
+  const sp=SP(pet.speciesId);
+  rememberLv(sp, pet.level); preloadLvImg(sp, pet.level); cacheLvImg(sp, pet.level);
+  if(!Array.isArray(DB.diary)) DB.diary=[];
+  DB.diary.push({ts:Date.now(),pid:pet.id,name:petLabel(pet),lv:pet.level});
+  if(DB.diary.length>300) DB.diary=DB.diary.slice(-300);
+  save();
+  return {from:from,to:pet.level};
+}
+/* 升完立刻把四类视图拉一遍：主舞台 / 宠物卡 / 详情 / 等级进度 + 桌面图标 */
+function refreshAfterEvolve(pet){
+  window._morph={pid:pet.id,from:pet.level-1,at:Date.now()};
+  try{ render(); }catch(e){}
+  const st=$('.stage');
+  if(st){
+    const want='lv'+pet.level;
+    Array.prototype.slice.call(st.classList).forEach(function(c){
+      if(/^lv\d$/.test(c) && c!==want) st.classList.remove(c);
+    });
+    if(!st.classList.contains(want)) st.classList.add(want);
+  }
+  try{ syncPetIconSoon(); }catch(e){}
+}
 /* 图鉴用 128px 本地缩略图（pets/thumb/*.webp，50 张一共约 260KB），不再拉 256px 原图 */
 const thumbOf = sp => 'pets/thumb/'+sp.base+'.webp';
 /* 宠物显示名：家长改过的昵称优先，没改就用品种名 */
@@ -1942,7 +2006,15 @@ function feed(n){
   if(n<=0){ toast('积分不够'); sfx('deny'); return; }
   addLed('feed',-n,pet.id,'投入积分 '+n);
   pet.pointsIn+=n; save(); render(); feedFx(n); sfx('coin');
-  if(pet.pointsIn>=need(pet.level)) setTimeout(()=>toast('积分够了，可以升级啦！'),900);
+  if(pet.level<8 && pet.pointsIn>=need(pet.level)){
+    if(DB.autoEvolve){
+      setTimeout(function(){
+        try{ if(pet.pointsIn>=need(pet.level)){ evolve(); toast('自动升级：'+petLabel(pet)+'长大了'); } }catch(e){}
+      },900);
+    } else {
+      setTimeout(()=>toast('积分够了，可以升级啦！'),900);
+    }
+  }
 }
 /* 投入动画：食物 + 金币 + 爱心 + 飘字 + 咀嚼 + 小肚子鼓一下 */
 function feedFx(n){
@@ -2168,20 +2240,15 @@ function fxBurst(){
 }
 function evolve(){
   const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return;
+  if(pet.level>=8){ toast('已经是传说形态啦'); return; }
   const nd=need(pet.level);
-  if(pet.level>=8) return;
-  if(pet.pointsIn < nd){ toast('还差 '+(nd-pet.pointsIn)+' 分'); sfx('deny'); return; }
-  pet.level++; pet.pointsIn-=nd; pet.evolvedAt=Date.now();
-  DB._lastUp=Date.now(); window._lastUp=DB._lastUp;
-  if(!Array.isArray(DB.diary)) DB.diary=[];
-  DB.diary.push({ts:Date.now(),pid:pet.id,name:petLabel(pet),lv:pet.level});
-  if(DB.diary.length>300) DB.diary=DB.diary.slice(-300);
-  save();
-  window._morph={pid:pet.id,from:pet.level-1,at:Date.now()};
+  if((Number(pet.pointsIn)||0) < nd){ toast('还差 '+(nd-(Number(pet.pointsIn)||0))+' 分'); sfx('deny'); return; }
+  const r=applyLevel(pet);
+  if(!r) return;
   if(pet.level>=8){ sfx('legend'); } else { sfx('level'); setTimeout(()=>sfx('coin'),260); }
   try{ if(navigator.vibrate) navigator.vibrate([140,70,200,70,320]); }catch(e){}
   fxBurst(); fxConfetti(84, confettiColors(SP(pet.speciesId)));
-  const st=$('.stage'); if(st){ st.classList.add('legend'); setTimeout(()=>st.classList.remove('legend'),3400); }
+  refreshAfterEvolve(pet);            /* 先刷新页面，再开弹窗，画面不依赖弹窗的 render */
   openModal({type:'evolve', pet});
 }
 function adopt(spId){
@@ -2460,6 +2527,30 @@ function askPin(next,title='需要家长验证',force){
 }
 
 /* ================= 6. 视图 ================= */
+/* 图片失败的三段处理：先同等级重试一次（http 下加时间戳绕缓存），
+   再逐级降级，最后才用基础图 / CDN。降级会记到 window._imgDown，方便自检。 */
+function imgFallback(el){
+  try{
+    const d=el.dataset, base=d.base||'', lv=+d.lv||1;
+    d.try=+d.try||0;
+    const http=/^http/.test(location.protocol);
+    if(d.try<1 && lv>1 && http){
+      d.try=1;
+      const u=IMG_URL[base+'_l'+lv]||('pets/'+base+'_l'+lv+'.png');
+      el.src=(u.indexOf('blob:')===0||u.indexOf('data:')===0)?u:(u+(u.indexOf('?')<0?'?r='+Date.now():'&r='+Date.now()));
+      return;
+    }
+    if(lv>1){
+      d.try=0; d.lv=lv-1;
+      el.src=(IMG_REMOTE[base+'_l'+(lv-1)]||('pets/'+base+'_l'+(lv-1)+'.png'));
+      window._imgDown=(window._imgDown||0)+1;
+      return;
+    }
+    el.onerror=null;
+    el.src=(IMG_REMOTE[base]||d.fb||('pets/'+base+'.png'));
+    window._imgDown=(window._imgDown||0)+1;
+  }catch(e){ el.onerror=null; }
+}
 function petImg(sp, lv){
   /* 只负责图片本身：配饰显隐交给 fxLayer 统一决定。
      以前用 src 里有没有 "_l" 猜"这是形态图"，换成 blob 缓存地址后判断失效，
@@ -2467,7 +2558,7 @@ function petImg(sp, lv){
   return `<img class="petimg" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
     data-base="${sp.base}" data-lv="${lv}"
     fetchpriority="high" decoding="async" loading="eager"
-    onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=(IMG_REMOTE[this.dataset.base]||this.dataset.fb);}"
+    onerror="imgFallback(this)"
     alt="${esc(sp.name)}" draggable="false" data-act="poke">`;
 }
 /* ============ 宠物状态：技能装 / 饿了 / 久未陪伴 / 夜间 ============ */
@@ -2526,9 +2617,10 @@ function stageVars(sp){
 /* 升级瞬间：旧等级形态叠在下面淡出，看上去像"变身"而不是直接换图 */
 function morphOldHtml(pet, sp){
   const m=window._morph;
-  if(!m || m.pid!==pet.id || Date.now()-m.at>9000) return '';
+  if(!m || m.pid!==pet.id || Date.now()-m.at>3000 || m.used) return '';
   const from=Math.min(8,Math.max(1,m.from));
   if(from>=pet.level) return '';
+  m.used=1;
   return `<img class="morphold" src="${lvImg(sp,from)}" alt="" draggable="false" tabindex="-1">`;
 }
 function petCard(){
@@ -2536,6 +2628,7 @@ function petCard(){
   if(!pet) return `<div class="card"><div class="empty">还没有宠物，去图鉴领养一只吧</div>
     <button class="btn pri block" data-act="go" data-to="#child/pet/atlas">去图鉴</button></div>`;
   const sp=SP(pet.speciesId), nd=need(pet.level), pct=nd?Math.min(100,Math.round(pet.pointsIn/nd*100)):100;
+  const remain=nd?Math.max(0,nd-(Number(pet.pointsIn)||0)):0;
   const upCls=(Date.now()-(DB._lastUp||0)<2000)?' justup':'';
   const hungry=hungryNow(), idle=idleLong(), night=isNight();
   const gear=todayGear(), gk=Object.keys(gear).sort((a,b)=>gear[b]-gear[a]);
@@ -2581,7 +2674,7 @@ function petCard(){
     ${hungry?`<div class="tipbar">🥣 ${esc(petLabel(pet))}有点饿了：已经 3 天没投积分，喂它一点吧</div>`:''}
     ${idle?`<div class="tipbar">😴 它很久没和你玩了，一直在睡觉等你 —— 宠物不会降级，回来摸摸它就好</div>`:''}
     ${DB.parentNote?`<div class="note">🐾 爸爸妈妈说：「${esc(DB.parentNote)}」</div>`:''}
-    <div class="muted" style="margin-top:6px;">${pet.level>=8?'已满级 · 传说形态':'距 Lv'+(pet.level+1)+' 还需 '+(nd-pet.pointsIn)+' 分'}</div>
+    <div class="muted" style="margin-top:6px;">${pet.level>=8?'已满级 · 传说形态':(remain>0?('距 Lv'+(pet.level+1)+' 还需 '+remain+' 分'):('积分已够 Lv'+(pet.level+1)+' · 点升级就长大'))}</div>
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="between" style="margin-top:6px;font-size:12px;color:var(--ink3);">
       <span>${pet.pointsIn} / ${nd||'—'}</span><span>可用积分 <b style="color:var(--money)">${balance()}</b></span>
@@ -2591,7 +2684,7 @@ function petCard(){
       <button class="btn mint" data-act="feedall" ${balance()<=0||pet.level>=8?'disabled':''}>全部投入</button>
     </div>
     <button class="btn pri block" style="margin-top:10px;" data-act="evolve"
-      ${pet.pointsIn>=need(pet.level)&&pet.level<8?'':'disabled'}>升级</button>
+      ${pet.pointsIn>=need(pet.level)&&pet.level<8?'':'disabled'}>${pet.pointsIn>=need(pet.level)&&pet.level<8?('升级到 Lv'+(pet.level+1)):'升级'}</button>
   </div>`;
 }
 
@@ -2721,7 +2814,7 @@ function viewAtlas(){
   ${full?`<div class="tipbar">已领养 ${limit} 只（上限）。想多养，让家长在「设置 → 宠物领养上限」里调高。</div>`:''}
   <div class="atlas">
     ${list.length?list.map((sp,idx)=>{
-      const own=DB.pets.find(p=>p.speciesId===sp.id);
+      const own=DB.pets.find(p=>p.speciesId===sp.id || p.speciesId===sp.base);
       return `<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
         <img class="ei" src="${own?lvImg(sp,own.level):thumbOf(sp)}" data-fb="${sp.img}"
           data-thumb="${thumbOf(sp)}" data-cdn="${IMG_REMOTE[sp.base]||''}"

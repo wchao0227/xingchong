@@ -1596,7 +1596,9 @@ function syncMetaSet(o){ try{ localStorage.setItem(SKEY,JSON.stringify(Object.as
 function dbHash(obj){
   try{
     const c=JSON.parse(JSON.stringify(obj||DB));
-    delete c.updatedAt; delete c._dirty;
+    /* devices / syncLog 是每台设备自己的元数据：算进指纹会让两端永远不一致，
+       于是互相来回覆盖、反复弹「已同步其它设备」。这里只比业务数据。 */
+    delete c.updatedAt; delete c._dirty; delete c.devices; delete c.syncLog;
     return JSON.stringify(c);
   }catch(e){ return ''; }
 }
@@ -1698,7 +1700,20 @@ async function cloudPull(force){
   }
   if(!data || !data.pets) throw new Error('云端数据不完整');
   const meta=syncMeta(), localH=dbHash(), cloudH=dbHash(data), cloudSha=j.sha;
-  if(cloudH===localH){ syncMetaSet({sha:cloudSha,hash:localH,at:Date.now()}); window._pullOk=true; return {ok:true,same:true}; }
+  if(cloudH===localH){
+    try{
+      const dv=(DB.devices||[]).slice();
+      (data.devices||[]).forEach(function(x){
+        if(!x||!x.id) return;
+        const f=dv.find(y=>y.id===x.id);
+        if(!f) dv.push({id:x.id,n:x.n,lastAt:x.lastAt,firstAt:x.firstAt});
+        else if((x.lastAt||0)>(f.lastAt||0)){ f.lastAt=x.lastAt; if(x.n) f.n=x.n; }
+      });
+      if(dv.length){ dv.sort((a,b)=>(b.lastAt||0)-(a.lastAt||0)); DB.devices=dv.slice(0,12); }
+    }catch(e){}
+    syncMetaSet({sha:cloudSha,hash:localH,at:Date.now()}); window._pullOk=true;
+    return {ok:true,same:true};
+  }
   const localT=(DB&&DB.updatedAt)||0, remoteT=data.updatedAt||0;
   const dirty = meta.hash ? (localH!==meta.hash) : false;   /* 本机自上次同步后有没有改动 */
   /* 统一冲突规则：以 updatedAt 较晚的一份为准；有冲突一定记日志，绝不静默覆盖 */
@@ -1732,7 +1747,8 @@ async function cloudPull(force){
   deviceSync();
   cloudState.lastPull=Date.now();
   render();
-  if(!force) toast('已同步其它设备的最新数据');
+  /* 自动同步不再弹「已同步其它设备的最新数据」：两端设备列表往返会把它刷成刷屏提示。
+     同步状态看右上角小圆点，失败看顶部横幅。 */
   return {ok:true,applied:true,remoteT};
 }
 async function cloudPush(){

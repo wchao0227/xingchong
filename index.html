@@ -834,6 +834,15 @@ body.lowfx .coinfly{display:none;}
 .fneed{font-size:11px;color:var(--ink3);margin-top:2px;letter-spacing:.2px}
 .bonusgrid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;}
 .bonusgrid .btn{min-width:64px}
+.sync-dot{flex:0 0 auto;width:24px;height:24px;margin-right:8px;border-radius:50%;
+  border:1px solid var(--line);background:#fff;padding:0;position:relative;}
+.sync-dot::after{content:'';position:absolute;left:50%;top:50%;width:9px;height:9px;
+  margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#B9A692;}
+.sync-dot.ok::after{background:#3EC28F;}
+.sync-dot.busy::after{background:#E9B44C;animation:syncPulse 1s infinite;}
+.sync-dot.err::after{background:#E05B4B;animation:syncPulse .7s infinite;}
+.sync-dot.off::after{background:#B9A692;}
+@keyframes syncPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}}
 /* 成就墙 */
 .badgewall{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:4px 0 2px;}
 .bge{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;}
@@ -1001,12 +1010,39 @@ function cloudTip(){
     +'<br>上次上传：'+p+'　上次同步：'+s
     +'<br>本机数据指纹 '+(m.hash?m.hash.length+' 字符':'未记录')
     +'　在用设备 '+((DB.devices&&DB.devices.length)||1)+' 台'
-    +(cloudState.lastErr?'<br><span style="color:#c0392b">最近错误：'+esc(cloudState.lastErr)+'</span>':'');
+    +(cloudState.lastErr?'<br><span style="color:#c0392b">最近错误：'+esc(cloudState.lastErr)+'</span>':'')
+    +((DB.syncLog&&DB.syncLog.length)? '<br>最近同步事件：'+DB.syncLog.slice(-4).map(x=>'<br>· '+new Date(x.ts).toLocaleTimeString('zh-CN',{hour12:false})+' '+esc(x.detail)).join('') : '');
+}
+const SYNC={state:'ok',lastPull:0,lastPush:0,fail:0,nextAt:0,msg:'',lastToast:0};
+function syncPaint(){
+  try{
+    const d=document.getElementById('syncDot'); if(!d) return;
+    const st = !cloudReady()? 'off' : (cloudBusy? 'busy' : (SYNC.state==='err'?'err':'ok'));
+    d.className='sync-dot '+st;
+    const m=syncMeta();
+    d.title = st==='off'? '还没开启同步'
+      : st==='busy'? '正在同步…'
+      : st==='err'? ('同步失败：'+String(SYNC.msg).slice(0,60))
+      : ('已同步 · '+(m.at? new Date(m.at).toLocaleTimeString('zh-CN',{hour12:false}) : '—'));
+  }catch(e){}
+}
+function syncNote(kind,detail){
+  try{
+    if(!Array.isArray(DB.syncLog)) DB.syncLog=[];
+    DB.syncLog.push({ts:Date.now(),kind:String(kind||'info'),detail:String(detail||'').slice(0,140)});
+    if(DB.syncLog.length>24) DB.syncLog=DB.syncLog.slice(-24);
+    try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){}
+  }catch(e){}
+}
+function syncSay(msg){
+  SYNC.state='err'; SYNC.msg=String(msg||'').slice(0,80);
+  syncPaint();
+  if(Date.now()-(SYNC.lastToast||0)>45000){ SYNC.lastToast=Date.now(); toast('同步没成功：'+SYNC.msg.slice(0,36)); }
 }
 function cloudSchedule(){
   if(!cloudReady()||!cloudAuto()||cloudBusy) return;
   clearTimeout(cloudTimer);
-  cloudTimer=setTimeout(()=>{ cloudPush().catch(()=>{}); },8000);
+  cloudTimer=setTimeout(()=>{ cloudPush().catch((e)=>{ syncSay(e&&e.message); }); },1200);
 }
 async function cloudPull(force){
   const url=ghURL('?ref='+GH.branch+'&t='+Date.now());
@@ -1028,7 +1064,16 @@ async function cloudPull(force){
   if(cloudH===localH){ syncMetaSet({sha:cloudSha,hash:localH,at:Date.now()}); window._pullOk=true; return {ok:true,same:true}; }
   const localT=(DB&&DB.updatedAt)||0, remoteT=data.updatedAt||0;
   const dirty = meta.hash ? (localH!==meta.hash) : false;   /* 本机自上次同步后有没有改动 */
-  if(!force && dirty && localT>=remoteT) return {ok:true,skipped:'local-newer'};
+  /* 统一冲突规则：以 updatedAt 较晚的一份为准；有冲突一定记日志，绝不静默覆盖 */
+  if(!force && dirty && localT > remoteT + 1500){
+    syncNote('local-wins','本机较新 '+Math.round((localT-remoteT)/1000)+' 秒，保留本机并稍后上传');
+    return {ok:true,skipped:'local-newer'};
+  }
+  if(!force && dirty && Math.abs(localT-remoteT)<=1500 && cloudH!==localH && localT>remoteT){
+    syncNote('conflict','时间接近，本机较晚，保留本机');
+    return {ok:true,skipped:'local-newer'};
+  }
+  if(dirty && remoteT>localT+1500) syncNote('cloud-wins','云端较新 '+Math.round((remoteT-localT)/1000)+' 秒，已采用云端');
   if(MODAL && !force) return {ok:true,deferred:true};        /* 正在弹窗操作，下一轮再同步 */
   if(MODAL && force) MODAL=null;
   try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:data})); }catch(e){}
@@ -1040,6 +1085,7 @@ async function cloudPull(force){
   if(!DB.activePet&&DB.pets.length) DB.activePet=DB.pets[0].id;
   try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){}
   syncMetaSet({sha:cloudSha,hash:cloudH,at:Date.now()}); window._pullOk=true;
+  SYNC.state='ok'; SYNC.fail=0; SYNC.nextAt=0; SYNC.lastPull=Date.now(); syncPaint();
   deviceSync();
   cloudState.lastPull=Date.now();
   render();
@@ -1081,6 +1127,7 @@ async function cloudPush(){
           if(r2.ok){ const j2=await r2.json().catch(()=>null);
             ghSet({lastPush:Date.now()});
             syncMetaSet({sha:(j2&&j2.content&&j2.content.sha)||'',hash:h,at:Date.now()});
+            SYNC.state='ok'; SYNC.fail=0; SYNC.nextAt=0; SYNC.lastPush=Date.now(); syncPaint();
             return {ok:true}; }
         }
       }
@@ -1090,6 +1137,7 @@ async function cloudPush(){
     ghSet({lastPush:Date.now()});
     syncMetaSet({sha:(okj&&okj.content&&okj.content.sha)||'',hash:h,at:Date.now()});
     setTimeout(()=>{ cloudSnapshot(); },1200);
+    SYNC.state='ok'; SYNC.fail=0; SYNC.nextAt=0; SYNC.lastPush=Date.now(); syncPaint();
     return {ok:true};
   }catch(e){ cloudState.lastErr=cloudErrMsg(e); throw new Error(cloudState.lastErr); }
   finally{ cloudBusy=false; }
@@ -1102,6 +1150,85 @@ const IMG_URL = {"fantasy_unicorn": "https://media.doubao.com/space/api/box/stre
    比每次重连 CDN 快很多；CDN 地址仍备份在 IMG_REMOTE */
 const IMG_REMOTE = Object.assign({}, IMG_URL);
 for(const k in IMG_URL) IMG_URL[k] = 'pets/' + k + '.png';
+/* ===== 宠物图片：本机缓存 + 版本号 =====
+   第一次把 144 张图全部存进本机（Cache Storage），之后打开页面 0 次网络请求；
+   换图片时把 IMG_VER 改一下，旧缓存自动清掉、按新版本重新拉取。 */
+const IMG_VER = '1';
+const IMG_CACHE = 'xingchong-pets-v' + IMG_VER;
+let IMG_BLOB = {};
+function imgBlobReady(){
+  let n=0; for(const k in IMG_BLOB) if(IMG_BLOB[k]) n++; return n;
+}
+async function imgCacheClean(){
+  if(!('caches' in window)) return;
+  try{
+    const ks=await caches.keys();
+    await Promise.all(ks.map(k=> (k.indexOf('xingchong-pets-')===0 && k!==IMG_CACHE)? caches.delete(k):null));
+  }catch(e){}
+}
+async function primeBlobs(silent){
+  if(!('caches' in window)) return 0;
+  try{
+    const c=await caches.open(IMG_CACHE);
+    const reqs=await c.keys();
+    if(!reqs.length) return 0;
+    const map={};
+    for(const req of reqs){
+      const res=await c.match(req);
+      if(!res) continue;
+      try{ const blob=await res.blob(); map[req.url]=URL.createObjectURL(blob); }catch(e){}
+    }
+    IMG_BLOB=map;
+    const ready=[];
+    for(const k in IMG_URL){
+      const abs=new URL(IMG_URL[k],location.href).href;
+      if(map[abs]){ ready.push([k,map[abs]]); }
+    }
+    ready.forEach(([k,b])=>{ IMG_URL[k]=b; });
+    SPECIES.forEach(sp=>{
+      const abs=new URL('pets/'+sp.base+'.png',location.href).href;
+      if(map[abs]) sp.img=map[abs];
+    });
+    if(ready.length && !silent){ try{ render(); }catch(e){} }
+    return ready.length;
+  }catch(e){ return 0; }
+}
+async function precachePets(){
+  if(!('caches' in window)){ toast('这台设备/浏览器不支持离线缓存'); return; }
+  const keys=Object.keys(IMG_URL).filter(k=>IMG_URL[k].indexOf('data:')<0&&IMG_URL[k].indexOf('blob:')<0);
+  const c=await caches.open(IMG_CACHE);
+  let ok=0,fail=0;
+  toast('开始缓存 '+keys.length+' 张宠物图，大约 30 秒…');
+  await imgCacheClean();
+  for(let i=0;i<keys.length;i++){
+    const u=IMG_URL[keys[i]];
+    try{
+      const abs=new URL(u,location.href).href;
+      const hit=await c.match(abs);
+      if(hit){ ok++; } else {
+        const r=await fetch(u,{cache:'force-cache'});
+        if(r&&r.ok){ await c.put(abs,r.clone()); ok++; } else fail++;
+      }
+    }catch(e){ fail++; }
+    if(i%40===39) toast('已缓存 '+ok+'/'+keys.length+' 张…');
+  }
+  const n=await primeBlobs(true);
+  try{ localStorage.setItem('xingchong_imgcache', JSON.stringify({ver:IMG_VER,ok:ok,fail:fail,at:Date.now()})); }catch(e){}
+  render();
+  toast('宠物图已存到本机：'+ok+' 张'+(fail?('，失败 '+fail+' 张（检查网络）'):'')+'。以后打开不用再下载。');
+}
+function imgCacheInfo(){
+  try{
+    const o=JSON.parse(localStorage.getItem('xingchong_imgcache')||'null');
+    if(!o) return '还没缓存过';
+    return '已缓存 '+(o.ok||0)+' 张 · '+new Date(o.at).toLocaleDateString('zh-CN')+(o.fail?('（'+o.fail+' 张失败）'):'');
+  }catch(e){ return '还没缓存过'; }
+}
+async function initImgCache(){
+  await imgCacheClean();
+  const n=await primeBlobs(true);
+  if(n) try{ render(); }catch(e){}
+}
 const SPECIES = [
   ['橘猫','🐱','猫科','#F0B67F','cat_orange'],['布偶猫','😻','猫科','#C9B0E8','cat_ragdoll'],
   ['黑猫','🐈‍⬛','猫科','#7A6A60','cat_black'],['三花猫','🐈','猫科','#E8A87C','cat_calico'],
@@ -1133,7 +1260,7 @@ const SPECIES = [
   ['蒲公英精灵','🌼','自然','#F2E3B4','nature_dandelion'],['苔藓宝宝','🌱','自然','#8FC457','nature_moss'],
   ['竹笋精','🎋','自然','#9BD06B','nature_bamboo'],['向日葵','🌻','自然','#F7C33C','nature_sunflower'],
   ['云朵精灵','☁️','自然','#DCE6EE','nature_cloud']
-].map((x,i)=>({id:'s'+i, name:x[0], emoji:x[1], fam:x[2], color:x[3], base:x[4], img: IMG_REMOTE[x[4]] || ('pets/'+x[4]+'.png')}));
+].map((x,i)=>({id:'s'+i, name:x[0], emoji:x[1], fam:x[2], color:x[3], base:x[4], img: IMG_URL[x[4]] || IMG_REMOTE[x[4]] || ('pets/'+x[4]+'.png')}));
 const SP = id => SPECIES.find(s=>s.id===id) || SPECIES[0];
 /* 每级一个独立形态图：pets/xxx_l1.png … _l8.png；某级图还没做时自动回退基础图 */
 const lvImg = (sp,lv) => { const k = sp.base + '_l' + Math.min(8,Math.max(1,Math.round(lv||1))); return IMG_URL[k] || ('pets/' + k + '.png'); };
@@ -1318,6 +1445,43 @@ const TTPL=[
   ['自主阅读 20 分钟','阅读',10],['跳绳 100 下','运动',8],['整理书桌','自理',6],
   ['洗碗','家务',8],['睡前刷牙','习惯',5]
 ];
+/* ============ 任务分类：模板库 + 自定义分类（家长端可增删） ============ */
+const CAT_TPL=[
+  {icon:'📘',name:'学习'},{icon:'📖',name:'语文'},{icon:'🔢',name:'数学'},{icon:'🔤',name:'英语'},
+  {icon:'🔬',name:'科学'},{icon:'⚛️',name:'物理'},{icon:'🧪',name:'化学'},{icon:'🌱',name:'生物'},
+  {icon:'🏛️',name:'历史'},{icon:'🌍',name:'地理'},{icon:'⚖️',name:'政治'},{icon:'🏃',name:'体育'},
+  {icon:'🎵',name:'音乐'},{icon:'🎨',name:'美术'},{icon:'💻',name:'信息技术'},{icon:'🧩',name:'编程'},
+  {icon:'📚',name:'阅读'},{icon:'🖋️',name:'书法'},{icon:'✍️',name:'写字'},{icon:'🌿',name:'劳动实践'},
+  {icon:'🧺',name:'生活自理'},{icon:'💛',name:'品德习惯'},{icon:'🧹',name:'家务劳动'},{icon:'🎯',name:'兴趣培养'},
+  {icon:'🏅',name:'运动'},{icon:'🧼',name:'自理'},{icon:'🌟',name:'习惯'},{icon:'🧽',name:'家务'}
+];
+const CAT_ICONS=['📘','📖','🔢','🔤','🔬','⚛️','🧪','🌱','🏛️','🌍','⚖️','🏃','🎵','🎨','💻','🧩',
+  '📚','🖋️','✍️','🌿','🧺','💛','🧹','🎯','🧽','🏅','🧼','🌟','🎹','⚽','🖌️','🗺️','🔭','🧠','🧸','🍳'];
+function allCats(){
+  const mine=(DB&&Array.isArray(DB.cats))?DB.cats:[];
+  return CAT_TPL.concat(mine.map(c=>({icon:c.icon||'📘',name:c.name,custom:true})));
+}
+function catIcon(name){ const c=allCats().find(x=>x.name===name); return c?c.icon:'⭐'; }
+function setCatChip(v){
+  const hid=$('#f_cat'); if(hid) hid.value=v;
+  document.querySelectorAll('.cat-chip').forEach(b=>{
+    const on=b.dataset.id===v;
+    b.classList.toggle('pri',on); b.classList.toggle('ghost',!on);
+  });
+}
+function taskDraft(){
+  const g=id=>{const n=$('#'+id);return n?n.value:'';};
+  return {title:g('f_title'),cat:g('f_cat'),points:Number(g('f_points'))||10,
+    maxpd:g('f_maxpd'),cyc:g('f_cyc')||'daily',due:g('f_due')||'20:00',
+    audit:(g('f_audit')||'1')==='1',dom:Number(g('f_dom'))||1,n:Number(g('f_n'))||2,
+    days:(window._wdays||[]).slice(),start:g('f_start')||today()};
+}
+function taskFromDraft(d,cat){
+  d=d||{};
+  return {title:d.title||'',cat:cat||d.cat||'学习',points:d.points||10,dueTime:d.due||'20:00',
+    needAudit:d.audit!==false,maxPerDay:Number(d.maxpd)||undefined,startDate:d.start||today(),
+    cycle:{type:d.cyc||'daily',days:(d.days&&d.days.length)?d.days:[1,3,5],dom:d.dom||1,n:d.n||2}};
+}
 function capOf(taskId){
   const t=taskById(taskId)||{};
   const lim=Number(t.maxPerDay||DB.maxPerDayDefault||1);
@@ -1547,7 +1711,67 @@ function submitTask(instId){
   i.state='submitted'; i.submittedAt=Date.now(); i.reason=''; save();
   toast('已提交，等待家长审核'); render();
 }
-function approve(instId){
+/* ===== 提交时留一句话/一张照片（图片自动压到 460px，省流量） ===== */
+function openSubmit(instId){
+  const i=DB.instances.find(x=>x.id===instId); if(!i) return;
+  if(!canSubmit(i)){ toast('这项任务今天的次数已经做够啦'); sfx('deny'); return; }
+  MODAL={type:'submit',instId:i.id,note:'',photo:''}; render();
+}
+function shootProof(input){
+  const f=input.files&&input.files[0]; if(!f) return;
+  if(MODAL&&MODAL.type==='submit') MODAL.note=($('#f_note')&&$('#f_note').value||'').slice(0,120);
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const max=460; let w=img.width,h=img.height;
+        if(w>max||h>max){ const r=Math.min(max/w,max/h); w=Math.round(w*r); h=Math.round(h*r); }
+        const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+        cv.getContext('2d').drawImage(img,0,0,w,h);
+        if(MODAL&&MODAL.type==='submit'){ MODAL.photo=cv.toDataURL('image/jpeg',0.5); render(); }
+      }catch(e){ toast('这张图读不了，换一张试试'); }
+    };
+    img.onerror=()=>toast('这张图读不了，换一张试试');
+    img.src=rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+function trimPhotos(){
+  try{
+    const withP=DB.instances.filter(x=>x.photo);
+    if(withP.length>20){
+      withP.sort((a,b)=>(a.submittedAt||0)-(b.submittedAt||0))
+        .slice(0,withP.length-20).forEach(x=>{ x.photo=''; });
+    }
+  }catch(e){}
+}
+function doSubmitProof(){
+  const i=DB.instances.find(x=>x.id===(MODAL&&MODAL.instId)); if(!i) return;
+  i.state='submitted'; i.submittedAt=Date.now(); i.reason='';
+  i.note=($('#f_note')&&$('#f_note').value||'').trim().slice(0,120);
+  i.photo=(MODAL&&MODAL.photo)||'';
+  trimPhotos(); save(); MODAL=null; render(); toast('已提交，等家长审核');
+}
+function approveMany(ids){
+  ids=ids||[]; if(!ids.length) return 0;
+  let sum=0;
+  ids.forEach(id=>{
+    const i=DB.instances.find(x=>x.id===id); const t=i?taskById(i.taskId):null;
+    if(i&&t&&i.state==='submitted'){ sum+=t.points; approve(id,true); }
+  });
+  save(); render(); toast('已通过 '+ids.length+' 条，共 +'+sum+' 分');
+  return sum;
+}
+function quickAuditCard(){
+  const pend=DB.instances.filter(x=>x.state==='submitted');
+  return `<div class="card" style="margin-top:12px;">
+    <div class="between"><b>🔍 快速审核</b><span class="chip ${pend.length?'blue':''}">${pend.length} 条待审</span></div>
+    <p class="muted" style="margin:6px 0 10px">家长在这台设备上输验证码就能直接通过，不用切到家长端。</p>
+    <button class="btn pri" style="width:100%" data-act="qaudit">${pend.length?('查看并审核（'+pend.length+'）'):'看看有没有要审的'}</button>
+  </div>`;
+}
+function approve(instId,silent){
   const i=DB.instances.find(x=>x.id===instId); if(!i) return;
   const t=taskById(i.taskId); if(!t) return;
   if(i.state!=='submitted') return;
@@ -1557,8 +1781,8 @@ function approve(instId){
   if(lim>1 && doneToday(i.taskId)<lim &&
      !DB.instances.some(x=>x.taskId===i.taskId&&x.date===i.date&&['pending','submitted','rejected'].includes(x.state)))
     DB.instances.push({id:uid(),taskId:i.taskId,date:i.date,state:'pending'});
-  save(); toast('已通过，+'+t.points+' 分'); render();
-  setTimeout(()=>flyCoin(document.querySelector('.topbar'),'🪙'),120);
+  save(); if(!silent){ toast('已通过，+'+t.points+' 分'); render(); }
+  if(!silent) setTimeout(()=>flyCoin(document.querySelector('.topbar'),'🪙'),120);
   checkScholar();
 }
 function reject(instId,reason){
@@ -2443,6 +2667,7 @@ function viewMe(){
     <div class="between" style="margin-top:8px;"><span>最高等级</span><span>Lv${Math.max(...DB.pets.map(p=>p.level),1)}</span></div>
   </div>
   ${badgeWall()}
+  ${quickAuditCard()}
   <h3>更多</h3>
   <div class="row" style="margin-bottom:10px;">
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/me/rewards">🎁 积分兑换</button>
@@ -2549,9 +2774,10 @@ function viewTaskManage(){
     <button class="btn sm pri" data-act="newtask">＋ 新建</button></h2>
   <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap;">
     <button class="btn sm ghost" data-act="bonus">🎁 临时奖励（不进任务）</button>
+    <button class="btn sm ghost" data-act="catmanage">🏷 分类管理</button>
   </div>
   ${DB.tasks.map(t=>`<div class="task">
-    <div class="ico">${({学习:'📖',数学:'➗',英语:'🔤',写字:'✍️',阅读:'📚',家务:'🧹',运动:'🏃',自理:'🪥',习惯:'🌙'})[t.cat]||'⭐'}</div>
+    <div class="ico">${catIcon(t.cat)}</div>
     <div class="body"><div class="t">${esc(t.title)}</div>
       <div class="meta"><span>${cycleText(t)}</span><span>截止 ${t.dueTime}</span>${t.needAudit?'<span class="chip blue">需审核</span>':'<span class="chip">免审</span>'}</div>
     </div>
@@ -2709,10 +2935,12 @@ function viewParentMore(){
 
     <div class="muted" style="margin-top:6px;">回到刚装好的样子：名字恢复默认、任务与奖励清空、宠物全部退回图鉴。验证码、领养上限、换宠费用保留。</div>
     <div class="muted" style="margin-top:6px;">两者都会把云端 data.json 一起清空（其它设备下次打开也是空的），清空前建议先「导出备份」。</div>
-    <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v0.6 · 2026-12-12 更新<br>三端同一份数据，一端改动其余自动更新</div>
+    <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v0.7 · 2026-12-12 更新<br>三端同一份数据，一端改动其余自动更新</div>
   </div>
   <h3>危险操作</h3>
   <button class="btn danger block" data-act="clearpts" style="margin-bottom:10px;">清零全部积分</button>
+  <button class="btn ghost block" data-act="cachepets" style="margin-bottom:6px;">📥 一键把宠物图存到本机（打开更快）</button>
+  <div class="muted" style="text-align:center;margin:0 0 10px;font-size:12px;">${imgCacheInfo()}　·　存过一次以后打开 0 请求；换宠物图会自动按新版本重下。</div>
   <button class="btn ghost block" data-act="newicon" style="margin-bottom:6px;">🔄 让桌面图标换成第一只宠物</button>
   <div class="muted" style="text-align:center;margin:0 0 12px;font-size:12px;">已装到桌面的图标，要删掉重新添加一次才会变成新图（安卓、苹果都一样）；之后换宠物会自动跟着变。</div>
   <h3>显示</h3>
@@ -2936,6 +3164,7 @@ function shell(body){
       <div><div class="n">${r.role==='child'?esc(DB.child.name):'家长端'}</div>
         <div class="r">${r.role==='child'?'孩子账号 · 可用 '+balance()+' 分':'家长账号 · 验证码 '+DB.pin}</div></div>
     </div>
+    <button class="sync-dot" id="syncDot" data-act="syncinfo" title="同步状态"></button>
     <button class="switch-btn" data-act="switchrole">${r.role==='child'?'切到家长':'切到孩子'}</button>
   </div>
   <main>${body}</main>
@@ -2980,6 +3209,7 @@ function render(){
   checkGain();
   petMoodOnce();
   lvEntrance();
+  try{ syncPaint(); }catch(e){}
 }
 /* Lv7 / Lv8 专属入场演出：每次打开会话只演一次，切页不重复打扰 */
 function lvEntrance(){
@@ -3145,14 +3375,97 @@ function modalView(){
             :'<button class="btn pri" data-act="syncload">导入</button>'}</div>
     </div></div>`;
   }
+  if(m.type==='submit'){
+    const i=DB.instances.find(x=>x.id===m.instId)||{};
+    const t=taskById(i.taskId)||{title:'任务',points:0};
+    const ph=m.photo? `<img src="${m.photo}" alt="凭证" style="width:100%;border-radius:12px;margin-top:8px;max-height:230px;object-fit:cover;">`:'';
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>提交「${esc(t.title)}」</h3>
+      <p class="muted">写一句做了什么，或拍张照片给家长看，都可以留空。</p>
+      <div class="field"><label>一句话说明</label>
+        <textarea id="f_note" rows="2" maxlength="120" placeholder="如：今天读了 20 分钟，读完第 3 章">${esc(m.note||'')}</textarea></div>
+      <div class="field"><label>拍照 / 选图（可选）</label>
+        <div class="row" style="gap:8px;">
+          <button class="btn sm ghost" data-act="pickphoto">📷 选一张图</button>
+          ${m.photo?'<button class="btn sm ghost" data-act="clearphoto">去掉图片</button>':''}
+        </div>
+        <input id="f_photo" type="file" accept="image/*" style="display:none" onchange="shootProof(this)">
+        ${ph}</div>
+      <div class="actions"><button class="btn ghost" data-act="maskclose">先不交</button>
+        <button class="btn pri" data-act="dosubmit">确认提交</button></div>
+    </div></div>`;
+  }
+  if(m.type==='qaudit'){
+    const list=DB.instances.filter(x=>x.state==='submitted');
+    const rows=list.map(i=>{
+      const t=taskById(i.taskId)||{title:'（任务已删除）',points:0,cat:''};
+      const at=i.submittedAt? new Date(i.submittedAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : '—';
+      return `<div style="border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;">
+        <div class="row between" style="align-items:center;gap:8px;">
+          <label class="row" style="gap:8px;align-items:center;flex:1;min-width:0;">
+            <input type="checkbox" class="qa-chk" data-id="${i.id}" checked style="width:20px;height:20px;flex:0 0 auto;">
+            <span style="font-size:18px">${catIcon(t.cat)}</span>
+            <span style="flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.title)}</span>
+          </label>
+          <span class="chip mint" style="flex:0 0 auto">+${t.points}</span>
+        </div>
+        <div class="muted" style="margin-top:6px">提交时间 ${at}</div>
+        ${i.note?`<div style="margin-top:6px">孩子说：${esc(i.note)}</div>`:'<div class="muted" style="margin-top:6px">（没写说明）</div>'}
+        ${i.photo?`<img src="${i.photo}" alt="凭证" style="width:100%;border-radius:10px;margin-top:8px;max-height:190px;object-fit:cover;">`:''}
+      </div>`;
+    }).join('');
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>快速审核</h3>
+      ${list.length? `<p class="muted">共 ${list.length} 条待审，勾上要通过的，输一次验证码就能一起发分。</p>
+        <div style="max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch;">${rows}</div>
+        <div class="field"><label>家长验证码</label>
+          <input id="f_qpin" class="pin-in" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••" value="">
+          ${m.err?'<div style="color:#c0392b;margin-top:6px">验证码不对，这单还没通过，重新输一次</div>':''}
+        </div>
+        <div class="actions"><button class="btn ghost" data-act="maskclose">先不审</button>
+          <button class="btn pri" data-act="qago">验证并通过选中的</button></div>`
+      : `<p class="muted">现在没有待审核的提交，孩子提交任务后会出现在这里。</p>
+        <div class="actions"><button class="btn pri" data-act="maskclose">知道了</button></div>`}
+    </div></div>`;
+  }
+  if(m.type==='newcat'){
+    const ic=m.icon||'📘';
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>新建自定义分类</h3>
+      <div class="field"><label>分类名称</label>
+        <input id="f_catname" maxlength="10" value="${esc(m.name||'')}" placeholder="如 钢琴练习"></div>
+      <div class="field"><label>选一个图标</label>
+        <div class="row" style="flex-wrap:wrap;gap:6px;">
+          ${CAT_ICONS.map(e=>`<button type="button" class="btn sm ${ic===e?'pri':'ghost'}" data-act="catpickico" data-id="${e}" style="font-size:18px;min-width:44px;">${e}</button>`).join('')}
+        </div></div>
+      <div class="actions"><button class="btn ghost" data-act="maskclose">取消</button>
+        <button class="btn pri" data-act="catsave" data-from="${m.fromForm?'form':'manage'}">保存分类</button></div>
+    </div></div>`;
+  }
+  if(m.type==='cats'){
+    const mine=(DB.cats||[]);
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>任务分类管理</h3>
+      <p class="note">内置模板 ${CAT_TPL.length} 个（语数英科理化生史地政体音美、信息技术、编程、阅读、书法、劳动实践、生活自理、品德习惯、家务劳动、兴趣培养…），下面是你自己加的，可删除。</p>
+      ${mine.length? mine.map(c=>`<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line);">
+        <div class="row" style="gap:8px;align-items:center;"><span style="font-size:20px">${c.icon||'📘'}</span><b>${esc(c.name)}</b></div>
+        <button class="btn sm danger" data-act="catdel" data-id="${c.id}">删除</button></div>`).join('')
+        : '<div class="empty">还没有自定义分类</div>'}
+      <div class="actions"><button class="btn ghost" data-act="maskclose">关闭</button>
+        <button class="btn pri" data-act="newcat" data-from="manage">＋ 新增分类</button></div>
+    </div></div>`;
+  }
   if(m.type==='task'){
     const t=m.task||{title:'',cat:'学习',points:10,cycle:{type:'daily',days:[1,3,5],dom:1,n:2},dueTime:'20:00',needAudit:true,startDate:today()};
     return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
       <h3>${m.task?'编辑任务':'新建任务'}</h3>
       <div class="field"><label>任务名称</label><input id="f_title" value="${esc(t.title)}" placeholder="如 晨读 15 分钟"></div>
-      <div class="field"><label>分类</label><select id="f_cat">
-        ${['学习','数学','英语','写字','阅读','家务','运动','自理','习惯'].map(c=>`<option ${t.cat===c?'selected':''}>${c}</option>`).join('')}
-      </select></div>
+      <div class="field"><label>分类（模板库 + 自定义）</label>
+        <input type="hidden" id="f_cat" value="${esc(t.cat||'学习')}">
+        <div class="row" style="flex-wrap:wrap;gap:6px;">
+          ${allCats().map(c=>`<button type="button" class="btn sm cat-chip ${t.cat===c.name?'pri':'ghost'}" data-act="pickcat" data-id="${esc(c.name)}">${c.icon} ${esc(c.name)}</button>`).join('')}
+          <button type="button" class="btn sm ghost" data-act="newcat" data-from="form">＋ 自定义分类</button>
+        </div></div>
       <div class="field"><label>常用模板（点一下自动填，可再改）</label>
         <div class="row" style="flex-wrap:wrap;gap:6px;">
           ${TTPL.map((x,i)=>`<button class="btn sm ghost" data-act="tpl" data-i="${i}">${x[0]}</button>`).join('')}
@@ -3180,7 +3493,7 @@ function modalView(){
       <div class="field"><label>提交后需要家长审核</label>
         <select id="f_audit"><option value="1" ${t.needAudit?'selected':''}>需要审核</option><option value="0" ${!t.needAudit?'selected':''}>免审核（直接发分）</option></select></div>
       <div class="actions"><button class="btn ghost" data-act="close">取消</button>
-      <button class="btn pri" data-act="savetask" data-id="${m.task?m.task.id:''}">保存</button></div>
+      <button class="btn pri" data-act="savetask" data-id="${(m.task&&m.task.id)||''}">保存</button></div>
     </div></div>`;
   }
   if(m.type==='diary'){
@@ -3384,6 +3697,56 @@ document.addEventListener('click', e=>{
     case 'close': { const wasUp = MODAL && MODAL.type==='evolve'; closeModal();
       if(wasUp) setTimeout(()=>petVoice('level'),420); break; }
     case 'maskclose': if(e.target===el) closeModal(); break;
+    case 'cachepets': precachePets().catch(()=>toast('缓存失败，检查一下网络')); break;
+    case 'pickphoto': { const f=$('#f_photo'); if(f) f.click(); break; }
+    case 'clearphoto': if(MODAL&&MODAL.type==='submit'){ MODAL.note=($('#f_note')&&$('#f_note').value||''); MODAL.photo=''; render(); } break;
+    case 'dosubmit': doSubmitProof(); break;
+    case 'qaudit': MODAL={type:'qaudit'}; render(); break;
+    case 'qago': {
+      const pin=($('#f_qpin')&&$('#f_qpin').value||'').replace(/\D/g,'');
+      if(pin!==String(DB.pin)){ MODAL={type:'qaudit',err:1}; render(); break; }
+      const ids=Array.from(document.querySelectorAll('.qa-chk')).filter(c=>c.checked).map(c=>c.dataset.id);
+      if(!ids.length){ toast('先勾选要通过的提交'); break; }
+      MODAL=null; approveMany(ids); break;
+    }
+    case 'pickcat': setCatChip(el.dataset.id||''); break;
+    case 'catmanage': MODAL={type:'cats'}; render(); break;
+    case 'newcat': {
+      if(el.dataset.from==='form') window._taskDraft=taskDraft();
+      MODAL={type:'newcat',fromForm:el.dataset.from==='form',icon:'📘'}; render(); break;
+    }
+    case 'catpickico': if(MODAL&&MODAL.type==='newcat'){
+      const nm=$('#f_catname'); if(nm) MODAL.name=nm.value;   /* 选图标前先把名字存下来 */
+      MODAL.icon=el.dataset.id||'📘'; render(); } break;
+    case 'catsave': {
+      const nm=(($('#f_catname')&&$('#f_catname').value)||(MODAL&&MODAL.name)||'').trim();
+      if(!nm){ toast('先给分类起个名字'); break; }
+      if(nm.length>10){ toast('名字太长了（最多 10 个字）'); break; }
+      if(allCats().some(c=>c.name===nm)){ toast('已经有「'+nm+'」这个分类了'); break; }
+      DB.cats=Array.isArray(DB.cats)?DB.cats:[]; DB.cats.push({id:uid(),name:nm,icon:(MODAL&&MODAL.icon)||'📘'});
+      save();
+      if(MODAL&&MODAL.fromForm){
+        const d=window._taskDraft; window._taskDraft=null;
+        MODAL={type:'task',task:taskFromDraft(d,nm)}; render(); toast('分类已加，并帮你选上了');
+      }else{ MODAL={type:'cats'}; render(); toast('分类已保存'); }
+      break;
+    }
+    case 'catdel': {
+      const cid=el.dataset.id; const c=(DB.cats||[]).find(x=>x.id===cid); if(!c) break;
+      MODAL={type:'confirm',title:'删除分类「'+c.name+'」？',desc:'只删除这个分类标签，已有任务不受影响（任务会保留原分类名显示）。',okText:'删除',next:()=>{
+        DB.cats=(DB.cats||[]).filter(x=>x.id!==cid); save(); MODAL={type:'cats'}; render(); toast('已删除'); }};
+      render(); break;
+    }
+    case 'syncinfo': {
+      const m=syncMeta();
+      const txt = !cloudReady()? '这台设备还没开启同步（去设置里一键开启）'
+        : (SYNC.state==='err'? '上次同步失败：'+SYNC.msg
+        : '已同步'+(m.at? ' · 上次 '+new Date(m.at).toLocaleTimeString('zh-CN',{hour12:false}) : '')
+          +'　（打开期间每 5 秒自动同步）');
+      toast(txt);
+      if(cloudReady()) cloudPull(true).then(()=>toast('已取回云端最新数据')).catch(e=>toast('同步失败：'+((e&&e.message)||'网络问题')));
+      break;
+    }
     case 'growthcard': growthCard(); break;
     case 'bonusnote': { const i=$('#f_bonusnote'); if(i){ i.value=el.dataset.id||''; } break; }
     case 'delpet': delPet(el.dataset.id); break;
@@ -3403,7 +3766,7 @@ document.addEventListener('click', e=>{
       }).catch(()=>toast('图标更新失败'));
       break;
     }
-    case 'submit': submitTask(id); break;
+    case 'submit': openSubmit(id); break;
     case 'unsubmit': unsubmit(id); break;
     case 'famset': {
       const el2=$('#f_famcode'); const c=((el2&&el2.value)||'').replace(/\D/g,'').slice(0,6);
@@ -3581,7 +3944,7 @@ document.addEventListener('click', e=>{
       const t=TTPL[parseInt(el.dataset.i||'0',10)]; if(!t) break;
       const ti=$('#f_title'), ci=$('#f_cat'), pi=$('#f_points');
       if(ti) ti.value=t[0];
-      if(ci) ci.value=t[1];
+      if(ci){ ci.value=t[1]; setCatChip(t[1]); }
       if(pi) pi.value=t[2];
       toast('已填入「'+t[0]+'」，可再改');
       break;
@@ -3794,9 +4157,10 @@ function saveTask(id){
   if(cyc==='interval') cycle.n=Math.max(2,Number($('#f_n').value)||2);
   const mpd=Number($('#f_maxpd')?$('#f_maxpd').value:'')||0;
   const maxPerDay = mpd>0 ? Math.max(1,Math.min(10,Math.round(mpd))) : undefined;
-  if(id){
-    const t=taskById(id); Object.assign(t,{title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit});
-    if(maxPerDay) t.maxPerDay=maxPerDay; else delete t.maxPerDay;
+  const oldT=(id && taskById(id)) || null;
+  if(oldT){
+    Object.assign(oldT,{title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit});
+    if(maxPerDay) oldT.maxPerDay=maxPerDay; else delete oldT.maxPerDay;
   }else{
     const nt={id:uid(),title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit,
       active:true,startDate:today()};
@@ -3852,14 +4216,31 @@ window.addEventListener('hashchange', render);
 if(!location.hash) location.hash='#child/pet';
 ensureToday();
 render();
-/* 已配置令牌的设备，打开即拉取云端最新数据（云端更新才覆盖） */
-if(cloudReady()) setTimeout(()=>{ cloudPull(false).catch(()=>{}); }, 900);
-/* 自动同步：每 20 秒问一次云端，谁改了都会自动取回（一端改动，三端自动更新） */
-setInterval(()=>{
-  if(!cloudReady()||!cloudAuto()||cloudBusy) return;
-  if(document.hidden) return;
-  cloudPull(false).catch(()=>{});
-},20000);
+/* 已配置令牌的设备：每次打开页面都先拉一次云端最新数据 */
+if(cloudReady()) setTimeout(()=>{ cloudPull(false).catch((e)=>{ syncSay(e&&e.message); }); }, 500);
+/* 自动同步：页面开着时每 5 秒问一次云端；失败自动退避重试（5s→10s→20s→40s→60s 上限） */
+let _autoSync=null;
+function startAutoSync(){
+  if(_autoSync) clearInterval(_autoSync);
+  _autoSync=setInterval(async()=>{
+    if(!cloudReady()||!cloudAuto()||cloudBusy){ syncPaint(); return; }
+    if(document.hidden) return;
+    if(SYNC.nextAt && Date.now()<SYNC.nextAt) return;
+    try{
+      await cloudPull(false);
+      SYNC.state='ok'; SYNC.fail=0; SYNC.nextAt=0;
+    }catch(e){
+      SYNC.fail=(SYNC.fail||0)+1;
+      SYNC.nextAt=Date.now()+Math.min(60000,5000*Math.pow(2,Math.min(4,SYNC.fail-1)));
+      syncSay((e&&e.message)||'未知错误');
+    }
+    syncPaint();
+  },5000);
+}
+startAutoSync();
+syncPaint();
+/* 本机已有宠物图缓存就直接用（不再请求网络） */
+try{ if('caches' in window) setTimeout(()=>{ initImgCache(); }, 260); }catch(e){}
 /* 从后台切回前台时立刻问一次云端 */
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden && cloudReady() && cloudAuto() && !cloudBusy) cloudPull(false).catch(()=>{});

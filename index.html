@@ -123,7 +123,12 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   left:50%;top:50%;margin:-190px 0 0 -190px;opacity:.32;
   background:conic-gradient(from 0deg,rgba(255,255,255,0),rgba(255,196,140,.55),rgba(150,200,255,.45),rgba(255,232,150,.55),rgba(255,255,255,0));
   filter:blur(44px);animation:spin 16s linear infinite;}
-.stage .aura{position:absolute;z-index:1;left:50%;top:52%;transform:translate(-50%,-50%);
+.stage .aura2{position:absolute;z-index:1;left:50%;top:54%;transform:translate(-50%,-50%);
+  width:calc(var(--p,214px) * 1.5);height:calc(var(--p,214px) * 1.5);border-radius:50%;
+  pointer-events:none;opacity:.62;filter:blur(2px);animation:aura2Pulse 5.4s ease-in-out infinite;}
+@keyframes aura2Pulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.55}
+  50%{transform:translate(-50%,-50%) scale(1.08);opacity:.8}}
+.aura{position:absolute;z-index:1;left:50%;top:52%;transform:translate(-50%,-50%);
   width:calc(var(--p,214px) * 1.3);height:calc(var(--p,214px) * 1.3);border-radius:50%;
   background:radial-gradient(circle,var(--aurac,#FFE2C2) 0%,transparent 70%);
   animation:pulse 3.6s ease-in-out infinite;}
@@ -155,7 +160,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   drop-shadow(0 0 34px rgba(255,190,110,.5)) drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.07);}
 .stage.lv7 .petimg{filter:drop-shadow(0 0 4px rgba(255,255,255,.96)) drop-shadow(0 0 18px rgba(255,150,190,.9))
   drop-shadow(0 0 34px rgba(150,190,255,.7)) drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.08);}
-.stage.lv8 .petimg{animation:petIdle 4.2s ease-in-out infinite, hueCycle 6s linear infinite;
+.stage.lv8 .petimg{animation:lvIdle8 4s ease-in-out infinite, hueCycle 6s linear infinite;
   filter:drop-shadow(0 0 5px rgba(255,255,255,.98)) drop-shadow(0 0 20px rgba(255,225,150,1))
   drop-shadow(0 0 38px rgba(160,210,255,.85)) drop-shadow(0 0 52px rgba(255,170,210,.7)) saturate(1.1);}
 /* ===== 1~8 级：每个形态都有专属小动作 ===== */
@@ -171,7 +176,10 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .stage.lv3 .petimg{animation:lvIdle3 4s ease-in-out infinite;}
 .stage.lv4 .petimg{animation:lvIdle4 4.6s ease-in-out infinite;}
 .stage.lv5 .petimg{animation:lvIdle5 3.9s ease-in-out infinite;}
-.stage.lv6 .petimg{animation:lvIdle6 3.6s ease-in-out infinite;}
+ @keyframes lvIdle8{0%,100%{transform:translateY(0) rotate(0) scale(1)}
+   30%{transform:translateY(-13px) rotate(-1.6deg) scale(1.04)}
+   62%{transform:translateY(-4px) rotate(1.4deg) scale(1.012)}}
+ .stage.lv6 .petimg{animation:lvIdle6 3.6s ease-in-out infinite;}
 .stage.lv7 .petimg{animation:lvIdle7 4.4s ease-in-out infinite;}
 
 .stage.lv6 .beam,.stage.lv7 .beam,.stage.lv8 .beam{opacity:1;}
@@ -190,6 +198,10 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .stage.justup .petimg{animation:justPop .95s cubic-bezier(.2,1.45,.4,1) both;}
 @keyframes justPop{0%{transform:scale(.72) translateY(16px);opacity:.55}
   55%{transform:scale(1.1) translateY(-6px);opacity:1}75%{transform:scale(.99)}100%{transform:scale(1)}}
+.acc.sparkle{left:16%;top:auto;bottom:20%;transform:none;font-size:15px;
+  opacity:.9;animation:sparkleTwinkle 2.6s ease-in-out infinite;}
+@keyframes sparkleTwinkle{0%,100%{opacity:.55;transform:scale(.92)}
+  50%{opacity:1;transform:scale(1.06)}}
 .acc{position:absolute;z-index:4;left:50%;top:5%;transform:translateX(-50%);font-size:32px;
   animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 5px 10px rgba(0,0,0,.2));}
 /* 图鉴「形态」入口与 8 级形态预览 */
@@ -201,7 +213,10 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   box-shadow:0 4px 12px rgba(120,80,40,.08);}
 .fcell.topc{box-shadow:0 6px 16px rgba(255,175,90,.35);border:1px solid rgba(255,190,110,.6);}
 .fimgbox{height:62px;display:flex;align-items:center;justify-content:center;}
-.fimgbox img{max-width:100%;max-height:62px;object-fit:contain;}
+.fimgbox img{max-width:100%;max-height:62px;object-fit:contain;
+  animation:breathe 4.2s ease-in-out infinite;}
+.fcell:nth-child(even) .fimgbox img{animation-delay:-1.4s;}
+.fcell:nth-child(3n) .fimgbox img{animation-delay:-2.6s;}
 /* 光效层次最终微调 */
 .stage .fx-wing{opacity:.5;}
 .stage .fx-ring{opacity:.85;}
@@ -504,13 +519,13 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 }
 
 /* ================= 宠物互动反馈层 ================= */
-.say{position:absolute;z-index:9;left:50%;top:5%;transform:translate(-50%,8px) scale(.88);
+.say{position:absolute;z-index:9;left:6%;top:3%;transform:translate(0,8px) scale(.88);
   background:rgba(255,255,255,.97);color:#6B4A33;font-size:13.5px;font-weight:800;line-height:1.3;
   padding:8px 15px;border-radius:15px;box-shadow:0 10px 24px rgba(150,100,70,.20);
-  max-width:78%;text-align:center;opacity:0;pointer-events:none;
+  max-width:60%;text-align:left;opacity:0;pointer-events:none;
   transition:opacity .18s ease,transform .24s cubic-bezier(.2,1.45,.4,1);}
-.say.in{opacity:1;transform:translate(-50%,0) scale(1);}
-.say::after{content:'';position:absolute;left:50%;bottom:-5px;width:11px;height:11px;margin-left:-5.5px;
+.say.in{opacity:1;transform:translate(0,0) scale(1);}
+.say::after{content:'';position:absolute;left:22%;bottom:-5px;width:11px;height:11px;margin-left:-5.5px;
   background:rgba(255,255,255,.97);border-radius:3px;transform:rotate(45deg);}
 
 .combo{position:absolute;z-index:10;left:50%;top:77%;pointer-events:none;white-space:nowrap;
@@ -1095,6 +1110,7 @@ async function cloudPull(force){
   return {ok:true,applied:true,remoteT};
 }
 async function cloudPush(){
+  if(window.__NOCLOUD) return {skipped:true};
   if(!cloudReady()) throw new Error('还没设置令牌');
   if(cloudBusy) return {ok:false,busy:true};
   /* 保护：本机还没成功取回云端数据前绝不上传，避免空数据覆盖别人的记录 */
@@ -1292,10 +1308,20 @@ const FX_BY_LV = [
   ['scarf','ring','wing'],                   // Lv7 稀有：围巾 + 星环 + 光翼
   ['crown','wing','ring','rune']             // Lv8 传说：皇冠 + 光翼 + 星环 + 法阵
 ];
-function fxLayer(lv){
+/* 物种自带光色：给每只宠物一层属于自己家族颜色的柔光 */
+const tintOf = sp => {
+  const c = (sp && sp.color) || '#FFE2C2';
+  return 'radial-gradient(circle at 50% 54%, ' + c + '33 0%, transparent 72%)';
+};
+/* 配饰层：有独立形态图的物种不再叠铃铛/围巾/披风/皇冠（会和形态图重复），
+   但仍叠光翼、星环、法阵，让高阶也一样华丽 */
+function fxLayer(lv, sp){
   const items = FX_BY_LV[Math.min(8,Math.max(1,lv))-1] || [];
+  const real = !!(sp && HAS_FORMS.has(sp.base));
+  const skip = real ? ['bell','scarf','cape','crown','mark1','mark2'] : [];
   let out = '';
   items.forEach(k=>{
+    if(skip.indexOf(k)>=0) return;
     if(k==='bell'){ out += '<div class="acc neck">🔔</div>'; return; }
     if(k==='mark1'){ out += '<div class="acc brow">✨</div>'; return; }
     if(k==='mark2'){ out += '<div class="acc brow big">🌟</div>'; return; }
@@ -1303,6 +1329,8 @@ function fxLayer(lv){
     if(k==='ringS'){ out += `<img class="fx fx-ring fx-small" src="${IMG_URL['_fx_ring'] || 'pets/_fx_ring.png'}" alt="" draggable="false">`; return; }
     out += `<img class="fx fx-${k}" src="${IMG_URL['_fx_'+k] || ('pets/_fx_'+k+'.png')}" alt="" draggable="false">`;
   });
+  /* 有形态图的物种：Lv2/Lv3 形态图本身变化，这里再补一颗不挡脸的小星光 */
+  if(real && lv>=2 && lv<=3){ out += '<div class="acc sparkle">✨</div>'; }
   return out;
 }
 const LEVEL_GAIN = ['','戴上小铃铛项圈','围上小围巾，学会打招呼','变得活泼，肩上浮出星纹',
@@ -2374,6 +2402,7 @@ function petCard(){
       <div class="spot"></div>
       <div class="bk b1"></div><div class="bk b2"></div><div class="bk b3"></div>
       <div class="aura"></div>
+      <div class="aura2" style="background:${tintOf(sp)}"></div>
       <div class="beam"></div>
       ${pet.level>=8?'<div class="halo"></div>':''}
       ${pet.level>=5?'<div class="ring-glow"></div>':''}
@@ -2391,7 +2420,7 @@ function petCard(){
       ${pet.level>=7?'<div class="orbit"><span>✨</span><span>⭐</span><span>💫</span><span>🌟</span></div>':''}
       ${petImg(sp, pet.level)}
       <div class="glint g1"></div><div class="glint g2"></div>
-      ${HAS_FORMS.has(sp.base)?'':fxLayer(pet.level)}
+      ${fxLayer(pet.level, sp)}
       <div class="bub" style="left:15%;top:60%">💗</div>
       <div class="bub" style="left:85%;top:46%;animation-delay:1.1s">✨</div>
       <div class="bub" style="left:21%;top:26%;animation-delay:2.2s">🎵</div>
@@ -3320,10 +3349,11 @@ function modalView(){
     const FX_ICON={scarf:'🧣',mark1:'✨',mark2:'🌟',cape:'🧥',wing:'🪽',ring:'💫',crown:'👑',rune:'✦',bell:'🔔'};
     return `<div class="mask" data-act="maskclose"><div class="sheet wide" onclick="event.stopPropagation()">
       <h3>${esc(sp.name)} · 养成路线图</h3>
-      <div class="muted">${real?'这只有 8 张独立绘制的形态图，每升一级换一张。':'这只有 1 张主形象，升级会依次叠加配饰：铃铛→围巾→星印→披风→光翼→星环→皇冠+法阵，越升越华丽。'}</div>
+      <div class="muted">${real?'这只有 8 张独立绘制的形态图，每升一级换一张；Lv4 起还会叠加光翼，Lv7 起有星环，Lv8 再加法阵。':'这只有 1 张主形象，升级会依次叠加配饰：铃铛→围巾→星印→披风→光翼→星环→皇冠+法阵，越升越华丽。'}</div>
       <div class="formsgrid">
         ${[1,2,3,4,5,6,7,8].map(lv=>{
-          const items=(FX_BY_LV[lv-1]||[]);
+          const skipL=real?['bell','scarf','cape','crown','mark1','mark2']:[];
+          const items=(FX_BY_LV[lv-1]||[]).filter(k=>skipL.indexOf(k)<0);
           const icons=items.filter(k=>k!=='wingS'&&k!=='ringS').map(k=>FX_ICON[k]||'').join('');
           const miniMap={scarf:'scarf',cape:'cape',wing:'wing',ring:'ring',crown:'crown',rune:'rune',wingS:'wing',ringS:'ring'};
           const mini=items.filter(k=>miniMap[k]).map(k=>{
@@ -3332,7 +3362,7 @@ function modalView(){
           }).join('');
           return `<div class="fcell${lv===8?' topc':''}">
             <div class="fimgbox"><img class="fb" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
-              onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async" alt="" draggable="false">${real?'':mini}</div>
+              onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async" alt="" draggable="false">${mini}</div>
             <div class="flab">Lv${lv} · ${LEVEL_NAME[lv-1]}${icons?' '+icons:''}</div>
             <div class="fneed">${lv<8?('升它需 '+LEVEL_NEED[lv-1]+' 分'):'满级 · 共 1370 分'}</div>
           </div>`;

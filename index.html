@@ -834,7 +834,33 @@ body.lowfx .coinfly{display:none;}
 .fneed{font-size:11px;color:var(--ink3);margin-top:2px;letter-spacing:.2px}
 .bonusgrid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;}
 .bonusgrid .btn{min-width:64px}
-@media print{
+/* 成就墙 */
+.badgewall{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:4px 0 2px;}
+.bge{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;}
+.bge.off{opacity:.42;filter:grayscale(1);}
+.bge .i{font-size:24px;line-height:1.2;}
+.bge .t{font-size:11px;margin-top:4px;color:var(--ink3);line-height:1.3;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px;}
+.chips .chip{padding:6px 10px;border-radius:999px;font-size:12px;}
+/* 确认弹窗里的宠物预览图 */
+.cpetimg{display:block;width:116px;height:116px;margin:0 auto 10px;border-radius:18px;
+  background:linear-gradient(160deg,#FFF8EC,#FDE7CC);border:1px solid var(--line);}
+.spord .mini.del{color:#C0392B;border-color:#F0CFC9;}
+.spord .mini.del:active{background:#FDECEA;}
+.sp .mini.del{width:22px;height:22px;line-height:20px;border-radius:50%;border:1px solid #F0CFC9;background:#fff;color:#C0392B;font-size:11px;padding:0;}
+.sp .mini.del:active{background:#FDECEA;}
+/* 宠物排序小按钮 */
+.spord{display:flex;gap:4px;justify-content:center;margin-top:4px;}
+.spord .mini{width:22px;height:22px;line-height:20px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink3);font-size:11px;padding:0;}
+.spord .mini:active{background:#F4E9DC;}
+/* ---- 性能模式（平板/手机默认开）：去掉最耗 GPU 的滤镜与粒子，动画只用 transform ---- */
+body.perf .stage .petimg{filter:none!important;}
+body.perf .stage::before{filter:none!important;opacity:.5;}
+body.perf .glow,body.perf .star,body.perf .glitter,body.perf .fallstar{display:none!important;}
+body.perf .mask{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(46,32,24,.42)!important;}
+body.perf .sheet{box-shadow:0 8px 22px rgba(80,52,30,.18)!important;}
+body.perf .fx,body.perf .acc{filter:none!important;}
+body.perf .btn{transition-duration:.12s!important;}
 @media print{
   .topbar,.tabs,.mask>.sheet>h3,.mask>.sheet>.muted,.mask>.sheet>.actions,.toast{display:none!important;}
   body,.wrap,.mask{background:#fff!important;}
@@ -866,6 +892,22 @@ let memoryOnly=false;
 /* 幼儿大字号：整体放大 12%，字和按钮更好点 */
 function applyLowFx(){
   try{ document.body.classList.toggle('lowfx', !!(DB&&DB.lowFx)); }catch(e){}
+}
+/* 性能模式：平板/手机默认开（少滤镜、少粒子、只走 transform），家长可强制开关 */
+function perfShould(){
+  try{
+    const m=(DB&&DB.perfMode)||'auto';
+    if(m==='on') return true;
+    if(m==='off') return false;
+    if(document.body.classList.contains('lowfx')) return true;
+    const coarse=window.matchMedia&&window.matchMedia('(pointer:coarse)').matches;
+    if(coarse) return true;                 /* 平板、手机：不论横竖屏都开，最耗性能的滤镜全省 */
+    const w=window.innerWidth||9999;
+    return w<1100;
+  }catch(e){ return false; }
+}
+function applyPerf(){
+  try{ document.body.classList.toggle('perf', !!perfShould()); }catch(e){}
 }
 function applyBig(){
   try{ document.documentElement.style.zoom = DB && DB.bigText ? '1.12' : ''; }catch(e){}
@@ -1056,6 +1098,10 @@ async function cloudPush(){
 /* ================= 1. 50 种宠物 ================= */
 /* 在线图片地址表（发布后三端共用，避免裂图） */
 const IMG_URL = {"fantasy_unicorn": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IujobL2IkoWX6Yxk1LocrShpn4b","cat_orange_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CvQrbsHtsoIVwvxOd3Ncucginvg","bird_owl": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XUmmbFuo6obSmnxQ7j2cTPbSnwv","forest_fox_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ye5FbbJtNolVT6xjqRfcHJvgn1e","myth_bluedragon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RXqgbPsF0odWPXxxiozc9ef1npb","myth_ninetails_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AyK3bPpMZoomJIxBNincQ0Sunfe","dog_shiba": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VH7LbgxPfoBpNTxVDiFcbFiTnDc","cat_ragdoll": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Zd9Gb4DnKoffYFxka3XcHgSgnwh","forest_fox": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OpvcboISGoj2MNxJNY3cO8yKn4e","cat_orange_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BNrLbUjvRo4E8QxtZQRcWFuXnsh","forest_fox_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FLg7bxlknompemxONLqcBb6Fnjc","forest_bear": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U57db0Jo2oxPMmxpQq7c7Gvjno7","nature_sunflower": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U4BEbh2XXoeamQx7E07cfipNnvg","nature_dandelion": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DLyQb31J6oQ5vPxuYZAcBCxFnWb","cat_black_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Cz7UbqQmaoruCBxH487cYyhVnvS","small_hamster_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EvcVbudzBoqvr8xshCZcZzX6neh","bird_chick_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CUmBb5Z75o2AcdxFeUHcaqCfnnb","fantasy_unicorn_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SoSpbtyk4o4eY8xdODxcQLQInge","dog_corgi_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YGQZbGj9FoCTeZxyxNycKftznre","dog_corgi_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GJTBbMztholSbQxJvJJcWRSjnmh","forest_fox_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CFZ5bcpfXoUY5CxJ2MHcH1txnqc","bird_swan": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Zy6VbeWRaoP2VPxCE6kcKze8nNd","sea_whale": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FuQIbNWf7ogu6sxxdWTcwHntn9d","bird_parrot": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VmOFbXb1XolqusxGgOkcqdgbnZg","cat_calico": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/M7Awbos59oemWNxAgZCcRNjZnwh","small_hamster": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/H2XAb12wnosk66xYqlPc7JjDnte","cat_orange_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OF7sbPOmAoMEDVxXcn6cgzyTn9e","dog_shiba_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/V7hEbNG5MohffPxvcWsc1kYBnDb","sea_turtle": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C2n7bt8pIodGZpxhkVMc7pb7ngh","rabbit_white_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RNWgbDEfno8x6sxUdobcu0Uvnhg","bird_chick_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JNo6buFq7o5PYkxQH0kcqRWxn1e","forest_fox_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OivKblL0Ro0DENxzRhXcWpnBnoc","myth_ninetails": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DW4DbpGfFoBivBxyeNic7IOFnKg","cat_orange_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I9izbBkAPokfTLxCKf9c9SrAnfg","rabbit_grey": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DkWOb0D5Ko5lokxuKzzc8tQKnNg","dog_corgi": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U28ubFnjzotNTexzslFctJf5nce","cat_tabby": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S2LobA8G6oQ8hwxbQnfc5mVbndD","dog_corgi_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Mq3GbFMaeouiVPxOQLucuFjMnIf","rabbit_white_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GGFKbLGjloVHzjxCysOcoAwTnxx","dog_shiba_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OxI6bsgeoouVp6x2txRcjqRGnwg","cat_ragdoll_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SmvUbP2RLoiuavxSZJYc8Z3Jnce","myth_ninetails_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Cp2Zbf71toxniYxbwU2cGVyZnGc","bird_chick_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FSIZbmuS5oiKoAxPDwlc0oc8nHd","fantasy_unicorn_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Yf4ibKNTxoluKXxaFUOc6m2Dnqg","rabbit_white": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CcqJbjaGYoPeqoxJBUgcsP8YnCO","myth_ninetails_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WBwSbzpgLox47YxLv0fcNdk8nyg","cat_black_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/T7mMbDFxEoDnx3xe7Hmcu5pEnBb","forest_raccoon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AuZyby9Qvoje6dxFWo3cHHZ3nHb","sea_clownfish": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PE0FbkeSboMOv5xta1Vc2ghPnMh","nature_moss": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SHWHbWV8Eoy9BqxAfhZcSQVDnPg","rabbit_white_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K9DVb5FIMotM4KxvdkacqDU2ntb","sea_dolphin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FJXxb3Q1EoPkC4xmo1NcqCWYnSc","cat_black_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Grt5bEwGOoESOexUTsZcmDPPnph","fantasy_dragon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R3pUbiUQOo3Bv6xXIITcMCJbnHf","_fx_rune": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Drx5bGHOmoj5AMxwebdcR1Htnqh","fantasy_unicorn_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UhzHbzohVoL6pmxliJycV62rn4b","forest_fox_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Q1X2bMdBfoRuInxxEEYcbE0anAf","small_hamster_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LOLBbm3t2oVHVbxCOM9cSWinn0e","small_hamster_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KxSVbkPLJoGUyRxcJEfc5geVnUg","small_hamster_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BL2MbVJtLoKYS9x8MuYcEBdrnQg","_fx_cape": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nt3CbEBY8oa4sPxlXpscbdHZnke","bird_chick_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WpFWb9tICoNFjlxcAEUcABS4nvf","cat_ragdoll_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AFYzbsX3loZoelxLlOZcly9XnCc","forest_deer": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Yc92bXdlVoMNTrx6o68c1cybnUJ","small_squirrel": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VpTYb2v2lodhjgxDvOdcw16xnEe","myth_pixiu": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K9wgbshJGoEFQSxJUQkchRjTnpe","bird_chick_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DFoZbgvmZooStYxeSmpcrICYnSf","myth_phoenix": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U2eBbXleDoAuHUxD0yEcDFGxnbh","rabbit_white_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D4NybpOZZokviMxqqvJcGKjzndh","dog_shiba_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BHXibIh6FoSpKRxoB7rcMuaBn1A","small_hamster_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kdhmb2b2Uo5ryhxwOZEcP6lJnsf","myth_ninetails_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BXLDb1et6oZctmxOqLQcSKOBnzg","_fx_ring": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XQNZb4CkKo3qN9xUGdKcgXy4nIh","small_guinea": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Z7ksbORTPoMo1mxJyjMcL58TnNf","dog_golden": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TVJmbaFfQofGnDxl1lxcw3b8nVh","fantasy_unicorn_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nnrdbcfk8oMCCQx2r6LcqdysnKe","bird_chick": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ShrObu3vEoxJDPxKjGUcvQhinhc","fantasy_elfcat": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PpHTbfe0Mopz6Xxcaj7cRDdVn9e","fantasy_mooncat": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I4g9bT4jhoLa47x02Ylcrp08nWb","forest_wolf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UzmybKvuaozWtoxIwo1coHEgnvf","cat_orange_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RKEvbTzdUo9mwnxAHw6cwgxen7e","myth_ninetails_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DMwpbEvqVoUiRgx1HkdcPNQunQc","_fx_scarf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Xy1hbfKOQovwfexs9vdc1l50nGe","dog_husky": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BtIDbA9NKo2uKGxybKvcWTnCnuK","dog_frenchie": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TfStbNIixoO72XxG8jlcaw6vnWh","cat_orange_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VIiVbeYTzojh9Wxp0pncvM35nbd","cat_ragdoll_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kofpb0IvWoTlBCx6U3NcPOoynKd","bird_chick_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RfaaboXxNoDdYpxW2EIcHPXTnLb","rabbit_lop": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VjXVbqAqGoH0OQxXHXXcvkVbnhN","fantasy_unicorn_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NMItbCbsEoRx4ExZRpdcdcSRnju","small_hedgehog": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UAGHbqtzaoENGzxz8EqcIPQOn5N","dog_shiba_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FVlmb1yMIoWZxcxxC1tcaXNwnwc","dog_corgi_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LfOsbQKXfoOeSuxVU6dcSbR8nFc","fantasy_firefox": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QlKTbk5WEog6ZkxAbUIcOHC8nxd","dog_corgi_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RhuEbh5iio0SfBxqk7vcwBZhnFe","rabbit_white_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XwYnbpV2RoxwavxbHjTcc6Qkn0f","forest_fox_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kpvab3jFGor62lxXQGDcUpV4nIg","cat_ragdoll_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DMeCbgF3QoXqAoxxr3mcLyKUnPe","sea_jellyfish": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LAmlbnTjWoIcCHxUxJNceKx8n0b","cat_orange_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZvQnbS2zLoSPc2xG2d6cZQHrnte","dog_shiba_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UEOUbrZuJokskxxOyOccCxwYnCc","myth_ninetails_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YUmTbfogqonCibxzytQcaW8PnUf","small_chinchilla": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/E0icbF0g6o1wVUxPPIEcP2sJnAd","myth_qilin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EKJ0bwS9woQycYx6GyGc4uUVnFd","cat_black_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IlAEbHepNoqBMfxORTRcUyHAnKf","bird_chick_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WfIDbJYBToKbZJxfqTHcub1FnCc","cat_orange": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FtS5blwYco8HOjxO5GdcFpRin7b","nature_cloud": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Pxx3bVLe8oL2B4xiySocsB03nUf","fantasy_unicorn_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Xgaob8c89oPJJIxZIyicrYUon5D","bird_chick_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QRDybEUGBoQdcax7tujcUG6Yn6f","rabbit_white_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/E1HkbgqkUoNYb2x1EplcSqE2ncc","cat_black_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UFZnb2Ttfo7jj6x5GB8cKaJ3nhb","_fx_wing": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TnYlbW4xVoPrVbxRPVEcFGTznCd","rabbit_white_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FDkXbaiYpokl0vxNv2NcuJqrnMc","rabbit_dwarf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XM4AbOeDNo9AW7xmAHmcHYzXnof","cat_ragdoll_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Evx8b8v6UoI1HYxMLX5ciBkIn0g","small_hamster_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WcK4bqFcmolLJ2xKYblcgXFWndc","_fx_crown": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MwC4bIUHhohmfJxMNQQc4v7dnk2","dog_shiba_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ImhRbClMHo0758xZSXHcIcxKnWd","rabbit_panda": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UZKFb9CKYog947xyeTpcWBh6nvc","small_hamster_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X4WzbPLm5oLCPExJCOSc5kfonQg","forest_fox_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VjQKb2j0CoiE8Ox4cWScRYyznSe","dog_corgi_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/In1VbNsQnocIpvx5Uzic4bpvnPz","fantasy_unicorn_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IGB9bnbzqoHOH4xUl0ncC4JUnen","nature_bamboo": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X5TgbUqgmoy0DnxrhPqcxHH0nhc","small_hamster_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RzWVbOk4dohe8WxokZUcDgkEnac","cat_ragdoll_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WezMb0Z74oHXjnxloadcGSSGnPe","cat_black_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YI2obR5y0ozabKxUu5fcVP3YnGd","fantasy_unicorn_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Pmg0bJtFfouYRYx9f7Lc5GMJngd","dog_shiba_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Rnh2b5yYmovzVnxk2JjcgHGznMc","dog_corgi_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/P7iibiypHogeaSx7HsRcA9cWnTf","cat_black_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HuWZbdVHwoXnCixkM7IcVKh6n9f","rabbit_white_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NekobB2aIor6NZx3cPkcucFgnjf","cat_black": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CrzTb4wK6oublWxTsxmcvYBknee","cat_orange_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/J5GzbzkItoSAodxgpjycF1Vpnzc","cat_ragdoll_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D4aFbg7P4oqzA5xDxJ5cVIcJngc","dog_shiba_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MkfPbskEQoFZmZxdHZNclecqncd","cat_ragdoll_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JpYGbRox9oyXGJxGaS5cH0E3nCh","dog_corgi_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DdlwbFQGWoDXy2xGP4JcllOynZe","myth_ninetails_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GfmlbPwZToWh7wx08qgcog1Nn33","forest_fox_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NYGqboV8OoqnCgxGYKrcRqpvnEd","bird_penguin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NLhZbuEowoZrMjxeQf8cQRpRnHc","cat_black_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QcXpbTXkso1DmUxQ3Qnc3JIonTb","myth_ninetails_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K6fpb98O3ogt6gxL3cZcreGBnid"};
+/* 宠物图改走同源本地路径（pets/*.png）：GitHub Pages 有缓存头 + Service Worker 会缓存，
+   比每次重连 CDN 快很多；CDN 地址仍备份在 IMG_REMOTE */
+const IMG_REMOTE = Object.assign({}, IMG_URL);
+for(const k in IMG_URL) IMG_URL[k] = 'pets/' + k + '.png';
 const SPECIES = [
   ['橘猫','🐱','猫科','#F0B67F','cat_orange'],['布偶猫','😻','猫科','#C9B0E8','cat_ragdoll'],
   ['黑猫','🐈‍⬛','猫科','#7A6A60','cat_black'],['三花猫','🐈','猫科','#E8A87C','cat_calico'],
@@ -1211,7 +1257,12 @@ function seed(){
   if(DB.maxPerDayDefault===undefined) DB.maxPerDayDefault=1;
   if(DB.lowFx===undefined) DB.lowFx=false;
   if(DB.familyCodeOn===undefined) DB.familyCodeOn=false;
-  ensureSync(); applyBig(); applyNight(); applyLowFx();
+  ensureSync(); applyBig(); applyNight(); applyLowFx(); applyPerf();
+  try{
+    if(cloudReady() && DB.iconKey!==iconKeyNow() && (Date.now()-(DB.iconAt||0))>6*3600*1000){
+      setTimeout(()=>{ try{ pushPetIcon(false).catch(()=>{}); }catch(e){} }, 12000);
+    }
+  }catch(e){}
   /* 本机已设配对码但数据还没打标：自动补上，避免其他设备不知道该要码 */
   if(!DB.familyCodeOn && famCode()) DB.familyCodeOn=true;
 })();
@@ -1759,14 +1810,49 @@ function evolve(){
   openModal({type:'evolve', pet});
 }
 function adopt(spId){
-  if(DB.pets.some(p=>p.speciesId===spId)) return;
+  if(DB.pets.some(p=>p.speciesId===spId)){ toast('这只已经在你家宠物屋里了'); return; }
   const limit=DB.petLimit||3;
   if(DB.pets.length>=limit){
     toast(`最多领养 ${limit} 只，家长可在「设置 → 宠物」里提高上限`);
     return;
   }
-  const p={id:uid(),speciesId:spId,level:1,pointsIn:0,adoptedAt:Date.now()};
-  DB.pets.push(p); DB.activePet=p.id; save(); toast('已领养 '+SP(spId).name); render();
+  /* 先弹确认，确认后才真正领养 */
+  const sp=SP(spId);
+  MODAL={type:'confirm', title:'确认领养「'+sp.name+'」？',
+    html:'<div style="text-align:center"><img class="cpetimg" src="'+lvImg(sp,1)+'" alt="" '
+      +'onerror="this.onerror=null;this.src=\''+sp.img+'\'"></div>'
+      +'<div style="text-align:center;font-weight:600;margin-bottom:8px">'+esc(sp.name)+' · '+esc(sp.fam||'小宠物')+'</div>'
+      +'<div style="line-height:1.75">领养后它就是你的正式宠物：积分、等级都单独记在它身上，不能随手换掉或删掉（要家长验证码才能删除）。<br>'
+      +'现在已有 <b>'+DB.pets.length+' / '+limit+'</b> 只。</div>',
+    okText:'确认领养',
+    next:()=>{
+      const p={id:uid(),speciesId:spId,level:1,pointsIn:0,adoptedAt:Date.now()};
+      DB.pets.push(p); DB.activePet=p.id; save();
+      MODAL=null; render(); toast('已领养 '+sp.name); try{ sfx('level'); }catch(e){}
+      syncPetIconSoon();
+    }};
+  render();
+}
+/* 删除已领养宠物：必须家长验证码，删掉不动其它宠物 */
+function delPet(pid){
+  const pet=(DB.pets||[]).find(p=>p.id===pid); if(!pet) return;
+  const nm=petLabel(pet);
+  const pts=Number(pet.pointsIn)||0;
+  askPin(()=>{
+    MODAL={type:'confirm', title:'删除「'+nm+'」？',
+      html:'<div style="line-height:1.75">这只宠物现在是 <b>Lv'+pet.level+'</b>'+(pts?'，已投入 <b>'+pts+'</b> 分':'')
+        +'。<br>删除后它的领养记录一起清掉'+(pts?'，已投入的 '+pts+' 分不会退回':'')
+        +'，其它宠物的积分和等级不受影响。<br>想再养可以在图鉴里重新领养。</div>',
+      danger:true, okText:'确认删除',
+      next:()=>{
+        DB.pets=(DB.pets||[]).filter(p=>p.id!==pid);
+        if(DB.activePet===pid) DB.activePet=(DB.pets[0]&&DB.pets[0].id)||null;
+        if(Array.isArray(DB.diary)) DB.diary=DB.diary.filter(d=>!(d&&d.petId===pid));
+        save(); MODAL=null; render(); toast('已删除 '+nm);
+        syncPetIconSoon();
+      }};
+    render();
+  },'删除宠物需要家长验证码',true);
 }
 function waveHi(){
   const st=$('.stage'); if(!st) return;
@@ -1774,6 +1860,173 @@ function waveHi(){
   setTimeout(()=>st.classList.remove('wave'),1800);
   heartBurst(st,['👋','✨','💗'],3);
   setTimeout(()=>petSay('新朋友你好呀！我来打招呼～'),320);
+}
+/* ---------- 成长卡（建议 4：升级后保存一张图） ---------- */
+function growthCard(){
+  const pet=(DB.pets||[]).find(p=>p.id===DB.activePet)||(DB.pets||[])[0];
+  if(!pet){ toast('先有一只宠物才能做成长卡'); return; }
+  const sp=SP(pet.speciesId), lv=Number(pet.level)||1;
+  const W=900,H=1200;
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const g=c.getContext('2d');
+  const bg=g.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#FFF8EE'); bg.addColorStop(.45,'#FCE8D2'); bg.addColorStop(1,'#F5D2B0');
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(255,255,255,.55)';
+  [[110,150,46],[190,120,30],[760,190,52],[690,140,28],[820,900,60],[90,980,44]].forEach(a=>{
+    g.beginPath(); g.arc(a[0],a[1],a[2],0,Math.PI*2); g.fill();
+  });
+  const im=new Image();
+  im.onload=function(){
+    const box=520, ratio=(im.width||1)/(im.height||1);
+    let w=box, h=box/ratio; if(h>box){ h=box; w=box*ratio; }
+    g.drawImage(im,(W-w)/2,300+(box-h)/2,w,h);
+    g.textAlign='center';
+    g.fillStyle='#A08A76'; g.font='500 30px "PingFang SC","Microsoft YaHei",sans-serif';
+    g.fillText('星 宠 成 长 记', W/2, 96);
+    g.fillStyle='#5B4636'; g.font='700 60px "PingFang SC","Microsoft YaHei",sans-serif';
+    g.fillText((DB.child&&DB.child.name)||'小主人', W/2, 196);
+    g.fillStyle='#8A7563'; g.font='400 30px "PingFang SC","Microsoft YaHei",sans-serif';
+    g.fillText('的「'+sp.name+'」长大了', W/2, 250);
+    g.fillStyle='#7A5A36'; g.font='700 52px "PingFang SC","Microsoft YaHei",sans-serif';
+    g.fillText('Lv'+lv+' · '+LEVEL_NAME[lv-1], W/2, 890);
+    g.fillStyle='#9A8672'; g.font='400 28px "PingFang SC","Microsoft YaHei",sans-serif';
+    g.fillText('累计投入 '+((pet.pointsIn||0))+' 分', W/2, 946);
+    const note=(DB.parentNote&&DB.parentNote.trim())||'每一次努力，都在它身上长成了光。';
+    g.fillStyle='#B08A62'; g.font='400 30px "PingFang SC","Microsoft YaHei",sans-serif';
+    const t='「'+note+'」';
+    if(t.length>16){ g.fillText(t.slice(0,15)+'…', W/2, 1030); }
+    else g.fillText(t, W/2, 1030);
+    g.fillStyle='#C0AC98'; g.font='400 24px "PingFang SC","Microsoft YaHei",sans-serif';
+    g.fillText(new Date().toLocaleDateString('zh-CN'), W/2, 1100);
+    try{
+      const url=c.toDataURL('image/png');
+      MODAL={type:'imgsave',url:url};
+      render();
+    }catch(e){ toast('生成图片失败，请重试'); }
+  };
+  im.onerror=function(){ toast('宠物图加载失败，稍后再试'); };
+  im.src=lvImg(sp, lv);
+}
+
+/* ---------- 成就墙（建议 7） ---------- */
+function badgeList(){
+  const pets=DB.pets||[];
+  const maxLv=Math.max(1,...pets.map(p=>Number(p.level)||1));
+  const got=(DB.ledger||[]).filter(l=>l.delta>0&&l.type!=='swap').reduce((a,b)=>a+b.delta,0);
+  const touches=(DB.touches||[]).reduce((a,t)=>a+(Number(t.n)||0),0);
+  const swaps=(DB.ledger||[]).filter(l=>l.type==='swap').length;
+  const approves=(DB.instances||[]).filter(i=>i.state==='approved').length;
+  const st=streak();
+  return [
+    {i:'🐾',t:'领养第一只',on:pets.length>=1},
+    {i:'🏠',t:'养满 3 只',on:pets.length>=3},
+    {i:'🏡',t:'养满 5 只',on:pets.length>=5},
+    {i:'👑',t:'养到满级 Lv8',on:maxLv>=8},
+    {i:'🔥',t:'连续打卡 3 天',on:st>=3},
+    {i:'📅',t:'连续打卡 7 天',on:st>=7},
+    {i:'🏅',t:'连续打卡 30 天',on:st>=30},
+    {i:'💯',t:'累计赚 100 分',on:got>=100},
+    {i:'🌟',t:'累计赚 500 分',on:got>=500},
+    {i:'✨',t:'累计赚 1000 分',on:got>=1000},
+    {i:'✅',t:'完成任务 30 次',on:approves>=30},
+    {i:'🤲',t:'抚摸宠物 100 次',on:touches>=100},
+    {i:'🔁',t:'换宠 5 次',on:swaps>=5},
+  ];
+}
+function badgeWall(){
+  const list=badgeList();
+  const n=list.filter(b=>b.on).length;
+  return `<h3>成就墙 (${n}/${list.length})</h3>
+  <div class="card" style="padding:12px 12px 6px;">
+    <div class="badgewall">
+      ${list.map(b=>`<div class="bge ${b.on?'':'off'}"><div class="i">${b.i}</div><div class="t">${esc(b.t)}</div></div>`).join('')}
+    </div>
+    <div class="muted" style="text-align:center;margin:8px 0 4px;font-size:12px;">灰色的还没拿到，继续加油就能点亮</div>
+  </div>
+  `;
+}
+/* ---------- 宠物顺序（第一只决定桌面图标） ---------- */
+function movePet(pid,d){
+  const arr=DB.pets||[]; const i=arr.findIndex(p=>p.id===pid); if(i<0) return;
+  const j=i+Number(d||0); if(j<0||j>=arr.length) return;
+  arr.splice(j,0,arr.splice(i,1)[0]); save(); render();
+  toast(j===0?'已设为首只宠物（桌面图标跟着变）':'已调整顺序');
+  syncPetIconSoon();
+}
+function firstPet(pid){
+  const arr=DB.pets||[]; const i=arr.findIndex(p=>p.id===pid); if(i<=0) return;
+  arr.unshift(arr.splice(i,1)[0]); save(); render();
+  toast('已设为首只宠物（桌面图标跟着变）');
+  syncPetIconSoon();
+}
+/* ---------- 动态桌面图标：跟随第一只宠物 ---------- */
+function iconKeyNow(){
+  const p=(DB.pets||[])[0]; if(!p) return 'none';
+  return p.speciesId+'@'+Math.max(3,Math.min(5,Number(p.level)||1));
+}
+function petIconB64(size){
+  return new Promise(resolve=>{
+    try{
+      const pet=(DB.pets||[])[0]; if(!pet) return resolve(null);
+      const sp=SP(pet.speciesId);
+      const c=document.createElement('canvas'); c.width=size; c.height=size;
+      const g=c.getContext('2d');
+      const bg=g.createLinearGradient(0,0,size,size);
+      bg.addColorStop(0,'#FFF8EC'); bg.addColorStop(.55,'#FDE7CC'); bg.addColorStop(1,'#F6D0A8');
+      g.fillStyle=bg; g.fillRect(0,0,size,size);
+      const rg=g.createRadialGradient(size*.5,size*.4,size*.05,size*.5,size*.52,size*.66);
+      rg.addColorStop(0,'rgba(255,248,220,.95)'); rg.addColorStop(1,'rgba(255,248,220,0)');
+      g.fillStyle=rg; g.fillRect(0,0,size,size);
+      const im=new Image();
+      im.onload=function(){
+        const box=size*.72, ratio=(im.width||1)/(im.height||1);
+        let w=box, h=box/ratio; if(h>box){ h=box; w=box*ratio; }
+        g.drawImage(im,(size-w)/2,(size-h)/2+size*.03,w,h);
+        g.globalCompositeOperation='destination-in';
+        const r=size*.215;
+        g.beginPath();
+        g.moveTo(r,0); g.lineTo(size-r,0); g.arcTo(size,0,size,r,r);
+        g.lineTo(size,size-r); g.arcTo(size,size,size-r,size,r);
+        g.lineTo(r,size); g.arcTo(0,size,0,size-r,r);
+        g.lineTo(0,r); g.arcTo(0,0,r,0,r);
+        g.closePath(); g.fillRect(0,0,size,size);
+        try{ resolve(c.toDataURL('image/png').split(',')[1]); }catch(e){ resolve(null); }
+      };
+      im.onerror=function(){ resolve(null); };
+      im.src=lvImg(sp, Math.max(3,Math.min(5,Number(pet.level)||1)));
+    }catch(e){ resolve(null); }
+  });
+}
+async function pushPetIcon(force){
+  if(!cloudReady()) return {ok:false,err:'还没开启同步'};
+  const key=iconKeyNow();
+  if(!force && key===(DB.iconKey||'')) return {ok:true,skipped:true};
+  const b192=await petIconB64(192), b512=await petIconB64(512);
+  if(!b192||!b512) return {ok:false,err:'图标生成失败'};
+  let ok=0;
+  const list=[['icon-192.png',b192],['icon-512.png',b512],['icon-maskable-512.png',b512],['icon-180.png',b192]];
+  for(const pair of list){
+    const f=pair[0], b64=pair[1];
+    try{
+      let sha=null;
+      const g=await fetch(ghURL(f+'?ref='+GH.branch+'&t='+Date.now()),{headers:ghHeaders(true),cache:'no-store'});
+      if(g.ok){ const gj=await g.json(); sha=gj.sha; }
+      const body={message:'icon follow pet '+key,content:b64,branch:GH.branch};
+      if(sha) body.sha=sha;
+      const r=await fetch(ghURL(f),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body)});
+      if(r.ok) ok++;
+    }catch(e){}
+  }
+  if(ok){ DB.iconKey=key; DB.iconAt=Date.now(); save(); }
+  return {ok:ok>0,ok:ok};
+}
+let _iconT=null;
+function syncPetIconSoon(){
+  if(_iconT) return;
+  _iconT=setTimeout(()=>{ _iconT=null;
+    try{ pushPetIcon(false).catch(()=>{}); }catch(e){}
+  }, 6000);
 }
 function switchPet(pid){
   if(pid===DB.activePet) return;
@@ -2006,6 +2259,12 @@ function viewPet(){
         onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async"
         alt="${esc(sp.name)}" style="width:${s}px;height:${s}px" draggable="false">
       <div class="nm">${esc(petLabel(p))}</div><div class="lv">Lv${p.level} · ${LEVEL_NAME[p.level-1]}</div>
+      <div style="text-align:center;margin-top:2px"><button type="button" class="mini del" data-act="delpet" data-id="${p.id}" title="删除这只（要家长验证码）">✕</button></div>
+      ${DB.pets.length>1?`<div class="spord">
+        <button type="button" class="mini" data-act="movepet" data-id="${p.id}" data-d="-1" title="上移">↑</button>
+        <button type="button" class="mini" data-act="movepet" data-id="${p.id}" data-d="1" title="下移">↓</button>
+        <button type="button" class="mini" data-act="firstpet" data-id="${p.id}" title="设为首只">★</button>
+      </div>`:''}
     </div>`;}).join('')}
     <div class="sp" data-act="go" data-to="#child/pet/atlas" style="display:flex;flex-direction:column;justify-content:center;">
       <div class="e" style="color:var(--ink3)">＋</div><div class="nm">去领养</div>
@@ -2183,6 +2442,7 @@ function viewMe(){
     <div class="between" style="margin-top:8px;"><span>拥有宠物</span><span>${DB.pets.length} 只</span></div>
     <div class="between" style="margin-top:8px;"><span>最高等级</span><span>Lv${Math.max(...DB.pets.map(p=>p.level),1)}</span></div>
   </div>
+  ${badgeWall()}
   <h3>更多</h3>
   <div class="row" style="margin-bottom:10px;">
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/me/rewards">🎁 积分兑换</button>
@@ -2407,6 +2667,17 @@ function viewParentMore(){
       </span></div>
     <div class="muted" style="margin-top:6px;">当前已领养 ${DB.pets.length} 只。默认 3 只，1~50 可调；调低不会收走已领养的宠物，只是不许再新增。</div>
     <div class="hr"></div>
+    <div class="between"><span>已领养的宠物</span><span class="muted" style="font-size:12px">★ 设为首只 · ✕ 删除</span></div>
+    ${(DB.pets||[]).map((p,idx)=>`<div class="between" style="margin-top:10px;gap:8px;">
+      <span style="flex:1;min-width:0;font-size:14px;">${idx===0?'📌 ':''}${esc(petLabel(p))} <span class="muted">Lv${p.level}</span></span>
+      <span style="display:flex;gap:6px;">
+        <button class="btn sm ghost" data-act="movepet" data-id="${p.id}" data-d="-1" title="上移">↑</button>
+        <button class="btn sm ghost" data-act="movepet" data-id="${p.id}" data-d="1" title="下移">↓</button>
+        <button class="btn sm ghost" data-act="firstpet" data-id="${p.id}" title="设为首只">★</button>
+        <button class="btn sm ghost" data-act="delpet" data-id="${p.id}" title="删除" style="color:#C0392B">✕</button>
+      </span></div>`).join('') || '<div class="muted" style="margin-top:8px;">还没有领养宠物</div>'}
+    <div class="muted" style="margin-top:10px;">第一只（📌）就是桌面图标用的那只。删除需要家长验证码，它已投入的积分不退回，别的宠物不受影响。</div>
+    <div class="hr"></div>
     <div class="between"><span>自动升级</span>
       <button class="btn sm ${DB.autoEvolve?'mint':'ghost'}" data-act="toggleauto">${DB.autoEvolve?'已开启':'关闭'}</button></div>
     <div class="muted" style="margin-top:8px;">默认由孩子手动点升级；开启后积分够即自动进化。</div>
@@ -2442,6 +2713,8 @@ function viewParentMore(){
   </div>
   <h3>危险操作</h3>
   <button class="btn danger block" data-act="clearpts" style="margin-bottom:10px;">清零全部积分</button>
+  <button class="btn ghost block" data-act="newicon" style="margin-bottom:6px;">🔄 让桌面图标换成第一只宠物</button>
+  <div class="muted" style="text-align:center;margin:0 0 12px;font-size:12px;">已装到桌面的图标，要删掉重新添加一次才会变成新图（安卓、苹果都一样）；之后换宠物会自动跟着变。</div>
   <h3>显示</h3>
   <div class="card" style="padding:14px 16px;">
     <div class="between"><span>幼儿大字号</span>
@@ -2451,6 +2724,10 @@ function viewParentMore(){
     <div class="between"><span>低配电量模式</span>
       <button class="btn sm ${DB.lowFx?'mint':'ghost'}" data-act="lowfx">${DB.lowFx?'已开启':'关闭'}</button></div>
     <div class="muted" style="margin-top:6px;">关掉星星、光斑、模糊与粒子，老平板/老手机更顺、更省电；宠物和动画照常。</div>
+    <div class="hr"></div>
+    <div class="between"><span>流畅优先（性能模式）</span>
+      <button class="btn sm ${perfShould()&&(DB.perfMode!=='off')?'mint':'ghost'}" data-act="perfmode">${(DB.perfMode==='off')?'已关闭':(DB.perfMode==='on'?'强制开启':'自动判断')}</button></div>
+    <div class="muted" style="margin-top:6px;">平板、手机自动开启：去掉最耗性能的发光、模糊与粒子，动画只动位置，滑动和切换更顺更省电。桌面电脑想全特效就点成「已关闭」。</div>
   </div>
   <h3>设备与使用</h3>
   <div class="card" style="padding:14px 16px;">
@@ -2769,10 +3046,19 @@ function modalView(){
     return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
       <h3>🔒 输入家庭配对码</h3>
       <div class="muted" style="line-height:1.7;">家长给云端数据加了一层保护。输入一次 6 位码，这台设备以后就自动记住了。</div>
+      <div class="muted" style="line-height:1.7;margin-top:8px;font-size:12px;">忘了码？让家长在任一台能打开的设备上进「家长端 → 设置 → 家庭配对码」关掉，再重新设一个新码，数据不会丢。</div>
       <div class="field" style="margin-top:12px;"><label>6 位数字</label>
         <input id="f_fcin" class="inp" inputmode="numeric" maxlength="6" placeholder="问家长要这 6 位"></div>
       <div class="actions"><button class="btn ghost" data-act="close">稍后</button>
         <button class="btn pri" data-act="fcok">确认</button></div>
+    </div></div>`;
+  }
+  if(m.type==='imgsave'){
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>成长卡做好了</h3>
+      <div class="muted">长按下面这张图就能保存到相册（安卓、苹果都行）；电脑上可以右键「图片另存为」。</div>
+      <img src="${m.url}" style="width:100%;border-radius:16px;border:1px solid var(--line);margin:8px 0 4px;" alt="成长卡">
+      <div class="actions"><button class="btn pri" data-act="close">好了</button></div>
     </div></div>`;
   }
   if(m.type==='bonus'){
@@ -2784,6 +3070,9 @@ function modalView(){
         ${[2,5,8,10,15,20,30].map(n=>`<button class="btn sm ${amt===n?'pri':'ghost'}" data-act="bonusamt" data-id="${n}">${n} 分</button>`).join('')}
       </div>
       <div class="field"><label>分数</label><input id="f_bonus" type="number" inputmode="numeric" min="1" max="200" value="${amt}"></div>
+      <div class="chips">
+        ${['主动帮忙','今天特别乖','主动收拾玩具','提前完成作业','主动读书','照顾弟弟妹妹'].map(t=>`<button class="btn sm ghost chip" data-act="bonusnote" data-id="${t}">${t}</button>`).join('')}
+      </div>
       <div class="field"><label>为什么奖励（孩子能看到）</label>
         <input id="f_bonusnote" maxlength="30" placeholder="例：主动帮妈妈端碗，特别棒" value="${esc(m.note||'')}"></div>
       <div class="actions"><button class="btn ghost" data-act="close">取消</button>
@@ -2970,7 +3259,10 @@ function modalView(){
         </div>
         <div class="uDesc">${esc(petLabel(m.pet))} 长大了${lv>=8?'，已经是传说形态啦！':'，距离 Lv'+(lv+1)+' 还要 '+need(lv)+' 分'}</div>
         ${DB.parentNote?`<div class="note">🐾 它念出了爸爸妈妈的话：「${esc(DB.parentNote)}」</div>`:''}
-        <button class="btn pri block" style="height:50px;font-size:16px;border-radius:16px" data-act="close">好耶！继续养它 🎉</button>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="btn ghost" style="flex:0 0 40%;height:50px;border-radius:16px;" data-act="growthcard">📷 成长卡</button>
+          <button class="btn pri" style="flex:1;height:50px;font-size:16px;border-radius:16px;" data-act="close">好耶！继续养它 🎉</button>
+        </div>
       </div>
     </div></div>`;
   }
@@ -2997,7 +3289,7 @@ function modalView(){
   if(m.type==='confirm'){
     return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
       <h3>${esc(m.title)}</h3>
-      <div class="muted" style="line-height:1.7;margin-bottom:16px;">${esc(m.desc)}</div>
+      <div class="muted" style="line-height:1.7;margin-bottom:16px;">${m.html? m.html : esc(m.desc)}</div>
       <div class="actions"><button class="btn ghost" data-act="close">取消</button>
       <button class="btn ${m.danger?'danger':'pri'}" data-act="confirmok">${esc(m.okText||'确认')}</button></div>
     </div></div>`;
@@ -3092,6 +3384,25 @@ document.addEventListener('click', e=>{
     case 'close': { const wasUp = MODAL && MODAL.type==='evolve'; closeModal();
       if(wasUp) setTimeout(()=>petVoice('level'),420); break; }
     case 'maskclose': if(e.target===el) closeModal(); break;
+    case 'growthcard': growthCard(); break;
+    case 'bonusnote': { const i=$('#f_bonusnote'); if(i){ i.value=el.dataset.id||''; } break; }
+    case 'delpet': delPet(el.dataset.id); break;
+    case 'movepet': movePet(el.dataset.id, Number(el.dataset.d)); break;
+    case 'firstpet': firstPet(el.dataset.id); break;
+    case 'perfmode': {
+      const m=DB.perfMode||'auto';
+      DB.perfMode = (m==='auto')?'on':((m==='on')?'off':'auto');
+      save(); applyPerf(); render();
+      toast(DB.perfMode==='auto'?'性能模式：自动判断':(DB.perfMode==='on'?'性能模式：已强制开启':'性能模式：已关闭（全特效）'));
+      break;
+    }
+    case 'newicon': {
+      toast('正在生成图标并上传…');
+      pushPetIcon(true).then(r=>{
+        toast(r&&r.ok?'图标已更新（已装桌面的删掉重新添加一次即可看到新图）':'图标更新失败，稍后再试或检查同步是否开启');
+      }).catch(()=>toast('图标更新失败'));
+      break;
+    }
     case 'submit': submitTask(id); break;
     case 'unsubmit': unsubmit(id); break;
     case 'famset': {

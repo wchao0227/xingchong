@@ -1,0 +1,2286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FDF3E7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="星宠成长记">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>星宠成长记 · 本地试用版</title>
+<style>
+:root{
+  --bg:#FBF6F1; --card:#FFFFFF; --head:#F3E6D9; --line:#EEE0D3;
+  --ink:#2E2118; --ink2:#6E5744; --ink3:#8B6B4E; --money:#7A4E32;
+  --accent:#B08163; --accent-d:#8A5734;
+  --mint:#DFF3E9; --mint-t:#2E6B52;
+  --blue:#E6EDF7; --blue-t:#40598A;
+  --pink:#FBE0E9; --pink-t:#9C4363;
+  --yellow:#FBF1D9; --yellow-t:#8A6A2E;
+  --red:#FBE4E1; --red-t:#A63A2E;
+  --shadow:0 8px 24px rgba(122,78,50,.07);
+  --r:18px; --r-s:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:#EFEBE5;}
+body{
+  font-family:"PingFang SC","Source Han Sans SC","Noto Sans SC","Microsoft YaHei",-apple-system,sans-serif;
+  color:var(--ink);-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+.wrap{max-width:480px;width:100%;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;
+  display:flex;flex-direction:column;overflow-x:hidden;}
+@media (min-width:481px){ .wrap{box-shadow:0 0 40px rgba(0,0,0,.06);} }
+/* 平板：放宽版心 */
+@media (min-width:760px){
+  .wrap{max-width:680px;}
+  main{padding:4px 26px 96px;}
+  h2{font-size:22px;}
+  .task .t{font-size:17px;}
+  .btn{font-size:15px;}
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar{position:sticky;top:0;z-index:10;background:var(--bg);padding:14px 18px 10px;
+  display:flex;align-items:center;gap:10px;}
+.who{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--head);display:flex;
+  align-items:center;justify-content:center;font-size:20px;flex:none;}
+.who .n{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.who .r{font-size:12px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.switch-btn{border:0;background:var(--head);color:var(--accent-d);border-radius:999px;
+  height:34px;padding:0 14px;font-size:13px;font-family:inherit;flex:none;white-space:nowrap;}
+
+/* ---------- 通用 ---------- */
+main{flex:1;padding:4px 18px 86px;}
+h2{font-size:20px;margin:14px 0 10px;font-weight:700;letter-spacing:-.3px;}
+h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;}
+.muted{color:var(--ink3);font-size:12px;}
+.row{display:flex;align-items:center;gap:10px;}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.money{color:var(--money);font-weight:600;}
+.btn{border:0;border-radius:14px;height:44px;padding:0 18px;font-size:15px;font-family:inherit;
+  background:var(--head);color:var(--accent-d);font-weight:500;}
+.btn.pri{background:var(--accent);color:#fff;}
+.btn.mint{background:var(--mint);color:var(--mint-t);}
+.btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--line);}
+.btn.danger{background:var(--red);color:var(--red-t);}
+.btn.block{width:100%;display:block;}
+.btn:disabled{opacity:.45;}
+.btn.sm{height:34px;font-size:13px;padding:0 12px;border-radius:10px;}
+.chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:8px;
+  font-size:12px;background:var(--head);color:var(--ink3);}
+.chip.mint{background:var(--mint);color:var(--mint-t);}
+.chip.blue{background:var(--blue);color:var(--blue-t);}
+.chip.pink{background:var(--pink);color:var(--pink-t);}
+.chip.yellow{background:var(--yellow);color:var(--yellow-t);}
+.chip.red{background:var(--red);color:var(--red-t);}
+.bar{height:10px;border-radius:6px;background:#F1EAE3;overflow:hidden;margin-top:8px;}
+.bar > i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .3s;}
+
+/* ---------- 任务卡 ---------- */
+.task{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;
+  margin-bottom:12px;display:flex;gap:12px;align-items:center;}
+.task .ico{width:44px;height:44px;border-radius:14px;background:var(--head);display:flex;
+  align-items:center;justify-content:center;font-size:22px;flex:none;}
+.task .body{flex:1;min-width:0;}
+.task .t{font-size:16px;font-weight:600;margin-bottom:4px;}
+.task .meta{font-size:12px;color:var(--ink3);display:flex;gap:8px;flex-wrap:wrap;}
+.task .pt{font-size:15px;color:var(--money);font-weight:600;white-space:nowrap;}
+.task .side{flex:none;text-align:right;}
+
+/* ---------- 底部 tab ---------- */
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:11;background:rgba(255,255,255,.96);
+  backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;
+  max-width:480px;margin:0 auto;padding:6px 0 10px;}
+.tabs a{flex:1;text-align:center;text-decoration:none;color:var(--ink3);font-size:12px;padding:4px 0;}
+.tabs a .i{display:block;font-size:21px;line-height:1.3;filter:grayscale(1);opacity:.6;}
+.tabs a.on{color:var(--accent-d);font-weight:600;}
+.tabs a.on .i{filter:none;opacity:1;}
+
+/* ---------- 宠物（炫彩舞台） ---------- */
+.hero{position:relative;background:linear-gradient(180deg,#FFFFFF 0%,#FFF7EE 100%);
+  border-radius:24px;box-shadow:0 12px 32px rgba(122,78,50,.11),inset 0 1px 0 #fff;
+  padding:12px 14px 16px;text-align:center;overflow:hidden;}
+.stage{position:relative;height:302px;display:flex;align-items:center;justify-content:center;
+  border-radius:24px;overflow:hidden;
+  background:
+    radial-gradient(circle at 18% 18%,rgba(255,214,236,.26),transparent 52%),
+    radial-gradient(circle at 86% 22%,rgba(206,226,255,.26),transparent 54%),
+    radial-gradient(circle at 50% 96%,rgba(255,234,180,.5),transparent 56%),
+    linear-gradient(180deg,#FFFDFA 0%,#FFF4E9 48%,#FFEBDC 100%);}
+.stage::before{content:'';position:absolute;width:380px;height:380px;border-radius:50%;
+  left:50%;top:50%;margin:-190px 0 0 -190px;opacity:.32;
+  background:conic-gradient(from 0deg,rgba(255,255,255,0),rgba(255,196,140,.55),rgba(150,200,255,.45),rgba(255,232,150,.55),rgba(255,255,255,0));
+  filter:blur(44px);animation:spin 16s linear infinite;}
+.stage .aura{position:absolute;z-index:1;left:50%;top:52%;transform:translate(-50%,-50%);
+  width:calc(var(--p,214px) * 1.3);height:calc(var(--p,214px) * 1.3);border-radius:50%;
+  background:radial-gradient(circle,var(--aurac,#FFE2C2) 0%,transparent 70%);
+  animation:pulse 3.6s ease-in-out infinite;}
+.magicring{position:absolute;z-index:1;left:50%;bottom:12px;margin-left:-134px;width:268px;height:94px;
+  border-radius:50%;border:2px solid rgba(176,129,99,.30);transform:rotateX(64deg);
+  box-shadow:0 0 26px rgba(255,190,130,.6) inset;animation:ringPulse 3.4s ease-in-out infinite;}
+.magicring2{position:absolute;z-index:1;left:50%;bottom:34px;margin-left:-90px;width:180px;height:180px;
+  border-radius:50%;border:1.5px dashed rgba(176,129,99,.32);animation:spin 24s linear infinite;}
+.spark{position:absolute;z-index:2;width:6px;height:6px;border-radius:50%;background:#fff;
+  box-shadow:0 0 14px 5px rgba(255,226,186,.95);animation:twinkle 3.2s ease-in-out infinite;}
+.beam{position:absolute;z-index:0;left:50%;top:-40px;margin-left:-56px;width:112px;height:400px;
+  background:linear-gradient(180deg,rgba(255,240,200,.65),rgba(255,225,160,0) 78%);
+  filter:blur(9px);opacity:0;animation:beamOn 3.6s ease-in-out infinite;}
+.petimg{position:relative;z-index:3;width:var(--p,214px);height:var(--p,214px);object-fit:contain;
+  animation:petIdle 4.2s ease-in-out infinite;transition:width .45s,height .45s,filter .45s;
+  filter:drop-shadow(0 0 3px rgba(255,255,255,.92)) drop-shadow(0 0 15px rgba(255,228,190,.75))
+         drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.06) contrast(1.03);}
+.stage.lv1{--aura:226px;--aurac:rgba(255,222,186,.42);--p:188px;}
+.stage.lv2{--aura:240px;--aurac:rgba(255,190,206,.50);--p:196px;}
+.stage.lv3{--aura:254px;--aurac:rgba(160,230,200,.54);--p:204px;}
+.stage.lv4{--aura:268px;--aurac:rgba(150,200,255,.56);--p:214px;}
+.stage.lv5{--aura:284px;--aurac:rgba(180,160,255,.60);--p:224px;}
+.stage.lv6{--aura:300px;--aurac:rgba(255,206,120,.66);--p:234px;}
+.stage.lv7{--aura:316px;--aurac:rgba(255,170,200,.70);--p:244px;}
+.stage.lv8{--aura:334px;--aurac:rgba(255,235,160,.76);--p:254px;}
+.stage.lv5 .petimg{filter:drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(170,140,255,.75))
+  drop-shadow(0 0 30px rgba(200,180,255,.45)) drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.06);}
+.stage.lv6 .petimg{filter:drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 0 18px rgba(255,205,120,.85))
+  drop-shadow(0 0 34px rgba(255,190,110,.5)) drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.07);}
+.stage.lv7 .petimg{filter:drop-shadow(0 0 4px rgba(255,255,255,.96)) drop-shadow(0 0 18px rgba(255,150,190,.9))
+  drop-shadow(0 0 34px rgba(150,190,255,.7)) drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.08);}
+.stage.lv8 .petimg{animation:petIdle 4.2s ease-in-out infinite, hueCycle 6s linear infinite;
+  filter:drop-shadow(0 0 5px rgba(255,255,255,.98)) drop-shadow(0 0 20px rgba(255,225,150,1))
+  drop-shadow(0 0 38px rgba(160,210,255,.85)) drop-shadow(0 0 52px rgba(255,170,210,.7)) saturate(1.1);}
+.stage.lv6 .beam,.stage.lv7 .beam,.stage.lv8 .beam{opacity:1;}
+.stage.lv3 .spark{display:block;}
+/* 聚光与暗角：让宠物更立体、更聚焦 */
+.spot{position:absolute;z-index:0;left:50%;top:-62px;margin-left:-130px;width:260px;height:360px;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,rgba(255,250,238,.95),rgba(255,246,226,.34) 44%,transparent 72%);
+  filter:blur(8px);}
+.stage::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 44%,transparent 46%,rgba(120,80,50,.085) 100%);
+  box-shadow:inset 0 -26px 32px -22px rgba(120,80,50,.22);}
+.stardrop{position:absolute;z-index:2;font-size:13px;opacity:0;pointer-events:none;
+  animation:fallStar 6.5s linear infinite;filter:drop-shadow(0 0 6px rgba(255,240,200,.9));}
+@keyframes fallStar{0%{opacity:0;transform:translateY(-12px) rotate(0deg)}
+  15%{opacity:.85}70%{opacity:.7}100%{opacity:0;transform:translateY(310px) rotate(160deg)}}
+.stage.justup .petimg{animation:justPop .95s cubic-bezier(.2,1.45,.4,1) both;}
+@keyframes justPop{0%{transform:scale(.72) translateY(16px);opacity:.55}
+  55%{transform:scale(1.1) translateY(-6px);opacity:1}75%{transform:scale(.99)}100%{transform:scale(1)}}
+.acc{position:absolute;z-index:4;left:50%;top:5%;transform:translateX(-50%);font-size:32px;
+  animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 5px 10px rgba(0,0,0,.2));}
+/* 图鉴「形态」入口与 8 级形态预览 */
+.sp{position:relative;}
+.sp-eye{position:absolute;right:6px;top:6px;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:9px;
+  background:rgba(255,255,255,.9);color:#A96A32;border:1px solid rgba(200,150,110,.45);z-index:3;}
+.formsgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0 4px;}
+.fcell{background:#fff;border-radius:12px;padding:6px 4px 5px;text-align:center;
+  box-shadow:0 4px 12px rgba(120,80,40,.08);}
+.fcell.topc{box-shadow:0 6px 16px rgba(255,175,90,.35);border:1px solid rgba(255,190,110,.6);}
+.fimgbox{height:62px;display:flex;align-items:center;justify-content:center;}
+.fimgbox img{max-width:100%;max-height:62px;object-fit:contain;}
+/* 光效层次最终微调 */
+.stage .fx-wing{opacity:.5;}
+.stage .fx-ring{opacity:.85;}
+.stage .fx-rune{opacity:.82;}/* 预览格内配饰叠加（严格限制在格内） */
+.fimgbox{position:relative;height:62px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;}
+.fimgbox .fb{max-width:96%;max-height:96%;object-fit:contain;}
+.fmini{position:absolute;left:50%;transform:translate(-50%,-50%);pointer-events:none;height:auto;max-width:96%;}
+.fm-scarf{width:62%;top:58%;}
+.fm-cape{width:70%;top:64%;mix-blend-mode:multiply;}
+.fm-wing{width:92%;top:48%;opacity:.72;}
+.fm-ring{width:92%;top:52%;mix-blend-mode:screen;opacity:.9;}
+.fm-crown{width:34%;top:22%;}
+.fm-rune{width:80%;top:84%;opacity:.9;}.flab{font-size:10px;color:#8a7660;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+@media(max-width:360px){.fcell .fimgbox{height:52px;} .flab{font-size:9px;}}/* ===== 分级配饰层：让没有独立形态图的宠物，每升一级都有肉眼可见的形态变化 ===== */
+.fx{position:absolute;left:50%;pointer-events:none;transform:translate(-50%,-50%);
+  animation:fxGlow 3.8s ease-in-out infinite;will-change:opacity;}
+@keyframes fxGlow{0%,100%{opacity:.9}50%{opacity:1}}
+.fx-scarf{z-index:4;top:calc(50% - var(--p,214px)*.02);width:calc(var(--p,214px)*.60);
+  filter:drop-shadow(0 4px 8px rgba(90,60,40,.22));}
+.fx-cape{z-index:4;top:calc(50% + var(--p,214px)*.20);width:calc(var(--p,214px)*.58);
+  mix-blend-mode:multiply;filter:drop-shadow(0 6px 10px rgba(30,20,60,.25)) saturate(1.25) contrast(1.15);}
+.fx-wing{z-index:2;top:calc(50% + var(--p,214px)*.00);width:calc(var(--p,214px)*1.10);
+  animation:wingGlow 2.8s ease-in-out infinite;}
+@keyframes wingGlow{0%,100%{opacity:.6;filter:brightness(.9) saturate(1.1)}50%{opacity:.82;filter:brightness(1.02) saturate(1.2)}}
+.fx-crown{z-index:5;top:calc(50% - var(--p,214px)*.40);width:calc(var(--p,214px)*.42);
+  filter:drop-shadow(0 0 12px rgba(255,205,110,.9));}
+.fx-ring{z-index:2;top:calc(50% + var(--p,214px)*.03);width:calc(var(--p,214px)*1.14);
+  mix-blend-mode:screen;animation:fxSpin 14s linear infinite;filter:brightness(1.25) contrast(1.2);}
+@keyframes fxSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.fx-rune{z-index:1;top:calc(50% + var(--p,214px)*.40);width:calc(var(--p,214px)*.94);
+  opacity:.92;animation:fxSpin 20s linear infinite reverse;}
+.acc.neck{top:calc(50% - var(--p,214px)*.14);font-size:26px;}
+.acc.brow{top:calc(50% - var(--p,214px)*.37);font-size:18px;z-index:5;}
+.acc.brow.big{font-size:24px;top:calc(50% - var(--p,214px)*.38);filter:drop-shadow(0 0 10px rgba(255,210,120,.95));}
+/* 升级瞬间：整屏光爆 */
+.stage.justup::before{animation:spin 16s linear infinite,burst .9s ease-out both;}
+@keyframes burst{0%{opacity:.35;filter:blur(20px)}45%{opacity:1;filter:blur(0)}
+  100%{opacity:.32;filter:blur(44px)}}
+.stage.justup .fx-scarf,.stage.justup .fx-cape{animation:none;}
+.stage.justup .fx{animation:fxGlow 3.8s ease-in-out infinite,flyIn .8s cubic-bezier(.2,1.3,.4,1) both;}
+@keyframes flyIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}
+  70%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}100%{transform:translate(-50%,-50%) scale(1)}}
+.ring-glow{position:absolute;z-index:1;left:50%;top:52%;width:calc(var(--p,214px)*0.94);height:calc(var(--p,214px)*0.94);
+  margin:calc(var(--p,214px)*-.47) 0 0 calc(var(--p,214px)*-.47);
+  border-radius:50%;box-shadow:0 0 40px 14px var(--aurac,#FFD9A8);opacity:.75;
+  animation:pulse 3s ease-in-out infinite;pointer-events:none;}
+.halo{position:absolute;z-index:1;left:50%;top:52%;width:calc(var(--p,214px)*1.24);height:calc(var(--p,214px)*1.24);
+  margin:calc(var(--p,214px)*-.62) 0 0 calc(var(--p,214px)*-.62);
+  border-radius:50%;opacity:.76;pointer-events:none;
+  background:conic-gradient(from 0deg,#FFC2CE,#FFDCA8,#FFF0B8,#C6F2E0,#C9E0FF,#E4CBFF,#FFC2CE);
+  filter:blur(5px);animation:spin 9s linear infinite;
+  -webkit-mask:radial-gradient(circle,transparent 40%,#000 47%,#000 62%,transparent 76%);
+  mask:radial-gradient(circle,transparent 40%,#000 47%,#000 62%,transparent 76%);}
+.orbit{position:absolute;z-index:2;left:50%;top:52%;width:calc(var(--p,214px)*1.28);height:calc(var(--p,214px)*1.28);
+  margin:calc(var(--p,214px)*-.64) 0 0 calc(var(--p,214px)*-.64);
+  animation:spin 11s linear infinite;pointer-events:none;}
+.orbit span{position:absolute;font-size:19px;filter:drop-shadow(0 0 8px rgba(255,240,200,.95));}
+.orbit span:nth-child(1){left:50%;top:-6px;margin-left:-9px;}
+.orbit span:nth-child(2){left:-6px;top:50%;margin-top:-9px;}
+.orbit span:nth-child(3){left:50%;bottom:-6px;margin-left:-9px;}
+.orbit span:nth-child(4){right:-6px;top:50%;margin-top:-9px;}
+.bub{position:absolute;z-index:4;font-size:22px;opacity:0;pointer-events:none;
+  animation:bubFloat 5s ease-in-out infinite;filter:drop-shadow(0 3px 8px rgba(120,80,50,.18));}
+.nametag{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:8px 20px;border-radius:999px;
+  background:linear-gradient(135deg,#FFF3E5 0%,#FFE7F1 100%);
+  box-shadow:0 8px 20px rgba(200,150,120,.2),inset 0 1px 0 #fff;
+  font-size:20px;font-weight:800;color:#7A4E32;letter-spacing:.5px;}
+.nametag .fam{font-size:12px;font-weight:600;color:#A0644A;background:#FFF0DE;border-radius:999px;padding:3px 9px;}
+.lv-badge{position:absolute;z-index:5;left:12px;top:12px;border-radius:999px;font-size:12px;
+  padding:6px 12px;font-weight:700;color:#fff;letter-spacing:.4px;
+  background:linear-gradient(135deg,#B08163,#D8A87C);box-shadow:0 4px 12px rgba(176,129,99,.32);}
+.stage.lv6 .lv-badge,.stage.lv7 .lv-badge,.stage.lv8 .lv-badge{background:linear-gradient(135deg,#C79A3E,#F2D27A);}
+.feed{display:flex;gap:10px;margin-top:14px;}
+.feed .btn{flex:1;height:48px;font-size:16px;font-weight:600;border-radius:14px;}
+.feed .btn:not(:disabled){background:linear-gradient(135deg,#C99472,#B08163);color:#fff;box-shadow:0 6px 16px rgba(176,129,99,.32);}
+.feed .btn.mint:not(:disabled){background:linear-gradient(135deg,#7FD3AE,#57BF95);color:#0F4A36;box-shadow:0 6px 16px rgba(87,191,149,.30);}
+/* 投入动画 */
+.coin{position:absolute;z-index:4;left:50%;bottom:14px;font-size:18px;opacity:0;
+  animation:coinFly .9s cubic-bezier(.3,.8,.4,1) forwards;animation-delay:var(--d,0ms);}
+.heartfx{position:absolute;z-index:5;left:50%;top:52%;font-size:17px;opacity:0;
+  animation:heartUp 1.15s ease-out forwards;animation-delay:var(--d,0ms);}
+.fx-text{position:absolute;z-index:6;left:50%;top:24%;font-size:19px;font-weight:800;color:#1F7A5C;
+  text-shadow:0 2px 0 #fff,0 0 6px #fff,0 0 16px rgba(120,220,170,.9);opacity:0;letter-spacing:.5px;
+  animation:floatUp 1.05s ease-out forwards;}
+.stage.eating .petimg{animation:chomp .55s ease;}
+/* 进度条流光 */
+.bar{height:12px;border-radius:8px;background:#F0E7DE;overflow:hidden;margin-top:10px;position:relative;}
+.bar > i{display:block;height:100%;border-radius:8px;transition:width .45s cubic-bezier(.3,.9,.3,1);
+  background:linear-gradient(90deg,#B08163,#E2AC80,#F3D3AE,#B08163);background-size:220% 100%;
+  animation:flow 2.4s linear infinite;box-shadow:0 0 10px rgba(226,172,128,.65);}
+/* 升级 */
+.upstage{position:relative;text-align:center;padding:10px 0 6px;overflow:hidden;}
+.mask.center{align-items:center;padding:20px 16px;box-sizing:border-box;}
+.mask.center .sheet{max-width:400px;border-radius:26px;max-height:78vh;background:#FFFAF4;
+  padding:20px 18px 18px;box-shadow:0 20px 50px rgba(46,33,24,.28);}
+.burst{position:absolute;z-index:1;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;
+  border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.98) 0%,rgba(255,236,186,.72) 24%,rgba(255,214,150,.28) 44%,rgba(255,210,140,0) 66%);
+  animation:burstOut 1.2s ease-out forwards;}
+.shock{position:absolute;z-index:1;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;
+  border-radius:50%;border:3px solid rgba(255,238,196,.95);pointer-events:none;
+  box-shadow:0 0 18px rgba(255,226,170,.85);animation:shockOut .95s ease-out forwards;}
+.upimg{position:relative;z-index:2;width:190px;height:190px;object-fit:contain;
+  animation:levelPop .85s cubic-bezier(.2,1.3,.4,1) both;
+  filter:drop-shadow(0 0 22px rgba(255,214,150,.95)) drop-shadow(0 12px 20px rgba(110,70,40,.24));}
+.confetti{position:absolute;z-index:3;width:8px;height:8px;border-radius:2px;pointer-events:none;animation:confFall 1.5s ease-out forwards;}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.85}50%{transform:translate(-50%,-50%) scale(1.12);opacity:1}}
+@keyframes ringPulse{0%,100%{transform:rotateX(64deg) scale(1);opacity:.55}50%{transform:rotateX(64deg) scale(1.08);opacity:.9}}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
+@keyframes breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.015)}}
+@keyframes petIdle{0%{transform:translateY(0) rotate(-1.8deg) scale(1)}
+  25%{transform:translateY(-11px) rotate(0) scale(1.03)}
+  50%{transform:translateY(-4px) rotate(1.8deg) scale(1)}
+  75%{transform:translateY(-12px) rotate(0) scale(1.03)}
+  100%{transform:translateY(0) rotate(-1.8deg) scale(1)}}
+@keyframes bubFloat{0%{opacity:0;transform:translateY(12px) scale(.7)}
+  22%{opacity:.95;transform:translateY(-2px) scale(1)}
+  55%{transform:translateY(-18px) scale(1.08)}
+  78%{opacity:.85}100%{opacity:0;transform:translateY(-40px) scale(.78)}}
+@keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-5px)}}
+@keyframes beamOn{0%,100%{opacity:.25}50%{opacity:.65}}
+@keyframes hueCycle{0%{filter:hue-rotate(0) drop-shadow(0 0 14px rgba(255,225,150,.9))}50%{filter:hue-rotate(18deg) drop-shadow(0 0 26px rgba(160,210,255,.8))}100%{filter:hue-rotate(0) drop-shadow(0 0 14px rgba(255,225,150,.9))}}
+@keyframes chomp{0%,100%{transform:scale(1)}30%{transform:scale(1.14,.92)}62%{transform:scale(.94,1.08)}}
+@keyframes coinFly{0%{transform:translate(calc(-50% + var(--sx,0px)),0) scale(.4);opacity:0}
+  18%{opacity:1}70%{transform:translate(-50%,-56px) scale(1.08);opacity:1}
+  100%{transform:translate(-50%,-102px) scale(.18);opacity:0}}
+@keyframes heartUp{0%{opacity:0;transform:translate(calc(-50% + var(--hx,0px)),0) scale(.5)}
+  28%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--hx,0px)*1.6),-96px) scale(1.15)}}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,12px) scale(.8)}
+  26%{opacity:1;transform:translate(-50%,-6px) scale(1.16)}
+  100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
+@keyframes flow{to{background-position:220% 0}}
+@keyframes burstOut{0%{opacity:1;transform:scale(.25)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes levelPop{0%{transform:scale(.55) rotate(-10deg);opacity:.4}
+  55%{transform:scale(1.2) rotate(4deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes confFall{0%{opacity:0;transform:translateY(-10px) rotate(0) scale(.6)}
+  15%{opacity:1}100%{opacity:0;transform:translateY(190px) rotate(320deg) scale(1)}}
+@keyframes shockOut{0%{transform:scale(.3);opacity:.95}100%{transform:scale(2.7);opacity:0}}
+
+/* ---------- 图鉴 ---------- */
+.atlas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+.sp{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:10px 6px;
+  text-align:center;position:relative;}
+.sp .e{font-size:30px;line-height:1.4;}
+.sp .ei{width:64px;height:64px;object-fit:contain;display:block;margin:0 auto;}
+.sp .nm{font-size:11px;color:var(--ink2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sp .lv{font-size:10px;color:var(--accent-d);margin-top:2px;}
+.sp.lock{opacity:.62;}
+.sp.lock .e{filter:grayscale(1);}
+.sp.lock .ei{filter:grayscale(1) brightness(1.1) opacity(.42);}
+.sp.cur{outline:2px solid var(--accent);}
+
+/* ---------- 日历 ---------- */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px;}
+.cal .wd{font-size:11px;color:var(--ink3);text-align:center;padding:4px 0;}
+.cal .d{aspect-ratio:1;border-radius:10px;background:#F7F2EC;display:flex;align-items:center;
+  justify-content:center;font-size:12px;color:var(--ink3);position:relative;}
+.cal .d.full{background:var(--mint);color:var(--mint-t);font-weight:600;}
+.cal .d.part{background:var(--yellow);color:var(--yellow-t);}
+.cal .d.miss{background:var(--red);color:var(--red-t);}
+.cal .d.today{outline:2px solid var(--accent);}
+
+/* ---------- 明细 ---------- */
+.led{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);}
+.led:last-child{border:0;}
+.led .d1{flex:1;min-width:0;}
+.led .nm{font-size:14px;font-weight:500;}
+.led .tm{font-size:11px;color:var(--ink3);margin-top:3px;}
+.led .v{font-size:15px;font-weight:600;}
+.led .v.p{color:var(--mint-t);}
+.led .v.m{color:var(--accent-d);}
+
+/* ---------- 模态 ---------- */
+.mask{position:fixed;inset:0;background:rgba(46,33,24,.35);z-index:30;display:flex;
+  align-items:flex-end;justify-content:center;}
+.sheet{background:var(--bg);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:18px;
+  max-height:88vh;overflow:auto;animation:up .22s ease;}@keyframes up{from{transform:translateY(24px)}to{transform:none}}
+.sheet h3{margin:0 0 12px;font-size:17px;color:var(--ink);}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;}
+.field input,.field select,.field textarea{width:100%;height:44px;border:1px solid var(--line);
+  border-radius:12px;padding:0 12px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink);}
+.field textarea{height:80px;padding:10px 12px;resize:none;}
+.pin-in{letter-spacing:8px;text-align:center;font-size:20px!important;}
+.sheet .actions{display:flex;gap:10px;margin-top:6px;position:sticky;bottom:-18px;z-index:2;
+  background:var(--bg);padding:10px 0 2px;box-shadow:0 -10px 14px -10px rgba(46,33,24,.10);}
+.sheet .actions .btn{flex:1;}
+.upstage{text-align:center;padding:20px 0;}
+.upstage .big{font-size:72px;line-height:1.2;animation:pop .5s ease;}
+@keyframes pop{0%{transform:scale(.7);opacity:.4}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(46,33,24,.9);
+  color:#fff;font-size:13px;padding:10px 16px;border-radius:12px;z-index:40;opacity:0;
+  transition:opacity .2s;pointer-events:none;max-width:80%;text-align:center;}
+.toast.on{opacity:1;}
+.empty{text-align:center;color:var(--ink3);font-size:13px;padding:28px 0;}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.kpi > div{min-width:0;background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:12px;}
+.kpi .v{font-size:19px;font-weight:700;color:var(--money);white-space:nowrap;}
+.kpi .l{font-size:11px;color:var(--ink3);margin-top:4px;}
+.hr{height:1px;background:var(--line);margin:14px 0;}
+/* ---------- 积分兑换 ---------- */
+.rg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;}
+.reward{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 12px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
+  box-shadow:0 8px 18px -12px rgba(120,80,50,.32);}
+.reward.dis{opacity:.7;}
+.reward .em{font-size:34px;line-height:1.15;}
+.reward .nm{font-size:15px;font-weight:700;color:var(--ink);line-height:1.3;}
+.reward .cost{font-size:13px;color:var(--money);font-weight:700;}
+.reward .nt{font-size:11px;color:var(--ink3);line-height:1.4;min-height:28px;}
+.reward .btn{margin-top:auto;}
+.chip.amber{background:#FFEAD6;color:#8A5A2B;}
+
+/* ---------- 升级庆祝（全屏感） ---------- */
+.sheet.ups{max-width:448px;width:calc(100% - 20px);border-radius:28px;padding:0;overflow:hidden;
+  background:radial-gradient(circle at 50% 16%,#FFFCEE 0%,#FFEFD6 44%,#FFE2C9 100%);
+  border:2px solid rgba(255,226,180,.95);
+  box-shadow:0 28px 72px rgba(120,70,40,.36),inset 0 1px 0 #fff;}
+.upsky{position:relative;height:312px;overflow:hidden;}
+.upsky .rays{position:absolute;z-index:0;left:50%;bottom:4px;width:620px;height:620px;margin-left:-310px;
+  background:conic-gradient(from 0deg,rgba(255,208,140,.85),rgba(255,255,255,0) 9%,rgba(255,235,190,.7) 18%,
+  rgba(255,255,255,0) 27%,rgba(255,214,150,.8) 36%,rgba(255,255,255,0) 45%,rgba(255,240,200,.72) 54%,
+  rgba(255,255,255,0) 63%,rgba(255,210,145,.8) 72%,rgba(255,255,255,0) 81%,rgba(255,235,190,.7) 90%,rgba(255,208,140,.85));
+  filter:blur(5px);opacity:.85;animation:spin 18s linear infinite;}
+.upsky .burst{top:auto;bottom:-70px;width:404px;height:404px;margin:0 0 0 -202px;}
+.upsky .shock{top:auto;bottom:42px;margin:0 0 0 -60px;}
+.upsky .shock.d2{animation-delay:.22s;}
+.upimg{position:absolute;left:50%;bottom:24px;margin-left:-114px;width:228px;height:228px;z-index:2;
+  animation:levelPop .9s cubic-bezier(.2,1.35,.4,1) both;
+  filter:drop-shadow(0 0 5px rgba(255,255,255,.95)) drop-shadow(0 0 26px rgba(255,214,150,1))
+         drop-shadow(0 0 46px rgba(255,190,120,.6)) saturate(1.1);}
+.upacc{position:absolute;z-index:4;left:50%;bottom:182px;margin-left:-20px;height:40px;line-height:40px;
+  font-size:36px;animation:popIn .6s .5s both;}
+.uplv{position:absolute;z-index:5;right:14px;top:12px;font-size:32px;font-weight:900;letter-spacing:-1px;
+  color:#fff;-webkit-text-stroke:2px #C08048;text-shadow:0 4px 0 rgba(192,128,72,.35),0 0 18px rgba(255,200,120,.9);
+  animation:popIn .55s .2s both;}
+.stamp{position:absolute;z-index:5;left:14px;top:14px;padding:5px 10px;border-radius:8px;
+  border:2px dashed rgba(200,140,90,.75);color:#B0724A;font-size:11px;font-weight:800;letter-spacing:1.5px;
+  background:rgba(255,255,255,.6);transform:rotate(-8deg);animation:stampIn .55s .12s both;}
+.upsky .star{position:absolute;z-index:2;font-size:15px;animation:fallStar 3.8s linear infinite;
+  filter:drop-shadow(0 0 8px rgba(255,240,200,.95));}
+.upstars{position:absolute;z-index:3;left:0;right:0;bottom:6px;text-align:center;font-size:15px;
+  letter-spacing:15px;opacity:.9;}
+.upbody{padding:10px 18px 18px;text-align:center;position:relative;z-index:6;}
+.upbody .uT{font-size:22px;font-weight:800;color:#7A4E32;letter-spacing:.5px;}
+.upbody .uRow{display:flex;gap:8px;justify-content:center;margin:9px 0 8px;flex-wrap:wrap;}
+.upbody .uLv{padding:4px 12px;border-radius:999px;background:#fff;border:1px solid #F0DCC4;
+  font-size:12px;font-weight:700;color:#A0644A;}
+.upbody .uNew{padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#FFE7F1,#FFD9C0);
+  font-size:12px;font-weight:700;color:#A6557A;}
+.upbody .uDesc{font-size:13px;color:#8A6A55;line-height:1.65;margin-bottom:14px;}
+@keyframes popIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+@keyframes stampIn{from{opacity:0;transform:scale(1.9) rotate(-20deg)}to{opacity:1;transform:scale(1) rotate(-8deg)}}
+
+/* ---------- 平板 / 大屏 自适应 ---------- */
+@media (min-width:760px){
+  .tabs{max-width:680px;}
+  .stage{height:374px;}
+  .stage.lv1{--p:236px}.stage.lv2{--p:246px}.stage.lv3{--p:256px}.stage.lv4{--p:268px}
+  .stage.lv5{--p:280px}.stage.lv6{--p:292px}.stage.lv7{--p:304px}.stage.lv8{--p:318px}
+  /* 光环/轨道/外发光随 --p 自动缩放 */
+  .magicring{width:346px;height:118px;margin-left:-173px}
+  .magicring2{width:238px;height:238px;margin-left:-119px}
+  .stage::before{width:472px;height:472px;margin:-236px 0 0 -236px}
+  .acc{font-size:40px}
+  .nametag{font-size:22px;padding:9px 24px}
+  .atlas{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+  .sp .ei{width:82px;height:82px}
+  .sheet.ups{max-width:520px}
+  .upsky{height:368px}
+  .upimg{width:252px;height:252px;margin-left:-126px}
+  .upacc{bottom:214px}
+}
+@media (min-width:1080px){
+  .tabs{max-width:900px;}
+  main{padding:4px 34px 104px;}
+  .stage{height:430px;}
+  .stage.lv1{--p:268px}.stage.lv2{--p:280px}.stage.lv3{--p:292px}.stage.lv4{--p:306px}
+  .stage.lv5{--p:320px}.stage.lv6{--p:334px}.stage.lv7{--p:348px}.stage.lv8{--p:364px}
+  /* 以上尺寸随 --p 自动缩放 */
+  .magicring{width:398px;height:134px;margin-left:-199px}
+  .magicring2{width:272px;height:272px;margin-left:-136px}
+  .stage::before{width:560px;height:560px;margin:-280px 0 0 -280px}
+  .atlas{grid-template-columns:repeat(8,minmax(0,1fr));gap:14px}
+  .sp .ei{width:94px;height:94px}
+  .sheet.ups{max-width:580px}
+  .upsky{height:404px}
+  .upimg{width:284px;height:284px;margin-left:-142px}
+  .upacc{bottom:244px;font-size:44px}
+}
+
+/* ================= 宠物互动反馈层 ================= */
+.say{position:absolute;z-index:9;left:50%;top:5%;transform:translate(-50%,8px) scale(.88);
+  background:rgba(255,255,255,.97);color:#6B4A33;font-size:13.5px;font-weight:800;line-height:1.3;
+  padding:8px 15px;border-radius:15px;box-shadow:0 10px 24px rgba(150,100,70,.20);
+  max-width:78%;text-align:center;opacity:0;pointer-events:none;
+  transition:opacity .18s ease,transform .24s cubic-bezier(.2,1.45,.4,1);}
+.say.in{opacity:1;transform:translate(-50%,0) scale(1);}
+.say::after{content:'';position:absolute;left:50%;bottom:-5px;width:11px;height:11px;margin-left:-5.5px;
+  background:rgba(255,255,255,.97);border-radius:3px;transform:rotate(45deg);}
+
+.combo{position:absolute;z-index:10;left:50%;top:77%;pointer-events:none;white-space:nowrap;
+  font-size:24px;font-weight:900;letter-spacing:.5px;color:#FFF4D6;padding:5px 18px;border-radius:999px;
+  background:rgba(150,80,45,.32);border:1px solid rgba(255,225,175,.5);
+  text-shadow:0 2px 0 #A9532A,0 0 16px rgba(255,190,90,.95),0 6px 14px rgba(0,0,0,.16);
+  animation:comboPop .45s cubic-bezier(.2,1.5,.4,1) both, comboOut 1s ease .4s forwards;}
+@keyframes comboPop{from{transform:translate(-50%,12px) scale(.55);opacity:0}
+  to{transform:translate(-50%,-10px) scale(1);opacity:1}}
+@keyframes comboOut{to{transform:translate(-50%,-30px) scale(1.05);opacity:0}}
+
+.stage.pat-head .petimg{animation:patHead .56s ease;}
+.stage.pat-body .petimg{animation:patBody .62s ease;}
+.stage.pat-paw .petimg{animation:patPaw .56s ease;}
+@keyframes patHead{0%,100%{transform:translateY(0)}28%{transform:translateY(-8px) rotate(-2deg)}
+  64%{transform:translateY(-2px) rotate(1deg)}}
+@keyframes patBody{0%,100%{transform:rotate(0)}24%{transform:rotate(-4.5deg)}
+  70%{transform:rotate(4.5deg)}}
+@keyframes patPaw{0%,100%{transform:translateY(0) scale(1)}
+  34%{transform:translateY(-13px) scale(1.03)} 62%{transform:translateY(0) scale(.985)}}
+
+.stage.full .petimg{animation:fullBelly .95s ease;}
+@keyframes fullBelly{0%,100%{transform:scale(1)}42%{transform:scale(1.03,1.055)}}
+
+.stage.joy .bub{animation-duration:3.3s;}
+.stage.joy .spark{opacity:1;transform:scale(1.15);}
+.stage.joy .aura{opacity:.9;}
+
+.stage.sleeping .petimg{animation:petSleep 3.4s ease-in-out infinite;
+  filter:brightness(.93) saturate(.88);}
+@keyframes petSleep{0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(4px) scale(1.015,.985)}}
+.stage.sleeping .bub{opacity:0!important;animation:none!important;}
+
+/* ================= 本周报告 ================= */
+.rep3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px;}
+.rep3 .ri{background:#fff;border:1px solid #F0E1D2;border-radius:16px;padding:13px 8px;text-align:center;
+  box-shadow:0 4px 14px rgba(176,129,99,.10);}
+.rep3 .rv{font-size:25px;font-weight:900;color:#B5653B;line-height:1.1;}
+.rep3 .rl{font-size:12px;color:#8A7B70;margin-top:4px;}
+.bar7{display:flex;align-items:flex-end;gap:8px;height:108px;}
+.bar7 .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;}
+.bar7 .cw{width:100%;max-width:32px;border-radius:9px 9px 5px 5px;
+  background:linear-gradient(180deg,#F5CEA6,#E8A87C);display:flex;align-items:flex-start;justify-content:center;
+  font-size:11px;font-weight:800;color:#8B4E2E;padding-top:2px;min-height:10px;}
+.bar7 .cd{font-size:12px;color:#8A7B70;margin-top:6px;}
+.sync-ta{width:100%;height:130px;border:1px solid #EADACB;border-radius:12px;padding:10px;
+  font-size:12px;line-height:1.5;resize:none;background:#FFFDFA;word-break:break-all;color:#5C4636;}
+
+/* ================= 显示强化：光斑 / 星芒 / 金币雨 / 分区反应 ================= */
+.bk{position:absolute;z-index:1;border-radius:50%;filter:blur(9px);opacity:.5;
+  animation:bkFloat 6.4s ease-in-out infinite;pointer-events:none;}
+.bk.b1{width:78px;height:78px;left:9%;top:15%;background:rgba(255,214,170,.9);}
+.bk.b2{width:54px;height:54px;right:11%;top:31%;background:rgba(198,226,255,.85);animation-delay:2.1s;}
+.bk.b3{width:66px;height:66px;left:15%;bottom:15%;background:rgba(255,206,224,.85);animation-delay:3.6s;}
+@keyframes bkFloat{0%,100%{transform:translateY(0) scale(1);opacity:.35}
+  50%{transform:translateY(-12px) scale(1.12);opacity:.62}}
+
+.glint{position:absolute;z-index:9;width:15px;height:15px;pointer-events:none;
+  background:radial-gradient(circle,#fff 0 20%,rgba(255,226,170,.92) 42%,transparent 72%);
+  filter:drop-shadow(0 0 7px rgba(255,220,150,.95));animation:glintTw 2.9s ease-in-out infinite;}
+.glint::before,.glint::after{content:'';position:absolute;left:50%;top:50%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);}
+.glint::before{width:28px;height:2px;transform:translate(-50%,-50%);}
+.glint::after{width:2px;height:28px;transform:translate(-50%,-50%);
+  background:linear-gradient(180deg,transparent,rgba(255,255,255,.95),transparent);}
+.glint.g1{left:23%;top:21%;animation-delay:.5s;}
+.glint.g2{right:19%;bottom:27%;animation-delay:1.8s;}
+@keyframes glintTw{0%,100%{opacity:.18;transform:scale(.7) rotate(0)}
+  50%{opacity:1;transform:scale(1.2) rotate(45deg)}}
+
+.coinrain{position:absolute;z-index:11;top:-16px;font-size:22px;pointer-events:none;
+  animation:rainFall 1.8s ease-in forwards;}
+@keyframes rainFall{0%{transform:translateY(0) rotate(0);opacity:1}
+  100%{transform:translateY(250px) rotate(200deg);opacity:.15}}
+
+.stage.pat-nose .petimg{animation:patNose .56s ease;}
+@keyframes patNose{0%,100%{transform:translateX(0)}18%{transform:translateX(-5px) rotate(-3deg)}
+  44%{transform:translateX(5px) rotate(3deg)}70%{transform:translateX(-2px)}}
+.stage.pat-tail .petimg{animation:patTail .62s ease;}
+@keyframes patTail{0%,100%{transform:rotate(0)}28%{transform:rotate(-6deg)}70%{transform:rotate(6deg)}}
+.stage.pat-full .petimg{animation:fullIdle 1s ease;}
+@keyframes fullIdle{0%,100%{transform:scale(1)}50%{transform:translateY(5px) scale(1.02,.97)}}
+
+/* ================= 领养上限 / 模板库 / 收藏墙 ================= */
+.inp{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:12px;
+  background:#fff;padding:0 12px;font-size:15px;color:var(--txt);}
+/* 升级瞬间：白闪 + 前后对比 */
+.stage .flash{position:absolute;inset:0;z-index:12;pointer-events:none;border-radius:24px;
+  background:radial-gradient(circle at 50% 56%,rgba(255,255,255,.98),rgba(255,238,196,.72) 38%,rgba(255,255,255,0) 74%);
+  opacity:0;animation:flashFade 1s ease-out both;}
+@keyframes flashFade{0%{opacity:0}16%{opacity:1}100%{opacity:0}}
+.upcmp{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;}
+.upcmp .uci{background:#FBF4EA;border-radius:12px;padding:6px;text-align:center;flex:1;max-width:112px;}
+.upcmp .uci.now{background:#FFF3DC;box-shadow:inset 0 0 0 2px #E9C58E;}
+.upcmp .uci img{width:100%;height:76px;object-fit:contain;display:block;}
+.upcmp .uci span{font-size:11px;color:#8a7660;}
+.upcmp .uarrow{font-size:16px;color:#C08A54;}
+.tipbar{background:#FFF6E9;border:1px solid #F2DEC2;color:#8A6533;border-radius:12px;
+  padding:9px 12px;font-size:13px;line-height:1.6;margin-bottom:10px;}
+.chip.soft{background:#FCEFE3;color:#A4713E;}
+.sheet.wide{max-width:520px;width:92vw;}
+.tpls{max-height:56vh;overflow:auto;margin:10px 0 4px;padding-right:2px;}
+.tpl{display:flex;align-items:center;gap:10px;justify-content:space-between;
+  padding:9px 10px;border-radius:12px;background:#FDF8F2;margin-bottom:8px;}
+.tpl .ti{flex:1;min-width:0;}
+.tpl .ti b{font-size:15px;font-weight:600;}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;}
+.wcard{background:#fff;border-radius:14px;padding:10px 8px;text-align:center;
+  box-shadow:0 2px 10px rgba(170,132,90,.10);border:2px solid transparent;}
+.wcard.on{border-color:#B57450;}
+.wcard img{width:100%;height:84px;object-fit:contain;display:block;}
+.wcard .wn{font-size:13px;font-weight:600;margin-top:4px;}
+.wcard .wl{font-size:11px;color:#9a8b7d;}
+.wcard .wp{height:5px;border-radius:3px;background:#F0E6DA;overflow:hidden;margin-top:6px;}
+.wcard .wp i{display:block;height:100%;background:linear-gradient(90deg,#E7A67B,#B57450);}
+.bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:9px;}
+.bg{background:#F7F2EC;border-radius:12px;padding:10px 8px;text-align:center;opacity:.55;}
+.bg.on{opacity:1;background:#FFF6E9;box-shadow:0 2px 10px rgba(200,150,90,.16);}
+.bg .bi{font-size:22px;line-height:1.2;}
+.bg .bn{font-size:11.5px;color:#6E5A46;margin-top:2px;line-height:1.35;}
+
+/* ================= 平板横屏 ================= */
+@media (min-width:820px) and (orientation:landscape){
+  .wrap{max-width:940px;}
+  main{padding:4px 30px 100px;}
+  .tabs{max-width:940px;}
+  .stage{height:404px;}
+  .atlas{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;}
+  .hero{max-width:940px;margin:0 auto;}
+}
+</style>
+</head>
+<body>
+<div class="wrap"><div id="app"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ================= 0. 工具 ================= */
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,10);
+const pad = n => String(n).padStart(2,'0');
+const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => fmt(new Date());
+const ymd = s => new Date(s+'T00:00:00');
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
+function save(){
+  try{ if(DB) DB.updatedAt=Date.now(); localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){ memoryOnly=true; }
+  try{ cloudSchedule(); }catch(e){}
+}
+let memoryOnly=false;
+
+/* ================= 云同步（GitHub Pages 仓库当数据仓） ================= */
+const GH={owner:'wchao0227', repo:'xingchong', branch:'main', path:'data.json'};
+const GKEY='xingchong_gh';
+function ghCfg(){ try{ return JSON.parse(localStorage.getItem(GKEY)||'{}')||{}; }catch(e){ return {}; } }
+function ghSet(o){ try{ const c=Object.assign(ghCfg(),o); localStorage.setItem(GKEY,JSON.stringify(c)); }catch(e){} }
+function ghTok(){ return String(ghCfg().token||'').trim(); }
+function ghURL(p){ return 'https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/contents/'+GH.path+(p||''); }
+function ghHeaders(withAuth){
+  const h={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  const t=ghTok(); if(withAuth && t) h.Authorization='token '+t;
+  return h;
+}
+function ghB64d(s){
+  const bin=atob(String(s).replace(/\s/g,''));
+  const u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(u8);
+}
+function ghB64e(s){
+  const u8=new TextEncoder().encode(s); let bin='';
+  for(let i=0;i<u8.length;i+=4096){ bin+=String.fromCharCode.apply(null,u8.subarray(i,i+4096)); }
+  return btoa(bin);
+}
+function cloudReady(){ return !!ghTok(); }
+function cloudAuto(){ const c=ghCfg(); return c.auto!==false; }
+let cloudTimer=null, cloudBusy=false, cloudState={lastPull:0,lastErr:'',msg:''};
+function cloudTip(){
+  const c=ghCfg();
+  if(!ghTok()) return '未设置令牌：填上令牌并保存后，家长端的每次改动会自动上传，其它设备打开时自动拉取。';
+  const p=c.lastPush? new Date(c.lastPush).toLocaleString('zh-CN',{hour12:false}) : '（还没上传过）';
+  return '仓库 '+GH.owner+'/'+GH.repo+' · 自动同步 '+(cloudAuto()?'开':'关')+'<br>上次上传：'+p+(cloudState.lastErr?'<br><span style="color:#c0392b">最近错误：'+esc(cloudState.lastErr)+'</span>':'');
+}
+function cloudSchedule(){
+  if(!cloudReady()||!cloudAuto()||cloudBusy) return;
+  clearTimeout(cloudTimer);
+  cloudTimer=setTimeout(()=>{ cloudPush().catch(()=>{}); },8000);
+}
+async function cloudPull(force){
+  const url=ghURL('?ref='+GH.branch+'&t='+Date.now());
+  const r=await fetch(url,{headers:ghHeaders(false),cache:'no-store'});
+  if(r.status===404) return {ok:true,empty:true};
+  if(!r.ok) throw new Error('拉取失败 HTTP '+r.status+(r.status===403?'（请求太频繁，稍等几分钟）':''));
+  const j=await r.json();
+  let data;
+  try{ data=JSON.parse(ghB64d(j.content)); }catch(e){ throw new Error('云端数据格式损坏'); }
+  if(!data || !data.pets) throw new Error('云端数据不完整');
+  const remoteT=data.updatedAt||0;
+  const localT=(DB&&DB.updatedAt)||0;
+  if(!force && remoteT<=localT) return {ok:true,skipped:true};
+  const keepRole=UI.role, keepTab=UI.tab, keepPage=UI.page;
+  DB=data; UI.role=keepRole; UI.tab=keepTab; UI.page=keepPage;
+  try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){}
+  cloudState.lastPull=Date.now();
+  render();
+  return {ok:true,applied:true,remoteT};
+}
+async function cloudPush(){
+  if(!cloudReady()) throw new Error('还没设置令牌');
+  if(cloudBusy) return {ok:false,busy:true};
+  cloudBusy=true; cloudState.lastErr='';
+  try{
+    const tok=ghTok();
+    let sha=null;
+    try{
+      const g=await fetch(ghURL('?ref='+GH.branch+'&t='+Date.now()),{headers:ghHeaders(true),cache:'no-store'});
+      if(g.ok){ const gj=await g.json(); sha=gj.sha; }
+    }catch(e){}
+    if(DB) DB.updatedAt=Date.now();
+    const body={message:'sync '+new Date().toLocaleString('zh-CN',{hour12:false}),content:ghB64e(JSON.stringify(DB)),branch:GH.branch};
+    if(sha) body.sha=sha;
+    const r=await fetch(ghURL(),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body)});
+    if(!r.ok){
+      const txt=await r.text();
+      if(r.status===409){ // sha 过期，重取一次再传
+        const g2=await fetch(ghURL('?ref='+GH.branch+'&t='+Date.now()),{headers:ghHeaders(true),cache:'no-store'});
+        if(g2.ok){ body.sha=(await g2.json()).sha;
+          const r2=await fetch(ghURL(),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body)});
+          if(r2.ok){ ghSet({lastPush:Date.now()}); return {ok:true}; }
+        }
+      }
+      throw new Error('上传失败 HTTP '+r.status+' '+txt.slice(0,90));
+    }
+    ghSet({lastPush:Date.now()});
+    return {ok:true};
+  }catch(e){ cloudState.lastErr=e.message; throw e; }
+  finally{ cloudBusy=false; }
+}
+
+/* ================= 1. 50 种宠物 ================= */
+/* 在线图片地址表（发布后三端共用，避免裂图） */
+const IMG_URL = {"fantasy_unicorn": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IujobL2IkoWX6Yxk1LocrShpn4b","cat_orange_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CvQrbsHtsoIVwvxOd3Ncucginvg","bird_owl": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XUmmbFuo6obSmnxQ7j2cTPbSnwv","forest_fox_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ye5FbbJtNolVT6xjqRfcHJvgn1e","myth_bluedragon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RXqgbPsF0odWPXxxiozc9ef1npb","myth_ninetails_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AyK3bPpMZoomJIxBNincQ0Sunfe","dog_shiba": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VH7LbgxPfoBpNTxVDiFcbFiTnDc","cat_ragdoll": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Zd9Gb4DnKoffYFxka3XcHgSgnwh","forest_fox": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OpvcboISGoj2MNxJNY3cO8yKn4e","cat_orange_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BNrLbUjvRo4E8QxtZQRcWFuXnsh","forest_fox_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FLg7bxlknompemxONLqcBb6Fnjc","forest_bear": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U57db0Jo2oxPMmxpQq7c7Gvjno7","nature_sunflower": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U4BEbh2XXoeamQx7E07cfipNnvg","nature_dandelion": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DLyQb31J6oQ5vPxuYZAcBCxFnWb","cat_black_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Cz7UbqQmaoruCBxH487cYyhVnvS","small_hamster_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EvcVbudzBoqvr8xshCZcZzX6neh","bird_chick_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CUmBb5Z75o2AcdxFeUHcaqCfnnb","fantasy_unicorn_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SoSpbtyk4o4eY8xdODxcQLQInge","dog_corgi_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YGQZbGj9FoCTeZxyxNycKftznre","dog_corgi_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GJTBbMztholSbQxJvJJcWRSjnmh","forest_fox_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CFZ5bcpfXoUY5CxJ2MHcH1txnqc","bird_swan": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Zy6VbeWRaoP2VPxCE6kcKze8nNd","sea_whale": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FuQIbNWf7ogu6sxxdWTcwHntn9d","bird_parrot": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VmOFbXb1XolqusxGgOkcqdgbnZg","cat_calico": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/M7Awbos59oemWNxAgZCcRNjZnwh","small_hamster": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/H2XAb12wnosk66xYqlPc7JjDnte","cat_orange_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OF7sbPOmAoMEDVxXcn6cgzyTn9e","dog_shiba_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/V7hEbNG5MohffPxvcWsc1kYBnDb","sea_turtle": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C2n7bt8pIodGZpxhkVMc7pb7ngh","rabbit_white_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RNWgbDEfno8x6sxUdobcu0Uvnhg","bird_chick_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JNo6buFq7o5PYkxQH0kcqRWxn1e","forest_fox_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OivKblL0Ro0DENxzRhXcWpnBnoc","myth_ninetails": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DW4DbpGfFoBivBxyeNic7IOFnKg","cat_orange_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I9izbBkAPokfTLxCKf9c9SrAnfg","rabbit_grey": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DkWOb0D5Ko5lokxuKzzc8tQKnNg","dog_corgi": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U28ubFnjzotNTexzslFctJf5nce","cat_tabby": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S2LobA8G6oQ8hwxbQnfc5mVbndD","dog_corgi_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Mq3GbFMaeouiVPxOQLucuFjMnIf","rabbit_white_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GGFKbLGjloVHzjxCysOcoAwTnxx","dog_shiba_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OxI6bsgeoouVp6x2txRcjqRGnwg","cat_ragdoll_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SmvUbP2RLoiuavxSZJYc8Z3Jnce","myth_ninetails_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Cp2Zbf71toxniYxbwU2cGVyZnGc","bird_chick_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FSIZbmuS5oiKoAxPDwlc0oc8nHd","fantasy_unicorn_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Yf4ibKNTxoluKXxaFUOc6m2Dnqg","rabbit_white": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CcqJbjaGYoPeqoxJBUgcsP8YnCO","myth_ninetails_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WBwSbzpgLox47YxLv0fcNdk8nyg","cat_black_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/T7mMbDFxEoDnx3xe7Hmcu5pEnBb","forest_raccoon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AuZyby9Qvoje6dxFWo3cHHZ3nHb","sea_clownfish": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PE0FbkeSboMOv5xta1Vc2ghPnMh","nature_moss": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SHWHbWV8Eoy9BqxAfhZcSQVDnPg","rabbit_white_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K9DVb5FIMotM4KxvdkacqDU2ntb","sea_dolphin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FJXxb3Q1EoPkC4xmo1NcqCWYnSc","cat_black_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Grt5bEwGOoESOexUTsZcmDPPnph","fantasy_dragon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R3pUbiUQOo3Bv6xXIITcMCJbnHf","_fx_rune": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Drx5bGHOmoj5AMxwebdcR1Htnqh","fantasy_unicorn_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UhzHbzohVoL6pmxliJycV62rn4b","forest_fox_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Q1X2bMdBfoRuInxxEEYcbE0anAf","small_hamster_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LOLBbm3t2oVHVbxCOM9cSWinn0e","small_hamster_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KxSVbkPLJoGUyRxcJEfc5geVnUg","small_hamster_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BL2MbVJtLoKYS9x8MuYcEBdrnQg","_fx_cape": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nt3CbEBY8oa4sPxlXpscbdHZnke","bird_chick_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WpFWb9tICoNFjlxcAEUcABS4nvf","cat_ragdoll_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AFYzbsX3loZoelxLlOZcly9XnCc","forest_deer": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Yc92bXdlVoMNTrx6o68c1cybnUJ","small_squirrel": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VpTYb2v2lodhjgxDvOdcw16xnEe","myth_pixiu": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K9wgbshJGoEFQSxJUQkchRjTnpe","bird_chick_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DFoZbgvmZooStYxeSmpcrICYnSf","myth_phoenix": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U2eBbXleDoAuHUxD0yEcDFGxnbh","rabbit_white_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D4NybpOZZokviMxqqvJcGKjzndh","dog_shiba_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BHXibIh6FoSpKRxoB7rcMuaBn1A","small_hamster_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kdhmb2b2Uo5ryhxwOZEcP6lJnsf","myth_ninetails_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BXLDb1et6oZctmxOqLQcSKOBnzg","_fx_ring": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XQNZb4CkKo3qN9xUGdKcgXy4nIh","small_guinea": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Z7ksbORTPoMo1mxJyjMcL58TnNf","dog_golden": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TVJmbaFfQofGnDxl1lxcw3b8nVh","fantasy_unicorn_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nnrdbcfk8oMCCQx2r6LcqdysnKe","bird_chick": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ShrObu3vEoxJDPxKjGUcvQhinhc","fantasy_elfcat": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PpHTbfe0Mopz6Xxcaj7cRDdVn9e","fantasy_mooncat": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I4g9bT4jhoLa47x02Ylcrp08nWb","forest_wolf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UzmybKvuaozWtoxIwo1coHEgnvf","cat_orange_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RKEvbTzdUo9mwnxAHw6cwgxen7e","myth_ninetails_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DMwpbEvqVoUiRgx1HkdcPNQunQc","_fx_scarf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Xy1hbfKOQovwfexs9vdc1l50nGe","dog_husky": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BtIDbA9NKo2uKGxybKvcWTnCnuK","dog_frenchie": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TfStbNIixoO72XxG8jlcaw6vnWh","cat_orange_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VIiVbeYTzojh9Wxp0pncvM35nbd","cat_ragdoll_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kofpb0IvWoTlBCx6U3NcPOoynKd","bird_chick_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RfaaboXxNoDdYpxW2EIcHPXTnLb","rabbit_lop": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VjXVbqAqGoH0OQxXHXXcvkVbnhN","fantasy_unicorn_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NMItbCbsEoRx4ExZRpdcdcSRnju","small_hedgehog": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UAGHbqtzaoENGzxz8EqcIPQOn5N","dog_shiba_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FVlmb1yMIoWZxcxxC1tcaXNwnwc","dog_corgi_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LfOsbQKXfoOeSuxVU6dcSbR8nFc","fantasy_firefox": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QlKTbk5WEog6ZkxAbUIcOHC8nxd","dog_corgi_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RhuEbh5iio0SfBxqk7vcwBZhnFe","rabbit_white_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XwYnbpV2RoxwavxbHjTcc6Qkn0f","forest_fox_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kpvab3jFGor62lxXQGDcUpV4nIg","cat_ragdoll_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DMeCbgF3QoXqAoxxr3mcLyKUnPe","sea_jellyfish": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LAmlbnTjWoIcCHxUxJNceKx8n0b","cat_orange_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZvQnbS2zLoSPc2xG2d6cZQHrnte","dog_shiba_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UEOUbrZuJokskxxOyOccCxwYnCc","myth_ninetails_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YUmTbfogqonCibxzytQcaW8PnUf","small_chinchilla": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/E0icbF0g6o1wVUxPPIEcP2sJnAd","myth_qilin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EKJ0bwS9woQycYx6GyGc4uUVnFd","cat_black_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IlAEbHepNoqBMfxORTRcUyHAnKf","bird_chick_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WfIDbJYBToKbZJxfqTHcub1FnCc","cat_orange": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FtS5blwYco8HOjxO5GdcFpRin7b","nature_cloud": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Pxx3bVLe8oL2B4xiySocsB03nUf","fantasy_unicorn_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Xgaob8c89oPJJIxZIyicrYUon5D","bird_chick_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QRDybEUGBoQdcax7tujcUG6Yn6f","rabbit_white_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/E1HkbgqkUoNYb2x1EplcSqE2ncc","cat_black_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UFZnb2Ttfo7jj6x5GB8cKaJ3nhb","_fx_wing": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TnYlbW4xVoPrVbxRPVEcFGTznCd","rabbit_white_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FDkXbaiYpokl0vxNv2NcuJqrnMc","rabbit_dwarf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XM4AbOeDNo9AW7xmAHmcHYzXnof","cat_ragdoll_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Evx8b8v6UoI1HYxMLX5ciBkIn0g","small_hamster_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WcK4bqFcmolLJ2xKYblcgXFWndc","_fx_crown": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MwC4bIUHhohmfJxMNQQc4v7dnk2","dog_shiba_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ImhRbClMHo0758xZSXHcIcxKnWd","rabbit_panda": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UZKFb9CKYog947xyeTpcWBh6nvc","small_hamster_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X4WzbPLm5oLCPExJCOSc5kfonQg","forest_fox_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VjQKb2j0CoiE8Ox4cWScRYyznSe","dog_corgi_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/In1VbNsQnocIpvx5Uzic4bpvnPz","fantasy_unicorn_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IGB9bnbzqoHOH4xUl0ncC4JUnen","nature_bamboo": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X5TgbUqgmoy0DnxrhPqcxHH0nhc","small_hamster_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RzWVbOk4dohe8WxokZUcDgkEnac","cat_ragdoll_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WezMb0Z74oHXjnxloadcGSSGnPe","cat_black_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YI2obR5y0ozabKxUu5fcVP3YnGd","fantasy_unicorn_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Pmg0bJtFfouYRYx9f7Lc5GMJngd","dog_shiba_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Rnh2b5yYmovzVnxk2JjcgHGznMc","dog_corgi_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/P7iibiypHogeaSx7HsRcA9cWnTf","cat_black_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HuWZbdVHwoXnCixkM7IcVKh6n9f","rabbit_white_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NekobB2aIor6NZx3cPkcucFgnjf","cat_black": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CrzTb4wK6oublWxTsxmcvYBknee","cat_orange_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/J5GzbzkItoSAodxgpjycF1Vpnzc","cat_ragdoll_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D4aFbg7P4oqzA5xDxJ5cVIcJngc","dog_shiba_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MkfPbskEQoFZmZxdHZNclecqncd","cat_ragdoll_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JpYGbRox9oyXGJxGaS5cH0E3nCh","dog_corgi_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DdlwbFQGWoDXy2xGP4JcllOynZe","myth_ninetails_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GfmlbPwZToWh7wx08qgcog1Nn33","forest_fox_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NYGqboV8OoqnCgxGYKrcRqpvnEd","bird_penguin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NLhZbuEowoZrMjxeQf8cQRpRnHc","cat_black_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QcXpbTXkso1DmUxQ3Qnc3JIonTb","myth_ninetails_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K6fpb98O3ogt6gxL3cZcreGBnid"};
+const SPECIES = [
+  ['橘猫','🐱','猫科','#F0B67F','cat_orange'],['布偶猫','😻','猫科','#C9B0E8','cat_ragdoll'],
+  ['黑猫','🐈‍⬛','猫科','#7A6A60','cat_black'],['三花猫','🐈','猫科','#E8A87C','cat_calico'],
+  ['狸花猫','🐱','猫科','#B08968','cat_tabby'],
+  ['柯基','🐶','犬科','#E8A87C','dog_corgi'],['柴犬','🐕','犬科','#D9A05B','dog_shiba'],
+  ['金毛','🐕‍🦺','犬科','#E3C08A','dog_golden'],['哈士奇','🐩','犬科','#9FB0C4','dog_husky'],
+  ['法斗','🐶','犬科','#EFE0C8','dog_frenchie'],
+  ['白兔','🐰','兔类','#F7EFE4','rabbit_white'],['垂耳兔','🐰','兔类','#C8987A','rabbit_lop'],
+  ['灰兔','🐇','兔类','#AFBBD0','rabbit_grey'],['熊猫兔','🐰','兔类','#E6E6E6','rabbit_panda'],
+  ['侏儒兔','🐇','兔类','#D9B784','rabbit_dwarf'],
+  ['小黄鸡','🐤','鸟类','#F7D045','bird_chick'],['彩虹鹦鹉','🦜','鸟类','#8ED4A8','bird_parrot'],
+  ['企鹅宝宝','🐧','鸟类','#8FB4D8','bird_penguin'],['白天鹅','🦢','鸟类','#FFFFFF','bird_swan'],
+  ['猫头鹰','🦉','鸟类','#B29572','bird_owl'],
+  ['仓鼠','🐹','小型','#EBD3A8','small_hamster'],['荷兰猪','🐹','小型','#C8A98B','small_guinea'],
+  ['龙猫','🐭','小型','#A9AEB8','small_chinchilla'],['松鼠','🐿️','小型','#C08A5A','small_squirrel'],
+  ['刺猬','🦔','小型','#B79A76','small_hedgehog'],
+  ['小鹿','🦌','森林','#D7B08C','forest_deer'],['小熊','🐻','森林','#A87B58','forest_bear'],
+  ['小狐狸','🦊','森林','#E8743E','forest_fox'],['浣熊','🦝','森林','#A9A29B','forest_raccoon'],
+  ['小灰狼','🐺','森林','#B8BECB','forest_wolf'],
+  ['小海豚','🐬','海洋','#8FC2E0','sea_dolphin'],['小丑鱼','🐠','海洋','#F2884B','sea_clownfish'],
+  ['小海龟','🐢','海洋','#8FA877','sea_turtle'],['小水母','🪼','海洋','#E8AECB','sea_jellyfish'],
+  ['鲸鱼宝宝','🐳','海洋','#6FAEDC','sea_whale'],
+  ['独角兽','🦄','幻想','#E7CCF0','fantasy_unicorn'],['小飞龙','🐉','幻想','#6FCBA8','fantasy_dragon'],
+  ['精灵猫','🐈','幻想','#B79CEA','fantasy_elfcat'],['火焰狐','🦊','幻想','#FF8A3C','fantasy_firefox'],
+  ['月光猫','🌙','幻想','#A8B4E8','fantasy_mooncat'],
+  ['九尾狐','🦊','神话','#F3DCA8','myth_ninetails'],['小麒麟','🦌','神话','#F2C879','myth_qilin'],
+  ['小青龙','🐉','神话','#79D2CE','myth_bluedragon'],['凤凰崽','🐦‍🔥','神话','#F0703C','myth_phoenix'],
+  ['小貔貅','🐲','神话','#E7B85C','myth_pixiu'],
+  ['蒲公英精灵','🌼','自然','#F2E3B4','nature_dandelion'],['苔藓宝宝','🌱','自然','#8FC457','nature_moss'],
+  ['竹笋精','🎋','自然','#9BD06B','nature_bamboo'],['向日葵','🌻','自然','#F7C33C','nature_sunflower'],
+  ['云朵精灵','☁️','自然','#DCE6EE','nature_cloud']
+].map((x,i)=>({id:'s'+i, name:x[0], emoji:x[1], fam:x[2], color:x[3], base:x[4], img: IMG_URL[x[4]] || ('pets/'+x[4]+'.png')}));
+const SP = id => SPECIES.find(s=>s.id===id) || SPECIES[0];
+/* 每级一个独立形态图：pets/xxx_l1.png … _l8.png；某级图还没做时自动回退基础图 */
+const lvImg = (sp,lv) => { const k = sp.base + '_l' + Math.min(8,Math.max(1,Math.round(lv||1))); return IMG_URL[k] || ('pets/' + k + '.png'); };
+
+/* ================= 2. 等级 ================= */
+const LEVEL_NAME = ['初生','幼崽','好奇','活泼','成长','帅气','稀有','传说'];
+const LEVEL_NEED = [50,80,120,170,230,310,410,0];   // 索引 = 当前等级-1
+const LEVEL_SCALE= [0.80,0.90,0.98,1.06,1.14,1.22,1.30,1.38];
+const LEVEL_ACC  = ['','🔔','🧣','✨','🦁','🧥','💎','👑'];  // 缺形态图时用于兜底的头顶/颈部配饰
+/* 已有独立 8 级形态图的宠物（其余用分级配饰层合成形态） */
+const HAS_FORMS = new Set(['cat_orange','cat_ragdoll','cat_black','dog_corgi','dog_shiba',
+  'rabbit_white','bird_chick','small_hamster','forest_fox','fantasy_unicorn','myth_ninetails']);
+/* 每级叠加的配饰层：让形态变化一眼可见 */
+const FX_BY_LV = [
+  [],                                        // Lv1 初生：光溜溜的小奶崽
+  ['bell'],                                  // Lv2 幼崽：脖子上多一颗铃铛
+  ['scarf'],                                 // Lv3 好奇：围上小围巾
+  ['scarf','mark1'],                         // Lv4 活泼：围巾 + 额头小星芒
+  ['scarf','mark2'],                         // Lv5 成长：围巾 + 额头金色大星印
+  ['cape','wing'],                           // Lv6 帅气：披风 + 光翼
+  ['scarf','ring','wing'],                   // Lv7 稀有：围巾 + 星环 + 光翼
+  ['crown','wing','ring','rune']             // Lv8 传说：皇冠 + 光翼 + 星环 + 法阵
+];
+function fxLayer(lv){
+  const items = FX_BY_LV[Math.min(8,Math.max(1,lv))-1] || [];
+  let out = '';
+  items.forEach(k=>{
+    if(k==='bell'){ out += '<div class="acc neck">🔔</div>'; return; }
+    if(k==='mark1'){ out += '<div class="acc brow">✨</div>'; return; }
+    if(k==='mark2'){ out += '<div class="acc brow big">🌟</div>'; return; }
+    out += `<img class="fx fx-${k}" src="${IMG_URL['_fx_'+k] || ('pets/_fx_'+k+'.png')}" alt="" draggable="false">`;
+  });
+  return out;
+}
+const LEVEL_GAIN = ['','戴上小铃铛项圈','围上小围巾，学会打招呼','变得活泼，肩上浮出星纹',
+  '长出鬃毛，身上显出魔法纹','披上斗篷，眼睛开始发光','华丽形态，宝石与双色光晕','传说形态，皇冠与光翼'];
+const need = lv => lv>=8 ? 0 : LEVEL_NEED[lv-1];
+
+/* ================= 3. 数据 ================= */
+const KEY='xingchong_v1';
+let DB, UI={role:'child', tab:'tasks', page:'list', monthOffset:0};
+
+function seed(){
+  const t0=new Date();
+  /* 示例任务的截止时间跟着当前时间走，避免一打开全是"已超时" */
+  const endOfDay=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate(),23,50).getTime();
+  const due=min=>{ const d=new Date(Math.min(t0.getTime()+min*60000, endOfDay)); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+  const mk=(id,title,cat,points,cycle,dueTime)=>({id,title,cat,points,cycle,dueTime,needAudit:true,active:true,startDate:fmt(t0)});
+  const tasks=[
+    mk('t1','晨读 15 分钟','学习',15,{type:'daily'},due(60)),
+    mk('t2','口算 20 道','学习',10,{type:'daily'},due(90)),
+    mk('t3','收拾书桌','家务',8,{type:'weekly',days:[1,3,5]},due(150)),
+    mk('t4','跳绳 100 下','运动',12,{type:'daily'},due(120)),
+    mk('t5','洗碗','家务',6,{type:'daily'},due(180))
+  ];
+  /* 造过去 3 天的记录 */
+  const inst=[]; const ledger=[]; let bal=0;
+  const led=(ts,type,delta,refId,note)=>{ bal+=delta;
+    ledger.push({id:uid(),ts,type,delta,balanceAfter:bal,refId,note,operator:'parent'}); };
+  const back=[[3,['t1','t2']],[2,['t1','t4']],[1,['t1','t2','t5']]];
+  back.forEach(([dAgo,ids])=>{
+    const d=new Date(t0); d.setDate(d.getDate()-dAgo); const ds=fmt(d);
+    ids.forEach(tid=>{
+      const t=tasks.find(x=>x.id===tid);
+      inst.push({id:uid(),taskId:tid,date:ds,state:'approved',submittedAt:d.getTime(),reviewedAt:d.getTime()});
+      led(d.getTime()+3600*1000,'task',t.points,tid,'任务通过：'+t.title);
+    });
+    // 未完成的一条
+    if(dAgo===3) inst.push({id:uid(),taskId:'t5',date:ds,state:'missed'});
+  });
+  led(t0.getTime()-86400000*2,'evolve',-50,'p0','橘猫升级至 Lv2');
+  led(t0.getTime()-86400000,'feed',-20,'p1','柯基投入 20 分');
+  return {
+    v:1, family:'local', pin:'1234', autoEvolve:false,
+    child:{id:'c1',name:'小雨',avatar:'🐣',age:7},
+    tasks, instances:inst, ledger,
+    pets:[
+      {id:'p0',speciesId:'s0',level:2,pointsIn:0,adoptedAt:t0.getTime()},
+      {id:'p1',speciesId:'s5',level:1,pointsIn:20,adoptedAt:t0.getTime()}
+    ],
+    activePet:'p0',
+    rewards:[
+      {id:'r1',emoji:'🍦',name:'一个冰淇淋',cost:60,note:'周末和爸妈一起去买',active:true},
+      {id:'r2',emoji:'📺',name:'看动画片 30 分钟',cost:100,note:'要先完成当天任务',active:true},
+      {id:'r3',emoji:'🎮',name:'周末游戏 1 小时',cost:200,note:'仅限周末白天',active:true}
+    ],
+    redemptions:[]
+  };
+}
+(function boot(){
+  try{ const raw=localStorage.getItem(KEY); DB = raw?JSON.parse(raw):seed(); }
+  catch(e){ DB=seed(); memoryOnly=true; }
+  /* 老数据兼容：补齐奖励相关字段 */
+  if(!DB.rewards) DB.rewards=[
+    {id:'r1',emoji:'🍦',name:'一个冰淇淋',cost:60,note:'周末和爸妈一起去买',active:true},
+    {id:'r2',emoji:'📺',name:'看动画片 30 分钟',cost:100,note:'要先完成当天任务',active:true},
+    {id:'r3',emoji:'🎮',name:'周末游戏 1 小时',cost:200,note:'仅限周末白天',active:true}
+  ];
+  if(!DB.redemptions) DB.redemptions=[];
+  /* 老数据/异常数据兜底：缺验证码或验证码非法时恢复成 1234，避免家长端锁死 */
+  if(!DB.pin || !/^\d{4}$/.test(String(DB.pin))) DB.pin='1234';
+  DB.pin=String(DB.pin);
+  if(!DB.child || !DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
+  ['tasks','instances','ledger','pets','touches'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
+  if(!DB.activePet && DB.pets.length) DB.activePet=DB.pets[0].id;
+  if(DB._lastUp===undefined) DB._lastUp=0;
+  if(!DB.petLimit || DB.petLimit<1) DB.petLimit=3;
+  if(!DB.lastBackupAt) DB.lastBackupAt=0;
+})();
+
+/* ================= 4. 业务 ================= */
+const balance = () => DB.ledger.reduce((a,b)=>a+b.delta,0);
+const taskById = id => DB.tasks.find(t=>t.id===id);
+function taskActiveOn(t,ds){
+  const d=ymd(ds), wd=d.getDay(), dom=d.getDate();
+  if(ds < t.startDate) return false;
+  const span=Math.floor((d - ymd(t.startDate))/86400000);
+  switch(t.cycle.type){
+    case 'daily': return true;
+    case 'weekly': return t.cycle.days.includes(wd);
+    case 'monthly': return dom === t.cycle.dom;
+    case 'once': return ds === t.startDate;
+    case 'interval': return span>=0 && span % t.cycle.n === 0;
+    default: return false;
+  }
+  return false;
+}
+function ensureToday(){
+  const ds=today();
+  DB.tasks.filter(t=>t.active).forEach(t=>{
+    if(!taskActiveOn(t,ds)) return;
+    if(!DB.instances.some(i=>i.taskId===t.id && i.date===ds))
+      DB.instances.push({id:uid(),taskId:t.id,date:ds,state:'pending'});
+  });
+  save();
+}
+function todayList(){
+  const ds=today();
+  return DB.tasks.filter(t=>t.active && taskActiveOn(t,ds))
+    .map(t=>{ const i=DB.instances.find(x=>x.taskId===t.id&&x.date===ds); return {t,i}; })
+    .filter(x=>x.i);
+}
+function dueAt(t,ds){ return new Date(`${ds}T${t.dueTime||'23:59'}:00`); }
+function isLate(t,i){ return i.state==='pending' && new Date() > dueAt(t,i.date); }
+function addLed(type,delta,refId,note){
+  const bal=balance()+delta;
+  DB.ledger.push({id:uid(),ts:Date.now(),type,delta,balanceAfter:bal,refId,note,operator:UI.role});
+  save();
+}
+function submitTask(instId){
+  const i=DB.instances.find(x=>x.id===instId); if(!i) return;
+  if(i.rejectCount>=3){ toast('今日重提已达 3 次上限'); return; }
+  i.state='submitted'; i.submittedAt=Date.now(); i.reason=''; save();
+  toast('已提交，等待家长审核'); render();
+}
+function approve(instId){
+  const i=DB.instances.find(x=>x.id===instId); if(!i) return;
+  const t=taskById(i.taskId); if(!t) return;
+  if(i.state!=='submitted') return;
+  i.state='approved'; i.reviewedAt=Date.now(); addLed('task',t.points,i.taskId,'任务通过：'+t.title);
+  save(); toast('已通过，+'+t.points+' 分'); render();
+}
+function reject(instId,reason){
+  const i=DB.instances.find(x=>x.id===instId);
+  i.state='rejected'; i.reason=reason||'请再认真完成一次'; i.reviewedAt=Date.now();
+  i.rejectCount=(i.rejectCount||0)+1; save(); toast('已驳回'); render();
+}
+function feed(n){
+  const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return;
+  if(pet.level>=8){ toast('已经是最高等级'); return; }
+  n=Math.min(Math.max(0,Math.floor(n)), balance());
+  if(n<=0){ toast('积分不够'); sfx('deny'); return; }
+  addLed('feed',-n,pet.id,'投入积分 '+n);
+  pet.pointsIn+=n; save(); render(); feedFx(n); sfx('coin');
+  if(pet.pointsIn>=need(pet.level)) setTimeout(()=>toast('积分够了，可以升级啦！'),900);
+}
+/* 投入动画：食物 + 金币 + 爱心 + 飘字 + 咀嚼 + 小肚子鼓一下 */
+function feedFx(n){
+  const st=$('.stage'); if(!st) return;
+  st.classList.add('eating','full');
+  const food = n>=25?'🎂' : n>=12?'🍬' : '🐟';
+  const k=Math.min(9,Math.max(3,Math.round(n/5)));
+  for(let i=0;i<k;i++){
+    const c=document.createElement('div'); c.className='coin'; c.textContent=(i===0?food:'🪙');
+    c.style.setProperty('--sx',(Math.random()*100-50).toFixed(0)+'px');
+    c.style.setProperty('--d',(i*70)+'ms');
+    st.appendChild(c); setTimeout(()=>c.remove(),1200+i*70);
+  }
+  ['💗','✨','💛','⭐'].forEach((g,i)=>{
+    const h=document.createElement('div'); h.className='heartfx'; h.textContent=g;
+    h.style.setProperty('--hx',(Math.random()*110-55).toFixed(0)+'px');
+    h.style.setProperty('--d',(320+i*110)+'ms');
+    st.appendChild(h); setTimeout(()=>h.remove(),1700+i*110);
+  });
+  const t=document.createElement('div'); t.className='fx-text'; t.textContent='+'+n;
+  st.appendChild(t); setTimeout(()=>t.remove(),1250);
+  petSay(pick(SAY.feed));
+  bumpMood(12);
+  window._fullUntil=Date.now()+30000;
+  setTimeout(()=>st.classList.remove('eating','full'), 980);
+}
+
+/* ---------- 宠物反馈：说话气泡 / 抚摸分区 / 连击 / 心情 ---------- */
+const SAY={
+  nose:['阿嚏！别戳鼻子～','鼻子痒痒的','嘿嘿，好痒'],
+  tail:['别拽尾巴～','尾巴会炸毛哦','甩给你看！'],
+  full:['吃饱了，等我消化一下','肚子圆圆的，先不动啦'],
+  head:['呼噜呼噜～','摸摸头最舒服','再摸一下嘛','你的手好暖'],
+  body:['痒痒的！','嘿嘿，好开心','别挠我啦～','蹭蹭你～'],
+  paw:['握手成功 🤝','我们击掌吧','爪子给你摸'],
+  feed:['好吃！谢谢你','还要还要～','这个我最爱','吃得饱饱'],
+  level:['我变强啦！','看我的新样子','谢谢你的积分'],
+  gain:['我们又有积分啦！','有新任务完成了？','攒起来给我升级吧'],
+  sleep:['我睡一会儿…','唔…做梦啦'],
+  wake:['我醒啦！','刚刚梦到你啦'],
+  miss:['你去哪儿啦…','我等你好久了']
+};
+const pick = a => a[Math.floor(Math.random()*a.length)];
+let _sayTimer=null;
+function petSay(txt, ms=2100){
+  const st=$('.stage'); if(!st) return;
+  let s=st.querySelector('.say');
+  if(!s){ s=document.createElement('div'); s.className='say'; st.appendChild(s); }
+  s.textContent=txt; s.classList.remove('in'); void s.offsetWidth; s.classList.add('in');
+  clearTimeout(_sayTimer); _sayTimer=setTimeout(()=>s.classList.remove('in'),ms);
+}
+function showCombo(n){
+  const st=$('.stage'); if(!st) return;
+  const c=document.createElement('div');
+  c.className='combo'; c.textContent = n>=10?'好开心 ×'+n : '连击 ×'+n;
+  st.appendChild(c); setTimeout(()=>c.remove(),1150);
+}
+/* 积分到账时：金币雨 + 宠物报喜 */
+function coinRain(){
+  const st=$('.stage'); if(!st) return;
+  for(let i=0;i<8;i++){
+    const c=document.createElement('div'); c.className='coinrain'; c.textContent='🪙';
+    c.style.left=(8+Math.random()*84).toFixed(1)+'%';
+    c.style.animationDelay=(i*90)+'ms';
+    st.appendChild(c); setTimeout(()=>c.remove(),2000+i*90);
+  }
+}
+function checkGain(){
+  const b=balance();
+  if(window._lastBal===undefined){ window._lastBal=b; return; }
+  if(b>window._lastBal && parseHash().role==='child'){
+    coinRain(); petSay(pick(SAY.gain),2600); sfx('coin');
+  }
+  window._lastBal=b;
+}
+/* 抚摸：按点在身上的位置给不同反应（鼻子/尾巴/头/身/爪/饱腹），2.2 秒内累计连击 */
+function heartBurst(st, emo, k){
+  emo.forEach((g,i)=>{
+    const h=document.createElement('div'); h.className='heartfx'; h.textContent=g;
+    h.style.setProperty('--hx',(Math.random()*105-52).toFixed(0)+'px');
+    h.style.setProperty('--d',(i*80)+'ms');
+    st.appendChild(h); setTimeout(()=>h.remove(),1500+i*80);
+  });
+}
+function patPet(el, ev){
+  const st=$('.stage'); if(!st) return;
+  if(window._holdDone){ window._holdDone=false; return; }
+  const img=st.querySelector('.petimg')||st;
+  const r=img.getBoundingClientRect();
+  const ry=r.height?((ev.clientY-r.top)/r.height):0.6;
+  const rx=r.width?((ev.clientX-r.left)/r.width):0.5;
+  let zone;
+  if(ry<0.26 && rx>0.34 && rx<0.66) zone='nose';
+  else if(rx>0.78 && ry>0.30) zone='tail';
+  else if(ry<0.42) zone='head';
+  else if(ry>0.80) zone='paw';
+  else zone='body';
+  if(zone==='body' && Date.now()<(window._fullUntil||0)) zone='full';
+  st.classList.remove('pat-nose','pat-tail','pat-head','pat-body','pat-paw','pat-full');
+  void st.offsetWidth; st.classList.add('pat-'+zone);
+  setTimeout(()=>st.classList.remove('pat-'+zone),900);
+
+  const emo = zone==='nose'?['✨','⭐','💫']
+    : zone==='tail'?['🌀','✨','💫']
+    : zone==='head'?['💗','💕','✨']
+    : zone==='paw'?['🐾','✨','⭐'] : ['✨','💫','💛'];
+  heartBurst(st, emo, 3);
+
+  const now=Date.now();
+  if(!window._combo || now-window._combo.t>2200) window._combo={n:0,t:now};
+  window._combo.n++; window._combo.t=now;
+  const n=window._combo.n;
+  if(n>=3) showCombo(n);
+  if(n>=10) petSay('别摸啦，痒痒～'); else petSay(pick(SAY[zone]||SAY.body));
+  bumpMood(zone==='full'?-2:8); logTouch();
+  if(n>=6 && n%3===0) sfx('happy'); else sfx('purr');
+}
+function bumpMood(v){
+  window._mood=Math.min(100,(window._mood??50)+v);
+  window._lastTouch=Date.now();
+  const st=$('.stage'); if(st){
+    if(window._mood>=80) st.classList.add('joy');
+    st.classList.remove('sleeping');
+  }
+}
+/* 久不互动：宠物犯困；心情随互动上涨、随时间回落 */
+setInterval(()=>{
+  window._mood=Math.max(0,(window._mood??50)-2);
+  const st=$('.stage'); if(!st) return;
+  st.classList.toggle('joy', window._mood>=80);
+  const idle=Date.now()-(window._lastTouch||Date.now());
+  if(idle>45*60*1000 && !st.classList.contains('sleeping')){
+    st.classList.add('sleeping'); petSay(pick(SAY.sleep),2600);
+  }
+}, 60*1000);
+/* 轻量音效（WebAudio 合成，无外部文件） */
+let AC=null;
+function sfx(kind){
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx) return;
+    AC=AC||new Ctx(); if(AC.state==='suspended') AC.resume();
+    const base=AC.currentTime;
+    const tone=(f1,f2,dur,g,delay)=>{
+      const o=AC.createOscillator(), gn=AC.createGain();
+      o.type='sine'; o.connect(gn); gn.connect(AC.destination);
+      const s=base+delay;
+      o.frequency.setValueAtTime(f1,s);
+      o.frequency.exponentialRampToValueAtTime(Math.max(40,f2),s+dur);
+      gn.gain.setValueAtTime(g,s);
+      gn.gain.exponentialRampToValueAtTime(.0008,s+dur);
+      o.start(s); o.stop(s+dur+.03);
+    };
+    if(kind==='coin'){ tone(920,1420,.13,.05,0); tone(1180,1780,.15,.045,.09); tone(1520,2080,.18,.04,.19); }
+    else if(kind==='level'){
+      [523,659,784,1047,1319,1568,1975].forEach((f,i)=>tone(f,f*1.04,.30,.05,i*.10));
+      [0,.40,.80].forEach(d=>tone(220,110,.16,.05,d));
+    }
+    else if(kind==='deny'){ tone(330,210,.18,.04,0); }
+    else if(kind==='happy'){ [880,1180,1560].forEach((f,i)=>tone(f,f*1.25,.16,.045,i*.07)); }
+    else if(kind==='purr'){
+      const o=AC.createOscillator(), gn=AC.createGain();
+      o.type='sawtooth'; o.frequency.setValueAtTime(58,base); o.connect(gn); gn.connect(AC.destination);
+      gn.gain.setValueAtTime(.0001,base);
+      gn.gain.exponentialRampToValueAtTime(.03,base+.22);
+      gn.gain.exponentialRampToValueAtTime(.0008,base+.9);
+      o.start(base); o.stop(base+.95);
+    }
+  }catch(e){}
+}
+function evolve(){
+  const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return;
+  const nd=need(pet.level);
+  if(pet.level>=8) return;
+  if(pet.pointsIn < nd){ toast('还差 '+(nd-pet.pointsIn)+' 分'); sfx('deny'); return; }
+  pet.level++; pet.pointsIn-=nd; pet.evolvedAt=Date.now();
+  DB._lastUp=Date.now(); window._lastUp=DB._lastUp; save();
+  sfx('level'); openModal({type:'evolve', pet});
+}
+function adopt(spId){
+  if(DB.pets.some(p=>p.speciesId===spId)) return;
+  const limit=DB.petLimit||3;
+  if(DB.pets.length>=limit){
+    toast(`最多领养 ${limit} 只，家长可在「设置 → 宠物」里提高上限`);
+    return;
+  }
+  const p={id:uid(),speciesId:spId,level:1,pointsIn:0,adoptedAt:Date.now()};
+  DB.pets.push(p); DB.activePet=p.id; save(); toast('已领养 '+SP(spId).name); render();
+}
+function switchPet(pid){ DB.activePet=pid; save(); render(); }
+function adjustPoints(delta,note){
+  if(balance()+delta<0){ toast('调整后余额为负，已阻止'); return; }
+  addLed('adjust',delta,'manual',note||'家长手动调整'); save(); render(); toast('已调整');
+}
+function resetPet(){
+  const pet=DB.pets.find(p=>p.id===DB.activePet);
+  pet.level=1; pet.pointsIn=0; pet.evolvedAt=0; save(); toast('已重置为 1 级'); render();
+}
+function clearPoints(){
+  const b=balance(); if(b>0){ addLed('clear',-b,'system','积分清零'); }
+  DB.pets.forEach(p=>p.pointsIn=0); save(); toast('积分已清零'); render();
+}
+
+/* ================= 5. 模态 ================= */
+let MODAL=null;
+function openModal(m){ MODAL=m; render(); }
+function closeModal(){ MODAL=null; render(); }
+function askPin(next,title='需要家长验证',force){
+  /* 已经进到家长端：不再二次要密码，直接执行；只有「从孩子端切进家长端」这一次要验证 */
+  if(!force && parseHash().role==='parent'){ next(); return; }
+  MODAL={type:'pin', next, title};
+  render();
+}
+
+/* ================= 6. 视图 ================= */
+function petImg(sp, lv){
+  return `<img class="petimg" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
+    data-base="${sp.base}" data-lv="${lv}"
+    onload="var a=this.parentNode&&this.parentNode.querySelector('.acc');if(a&&this.getAttribute('src').indexOf('_l')>=0&&this.naturalWidth>0){a.style.display='none';}"
+    onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb;var a=this.parentNode&&this.parentNode.querySelector('.acc');if(a)a.style.display='block';}"
+    alt="${esc(sp.name)}" draggable="false" data-act="poke">`;
+}
+function petCard(){
+  const pet=DB.pets.find(p=>p.id===DB.activePet);
+  if(!pet) return `<div class="card"><div class="empty">还没有宠物，去图鉴领养一只吧</div>
+    <button class="btn pri block" data-act="go" data-to="#child/pet/atlas">去图鉴</button></div>`;
+  const sp=SP(pet.speciesId), nd=need(pet.level), pct=nd?Math.min(100,Math.round(pet.pointsIn/nd*100)):100;
+  const upCls=(Date.now()-(DB._lastUp||0)<2000)?' justup':'';
+  return `
+  <div class="hero">
+    <div class="stage lv${pet.level}${upCls}">
+      ${upCls?'<div class="flash"></div>':''}
+      <div class="spot"></div>
+      <div class="bk b1"></div><div class="bk b2"></div><div class="bk b3"></div>
+      <div class="aura"></div>
+      <div class="beam"></div>
+      ${pet.level>=8?'<div class="halo"></div>':''}
+      ${pet.level>=5?'<div class="ring-glow"></div>':''}
+      <div class="magicring"></div>
+      <div class="magicring2"></div>
+      <div class="spark" style="left:26%;top:28%"></div>
+      <div class="spark" style="left:74%;top:24%;animation-delay:.9s"></div>
+      <div class="spark" style="left:22%;top:64%;animation-delay:1.7s"></div>
+      <div class="spark" style="left:78%;top:60%;animation-delay:2.4s"></div>
+      ${pet.level>=5?['✦','✧','⭐','✨','💫'].map((s,i)=>
+        `<div class="stardrop" style="left:${8+i*19}%;animation-delay:${(i*1.3).toFixed(1)}s">${s}</div>`).join(''):''}
+      ${pet.level>=7?'<div class="orbit"><span>✨</span><span>⭐</span><span>💫</span><span>🌟</span></div>':''}
+      ${petImg(sp, pet.level)}
+      <div class="glint g1"></div><div class="glint g2"></div>
+      ${HAS_FORMS.has(sp.base)?'':fxLayer(pet.level)}
+      <div class="bub" style="left:15%;top:60%">💗</div>
+      <div class="bub" style="left:85%;top:46%;animation-delay:1.1s">✨</div>
+      <div class="bub" style="left:21%;top:26%;animation-delay:2.2s">🎵</div>
+      <div class="bub" style="left:79%;top:68%;animation-delay:3.1s">🍀</div>
+      <div class="lv-badge">Lv${pet.level} · ${LEVEL_NAME[pet.level-1]}</div>
+    </div>
+    <div class="nametag">🐾 ${esc(sp.name)} <span class="fam">${sp.fam}</span></div>
+    <div class="muted" style="margin-top:6px;">${pet.level>=8?'已满级 · 传说形态':'距 Lv'+(pet.level+1)+' 还需 '+(nd-pet.pointsIn)+' 分'}</div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="between" style="margin-top:6px;font-size:12px;color:var(--ink3);">
+      <span>${pet.pointsIn} / ${nd||'—'}</span><span>可用积分 <b style="color:var(--money)">${balance()}</b></span>
+    </div>
+    <div class="feed">
+      <button class="btn" data-act="feed" data-n="10" ${balance()<10||pet.level>=8?'disabled':''}>投入 10 分</button>
+      <button class="btn mint" data-act="feedall" ${balance()<=0||pet.level>=8?'disabled':''}>全部投入</button>
+    </div>
+    <button class="btn pri block" style="margin-top:10px;" data-act="evolve"
+      ${pet.pointsIn>=need(pet.level)&&pet.level<8?'':'disabled'}>升级</button>
+  </div>`;
+}
+
+function viewTasks(){
+  ensureToday();
+  const list=todayList();
+  const done=list.filter(x=>x.i.state==='approved').length;
+  const pend=list.filter(x=>['pending','rejected'].includes(x.i.state)).length;
+  return `
+  <div class="kpi">
+    <div><div class="v">${done}/${list.length}</div><div class="l">今日完成</div></div>
+    <div><div class="v">${pend}</div><div class="l">待完成</div></div>
+    <div><div class="v">${balance()}</div><div class="l">可用积分</div></div>
+  </div>
+  <h2>今日任务</h2>
+  ${list.length?list.map(({t,i})=>{
+    const late=isLate(t,i);
+    const st=i.state;
+    const tag = st==='approved'?`<span class="chip mint">已通过 +${t.points}</span>`
+      : st==='submitted'?`<span class="chip blue">待家长审核</span>`
+      : st==='rejected'?`<span class="chip red">被驳回：${esc(i.reason||'')}</span>`
+      : late?`<span class="chip soft">已超时 · 可补交</span>`:`<span class="chip">待完成</span>`;
+    return `<div class="task">
+      <div class="ico">${({学习:'📖',家务:'🧹',运动:'🏃',阅读:'📚',自理:'🪥'})[t.cat]||'⭐'}</div>
+      <div class="body">
+        <div class="t">${esc(t.title)}</div>
+        <div class="meta">${tag}<span>截止 ${t.dueTime}</span></div>
+      </div>
+      <div class="side">
+        <div class="pt">+${t.points}</div>
+        ${st==='pending'||st==='rejected'?`<button class="btn sm pri" style="margin-top:8px" data-act="submit" data-id="${i.id}">提交</button>`:''}
+      </div>
+    </div>`;
+  }).join(''):`<div class="card"><div class="empty">今天没有任务，休息一下 ☕</div></div>`}
+  <h3>快捷入口</h3>
+  <div class="row">
+    <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet">宠物中心</button>
+    <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/me/calendar">打卡日历</button>
+  </div>`;
+}
+
+function viewPet(){
+  const pet=DB.pets.find(p=>p.id===DB.activePet);
+  return `
+  <h2>宠物中心</h2>
+  ${petCard()}
+  <h3>我的宠物 (${DB.pets.length})</h3>
+  <div class="atlas">
+    ${DB.pets.map(p=>{const sp=SP(p.speciesId);const s=54+LEVEL_SCALE[p.level-1]*12;
+      return `<div class="sp ${p.id===DB.activePet?'cur':''}" data-act="usepet" data-id="${p.id}">
+      <img class="ei" src="${lvImg(sp,p.level)}" data-fb="${sp.img}"
+        onerror="this.onerror=null;this.src=this.dataset.fb"
+        alt="${esc(sp.name)}" style="width:${s}px;height:${s}px" draggable="false">
+      <div class="nm">${esc(sp.name)}</div><div class="lv">Lv${p.level} · ${LEVEL_NAME[p.level-1]}</div>
+    </div>`;}).join('')}
+    <div class="sp" data-act="go" data-to="#child/pet/atlas" style="display:flex;flex-direction:column;justify-content:center;">
+      <div class="e" style="color:var(--ink3)">＋</div><div class="nm">去领养</div>
+    </div>
+  </div>
+  <h3>升级所需</h3>
+  <div class="card" style="padding:12px 16px;">
+    <div class="muted">Lv1→2 50 分 · 2→3 80 · 3→4 120 · 4→5 170 · 5→6 230 · 6→7 310 · 7→8 410</div>
+    <div class="muted" style="margin-top:6px;">升满一只共需 1370 分，每只宠物独立计；当前可用 ${balance()} 分</div>
+  </div>`;
+}
+
+function viewAtlas(){
+  const limit=DB.petLimit||3, full=DB.pets.length>=limit;
+  return `<h2>宠物图鉴 <span class="muted" style="font-size:13px">${DB.pets.length}/${limit}</span></h2>
+  ${full?`<div class="tipbar">已领养 ${limit} 只（上限）。想多养，让家长在「设置 → 宠物领养上限」里调高。</div>`:''}
+  <div class="atlas">
+    ${SPECIES.map((sp,idx)=>{
+      const own=DB.pets.find(p=>p.speciesId===sp.id);
+      return `<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
+        <img class="ei" src="${lvImg(sp, own?own.level:1)}" data-fb="${sp.img}"
+          onerror="this.onerror=null;this.src=this.dataset.fb"
+          alt="${esc(sp.name)}" draggable="false">
+        <div class="nm">${esc(sp.name)}</div>
+        <div class="lv">${own?'Lv'+own.level:'未领养'}</div>
+        <span class="sp-eye" data-act="forms" data-sp="${sp.id}">形态</span>
+      </div>`;
+    }).join('')}
+  </div>
+  <div class="row" style="gap:8px;margin-top:12px;">
+    <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet/wall">收藏墙 & 徽章</button>
+    <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet">回到宠物</button>
+  </div>
+  <div class="muted" style="margin-top:10px;">点未领养的宠物可以直接领养；领养后独立计分、独立升级。</div>`;
+}
+
+/* ---- 收藏墙与徽章 ---- */
+const BADGES = [
+  ['first','第一次完成任务'],['ten','完成 10 个任务'],['fifty','完成 50 个任务'],
+  ['streak3','连续打卡 3 天'],['streak7','连续打卡 7 天'],
+  ['lv3','宠物升到 Lv3'],['lv5','宠物升到 Lv5'],['lv8','养出 Lv8 传说形态'],
+  ['three','领养 3 只宠物'],['five','领养 5 只宠物'],
+  ['pat','抚摸宠物 100 次'],['redeem','兑换过一次奖励']
+];
+function badgeState(){
+  const done=DB.instances.filter(i=>i.state==='approved').length;
+  const maxLv=Math.max(0,...DB.pets.map(p=>p.level));
+  const touched=(DB.touches||[]).reduce((a,b)=>a+b.n,0);
+  const sr=streak();
+  const map={first:done>=1,ten:done>=10,fifty:done>=50,streak3:sr>=3,streak7:sr>=7,
+    lv3:maxLv>=3,lv5:maxLv>=5,lv8:maxLv>=8,
+    three:DB.pets.length>=3,five:DB.pets.length>=5,
+    pat:touched>=100,redeem:DB.redemptions.length>=1};
+  return BADGES.map(([k,n])=>({k,n,ok:!!map[k]}));
+}
+function viewWall(){
+  const bs=badgeState(), got=bs.filter(b=>b.ok).length;
+  return `<h2 class="between">宠物收藏墙
+    <button class="btn sm ghost" data-act="go" data-to="#child/pet/atlas">去图鉴</button></h2>
+  <div class="kpi">
+    <div><div class="v">${DB.pets.length}<span style="font-size:12px;color:#9a8b7d">/${DB.petLimit||3}</span></div><div class="l">已领养</div></div>
+    <div><div class="v">${got}<span style="font-size:12px;color:#9a8b7d">/${bs.length}</span></div><div class="l">徽章</div></div>
+    <div><div class="v">Lv${Math.max(1,...DB.pets.map(p=>p.level))}</div><div class="l">最高等级</div></div>
+  </div>
+  <h3>我的宠物</h3>
+  <div class="wall">
+    ${DB.pets.length?DB.pets.map(p=>{
+      const sp=SP(p.speciesId), nd=need(p.level), pct=nd?Math.min(100,Math.round(p.pointsIn/nd*100)):100;
+      return `<div class="wcard ${p.id===DB.activePet?'on':''}" data-act="switchpet" data-id="${p.id}">
+        <img src="${lvImg(sp,p.level)}" data-fb="${sp.img}" data-base="${sp.base}" data-lv="${p.level}"
+          onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
+          alt="${esc(sp.name)}" draggable="false">
+        <div class="wn">${esc(sp.name)}</div>
+        <div class="wl">Lv${p.level} · ${LEVEL_NAME[p.level-1]||''}</div>
+        <div class="wp"><i style="width:${p.level>=8?100:pct}%"></i></div>
+      </div>`;
+    }).join(''):'<div class="empty">还没有宠物，去图鉴领养一只</div>'}
+  </div>
+  <h3>成就徽章 <span class="muted" style="font-size:13px">${got}/${bs.length}</span></h3>
+  <div class="bgs">
+    ${bs.map(b=>`<div class="bg ${b.ok?'on':''}"><div class="bi">${b.ok?'🏅':'🔒'}</div><div class="bn">${b.n}</div></div>`).join('')}
+  </div>
+  <div class="muted" style="margin-top:12px;">点墙上的宠物可以切成当前出战；徽章随数据自动点亮，不用手动领。</div>`;
+}
+
+function viewPoints(){
+  const rows=[...DB.ledger].sort((a,b)=>b.ts-a.ts);
+  const types={task:'任务得分',feed:'投入宠物',evolve:'宠物升级',adjust:'家长调整',clear:'积分清零',bonus:'奖励',redeem:'兑换奖励',refund:'兑换退回'};
+  return `<div class="kpi">
+    <div><div class="v">${balance()}</div><div class="l">当前积分</div></div>
+    <div><div class="v">${DB.ledger.filter(l=>l.delta>0).length}</div><div class="l">收入笔数</div></div>
+  </div>
+  <h2>积分明细</h2>
+  <div class="card" style="padding:4px 16px;">
+    ${rows.length?rows.map(l=>`<div class="led">
+      <div class="d1"><div class="nm">${types[l.type]||l.type}${l.note?' · '+esc(l.note):''}</div>
+        <div class="tm">${new Date(l.ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</div></div>
+      <div class="v ${l.delta>0?'p':'m'}">${l.delta>0?'+':''}${l.delta}</div>
+    </div>`).join(''):'<div class="empty">还没有积分记录</div>'}
+  </div>`;
+}
+
+function viewCalendar(){
+  const now=new Date(); const base=new Date(now.getFullYear(), now.getMonth()+UI.monthOffset, 1);
+  const y=base.getFullYear(), m=base.getMonth();
+  const first=new Date(y,m,1), days=new Date(y,m+1,0).getDate();
+  const startWd=first.getDay();
+  const cells=[];
+  for(let i=0;i<startWd;i++) cells.push('<div class="d" style="background:transparent"></div>');
+  for(let d=1;d<=days;d++){
+    const ds=`${y}-${pad(m+1)}-${pad(d)}`;
+    const list=DB.instances.filter(i=>i.date===ds);
+    let cls='';
+    if(list.length){
+      const ok=list.filter(i=>i.state==='approved').length;
+      const miss=list.filter(i=>i.state==='missed').length;
+      cls = miss? 'miss' : ok===list.length? 'full' : ok>0? 'part':'';
+    }
+    if(ds===today()) cls+=' today';
+    cells.push(`<div class="d ${cls}">${d}</div>`);
+  }
+  const monthStat = DB.instances.filter(i=>i.date.startsWith(`${y}-${pad(m+1)}`)&&i.state==='approved').length;
+  return `<h2 class="between">打卡日历
+    <span><button class="btn sm ghost" data-act="cal" data-d="-1">‹</button>
+    <button class="btn sm ghost" data-act="cal" data-d="1">›</button></span></h2>
+    <div class="card">
+      <div class="between"><b>${y} 年 ${m+1} 月</b><span class="muted">本月完成 ${monthStat} 次</span></div>
+      <div class="cal">
+        ${['日','一','二','三','四','五','六'].map(w=>`<div class="wd">${w}</div>`).join('')}
+        ${cells.join('')}
+      </div>
+      <div class="muted" style="margin-top:10px;">绿=全部完成 · 黄=部分完成 · 红=有逾期</div>
+    </div>`;
+}
+
+function viewMe(){
+  return `<h2>我的</h2>
+  <div class="card">
+    <div class="row"><div class="avatar">${DB.child.avatar}</div>
+      <div><div style="font-size:17px;font-weight:600">${esc(DB.child.name)}</div>
+      <div class="muted">${DB.child.age} 岁 · 连续打卡 ${streak()} 天</div></div></div>
+    <div class="hr"></div>
+    <div class="between"><span>累计获得</span><span class="money">${DB.ledger.filter(l=>l.delta>0).reduce((a,b)=>a+b.delta,0)} 分</span></div>
+    <div class="between" style="margin-top:8px;"><span>拥有宠物</span><span>${DB.pets.length} 只</span></div>
+    <div class="between" style="margin-top:8px;"><span>最高等级</span><span>Lv${Math.max(...DB.pets.map(p=>p.level),1)}</span></div>
+  </div>
+  <h3>更多</h3>
+  <div class="row" style="margin-bottom:10px;">
+    <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/me/rewards">🎁 积分兑换</button>
+    <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/points">积分明细</button>
+  </div>
+  <div class="row" style="margin-bottom:10px;">
+    <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/me/calendar">打卡日历</button>
+  </div>
+  <button class="btn block ghost" data-act="export">导出数据（备份）</button>`;
+}
+/* ---- 积分兑换（孩子端） ---- */
+function viewRewards(){
+  const list=DB.rewards.filter(r=>r.active!==false);
+  const bal=balance();
+  const mine=DB.redemptions.filter(r=>r.status==='pending');
+  return `<h2 class="between">积分兑换 <span class="muted" style="font-size:13px">可用 ${bal} 分</span></h2>
+  ${mine.length?`<div class="card" style="padding:14px 16px;margin-bottom:12px;">
+    <div class="between"><b>等待家长兑现</b><span class="chip amber">${mine.length} 个</span></div>
+    ${mine.map(r=>`<div class="between" style="margin-top:8px;">
+      <span>${r.emoji} ${esc(r.name)}</span><span class="muted">${r.cost} 分</span></div>`).join('')}
+  </div>`:''}
+  <div class="rg">
+    ${list.length?list.map(r=>{const ok=bal>=r.cost;return `<div class="reward ${ok?'':'dis'}">
+      <div class="em">${r.emoji}</div>
+      <div class="nm">${esc(r.name)}</div>
+      <div class="cost">🪙 ${r.cost} 分</div>
+      ${r.note?`<div class="nt">${esc(r.note)}</div>`:''}
+      <button class="btn sm ${ok?'pri':'ghost'} block" data-act="redeem" data-id="${r.id}" ${ok?'':'disabled'}>${ok?'兑换':'还差 '+(r.cost-bal)+' 分'}</button>
+    </div>`;}).join(''):'<div class="card"><div class="empty">家长还没有设置奖励</div></div>'}
+  </div>
+  <div class="muted" style="margin-top:12px;">兑换会先扣分，家长确认兑现后生效；家长退回会还分。</div>`;
+}
+
+/* ---- 奖励管理（家长端） ---- */
+function viewRewardManage(){
+  return `<h2 class="between">奖励管理 <button class="btn sm pri" data-act="newreward">＋ 新建</button></h2>
+  <div class="muted" style="margin-bottom:12px;">孩子用积分兑换这里设的奖励，兑换后要你确认才兑现。</div>
+  ${DB.rewards.map(r=>`<div class="task">
+    <div class="ico">${r.emoji}</div>
+    <div class="body"><div class="t">${esc(r.name)}</div>
+      <div class="meta"><span>需要 ${r.cost} 分</span>${r.note?`<span>${esc(r.note)}</span>`:''}</div></div>
+    <div class="row" style="gap:6px;flex:none;">
+      <button class="btn sm ghost" data-act="editreward" data-id="${r.id}">改</button>
+      <button class="btn sm danger" data-act="delreward" data-id="${r.id}">删</button>
+    </div></div>`).join('')||'<div class="card"><div class="empty">还没有奖励，点右上角新建</div></div>'}`;
+}
+
+function viewRedemptionQueue(){
+  const list=DB.redemptions.filter(r=>r.status==='pending').sort((a,b)=>b.ts-a.ts);
+  if(!list.length) return '';
+  return `<h3>兑换申请</h3>`+list.map(r=>`<div class="task">
+    <div class="ico">${r.emoji}</div>
+    <div class="body"><div class="t">${esc(r.name)}</div>
+      <div class="meta"><span>${new Date(r.ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>
+      <span class="chip amber">已扣 ${r.cost} 分</span></div></div>
+    <div class="row" style="gap:6px;flex:none;">
+      <button class="btn sm mint" data-act="reddone" data-id="${r.id}">已兑现</button>
+      <button class="btn sm danger" data-act="redback" data-id="${r.id}">退回分</button>
+    </div></div>`).join('');
+}
+
+function streak(){
+  let n=0; const d=new Date();
+  for(let k=1;k<400;k++){
+    const ds=fmt(d); const list=DB.instances.filter(i=>i.date===ds);
+    if(list.length && list.every(i=>i.state==='approved')) n++; else if(k>1) break;
+    d.setDate(d.getDate()-1);
+  }
+  return n;
+}
+
+/* ---- 家长端 ---- */
+function viewParentHome(){
+  const list=todayList();
+  const done=list.filter(x=>x.i.state==='approved').length;
+  const wait=DB.instances.filter(i=>i.state==='submitted').length;
+  const kids=DB.tasks.length;
+  return `<div class="card" style="background:var(--head);">
+    <div style="font-size:13px;color:var(--ink3)">今日概览</div>
+    <div class="row" style="margin-top:8px;justify-content:space-between;">
+      <div><div style="font-size:24px;font-weight:700">${done}/${list.length}</div><div class="muted">已完成</div></div>
+      <div><div style="font-size:24px;font-weight:700">${wait}</div><div class="muted">待审核</div></div>
+      <div><div style="font-size:24px;font-weight:700">${kids}</div><div class="muted">任务数</div></div>
+      <div><div style="font-size:24px;font-weight:700">${balance()}</div><div class="muted">可用积分</div></div>
+    </div>
+  </div>
+  <h3>快捷操作</h3>
+  <div class="row"><button class="btn pri" style="flex:1" data-act="go" data-to="#parent/audit">审核 (${wait})</button>
+  <button class="btn ghost" style="flex:1" data-act="newtask">新建任务</button></div>
+  <h3>孩子</h3>
+  <div class="card"><div class="row"><div class="avatar">${DB.child.avatar}</div>
+    <div style="flex:1"><div style="font-weight:600">${esc(DB.child.name)}</div>
+    <div class="muted">本周完成 ${weekDone()} 次</div></div>
+    <span class="chip mint">正常</span></div></div>`;
+}
+function weekDone(){
+  const now=new Date(); let n=0;
+  for(let k=0;k<7;k++){ const d=new Date(now); d.setDate(d.getDate()-k);
+    n+=DB.instances.filter(i=>i.date===fmt(d)&&i.state==='approved').length; }
+  return n;
+}
+function viewTaskManage(){
+  return `<h2 class="between">任务管理
+    <button class="btn sm pri" data-act="newtask">＋ 新建</button></h2>
+  ${DB.tasks.map(t=>`<div class="task">
+    <div class="ico">${({学习:'📖',家务:'🧹',运动:'🏃',阅读:'📚',自理:'🪥'})[t.cat]||'⭐'}</div>
+    <div class="body"><div class="t">${esc(t.title)}</div>
+      <div class="meta"><span>${cycleText(t)}</span><span>截止 ${t.dueTime}</span>${t.needAudit?'<span class="chip blue">需审核</span>':'<span class="chip">免审</span>'}</div>
+    </div>
+    <div class="side"><div class="pt">+${t.points}</div>
+      <div class="row" style="gap:6px;margin-top:6px;justify-content:flex-end;">
+        <button class="btn sm ghost" data-act="edittask" data-id="${t.id}">改</button>
+        <button class="btn sm danger" data-act="deltask" data-id="${t.id}">删</button>
+      </div></div>
+  </div>`).join('')}`;
+}
+function cycleText(t){
+  const c=t.cycle;
+  if(c.type==='daily') return '每天';
+  if(c.type==='weekly') return '每周 '+c.days.map(d=>['日','一','二','三','四','五','六'][d]).join('、');
+  if(c.type==='monthly') return '每月 '+c.dom+' 日';
+  if(c.type==='once') return '一次性';
+  if(c.type==='interval') return '每 '+c.n+' 天';
+  return '';
+}
+/* ---- 任务模板库（家长一键套用） ---- */
+const TPLS=[
+  {title:'晨读 15 分钟',cat:'学习',points:15,cycle:{type:'daily'}},
+  {title:'口算 20 道',cat:'学习',points:10,cycle:{type:'daily'}},
+  {title:'读英语 15 分钟',cat:'学习',points:12,cycle:{type:'daily'}},
+  {title:'抄写生字 1 页',cat:'学习',points:12,cycle:{type:'daily'}},
+  {title:'练字 10 分钟',cat:'学习',points:10,cycle:{type:'daily'}},
+  {title:'整理错题 1 道',cat:'学习',points:10,cycle:{type:'weekly',days:[1,3,5]}},
+  {title:'背诵古诗 1 首',cat:'学习',points:15,cycle:{type:'weekly',days:[2,4]}},
+  {title:'亲子阅读 20 分钟',cat:'阅读',points:15,cycle:{type:'daily'}},
+  {title:'收拾书桌',cat:'家务',points:8,cycle:{type:'daily'}},
+  {title:'洗碗',cat:'家务',points:6,cycle:{type:'daily'}},
+  {title:'倒垃圾',cat:'家务',points:5,cycle:{type:'daily'}},
+  {title:'叠衣服',cat:'家务',points:8,cycle:{type:'weekly',days:[3,6]}},
+  {title:'跳绳 100 下',cat:'运动',points:12,cycle:{type:'daily'}},
+  {title:'户外活动 30 分钟',cat:'运动',points:15,cycle:{type:'daily'}},
+  {title:'眼保健操',cat:'习惯',points:5,cycle:{type:'daily'}},
+  {title:'21:30 前上床睡觉',cat:'习惯',points:10,cycle:{type:'daily'}}
+];
+function tplDue(){
+  const d=new Date();
+  const end=new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,50).getTime();
+  const t=new Date(Math.min(d.getTime()+120*60000,end));
+  return pad(t.getHours())+':'+pad(t.getMinutes());
+}
+function addTpl(i){
+  const t=TPLS[i]; if(!t) return 'no';
+  if(DB.tasks.some(x=>x.title===t.title)) return 'dup';
+  DB.tasks.push({id:uid(),title:t.title,cat:t.cat,points:t.points,
+    cycle:JSON.parse(JSON.stringify(t.cycle)),dueTime:tplDue(),
+    needAudit:true,active:true,startDate:today()});
+  return 'ok';
+}
+function viewAudit(){
+  const list=DB.instances.filter(i=>i.state==='submitted')
+    .sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0));
+  return `${viewRedemptionQueue()}<h2 class="between">审核队列 <span class="muted" style="font-size:13px">${list.length} 条待处理</span></h2>
+  ${list.length?list.map(i=>{const t=taskById(i.taskId)||{title:'（任务已删除）',points:0};
+    return `<div class="task">
+      <div class="ico">📨</div>
+      <div class="body"><div class="t">${esc(t.title)}</div>
+        <div class="meta"><span>提交 ${new Date(i.submittedAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>
+        <span class="chip mint">建议 +${t.points}</span></div></div>
+      <div class="row" style="gap:6px;flex:none;">
+        <button class="btn sm mint" data-act="approve" data-id="${i.id}">通过</button>
+        <button class="btn sm danger" data-act="reject" data-id="${i.id}">驳回</button>
+      </div></div>`;}).join(''):'<div class="card"><div class="empty">暂无待审核任务 🎉</div></div>'}`;
+}
+function syncTip(){
+  const d=DB.lastBackupAt||0;
+  if(!d) return '<span style="color:var(--red-t)">还没备份过。建议现在点「生成同步码」，把码存到微信收藏或备忘录——换手机/清缓存前就靠它。</span>';
+  const days=Math.floor((Date.now()-d)/86400000);
+  if(days>=7) return '<span style="color:var(--red-t)">已 '+days+' 天没备份了。花 10 秒点「生成同步码」存一份，别等换设备才发现数据带不走。</span>';
+  return '上次备份：'+(days<=0?'今天':days+' 天前')+'。同步码用于在两台设备之间搬数据，不需要账号。';
+}
+function viewParentMore(){
+  return `<h2>设置</h2>
+  <h3>积分</h3>
+  <div class="card" style="padding:14px 16px;">
+    <div class="between" style="margin-bottom:8px;"><span>随意加减分</span><span class="muted">当前余额 ${balance()}</span></div>
+    <div class="row" style="gap:8px;">
+      <input id="adjv" class="inp" type="number" inputmode="numeric" placeholder="输入分数，如 50 或 -20">
+      <button class="btn pri" data-act="adjgo" style="flex:none;min-width:92px;">记一笔</button>
+    </div>
+    <div class="muted" style="margin-top:8px;">正数加分、负数扣分；会写进积分明细（家长调整）。</div>
+    <div class="hr"></div>
+    <div class="row" style="gap:8px;">
+      <button class="btn ghost" style="flex:1" data-act="adj" data-d="20">＋20 分</button>
+      <button class="btn ghost" style="flex:1" data-act="adj" data-d="-10">－10 分</button>
+      <button class="btn ghost" style="flex:1" data-act="go" data-to="#parent/more/ledger">明细</button>
+    </div>
+  </div>
+  <h3>奖励</h3>
+  <button class="btn ghost block" data-act="go" data-to="#parent/more/rewards" style="margin-bottom:10px;">奖励管理（${DB.rewards.length} 个）</button>
+  <h3>宠物</h3>
+  <div class="card" style="padding:14px 16px;">
+    <div class="between"><span>领养上限</span>
+      <span class="row" style="gap:6px">
+        <button class="btn sm ghost" data-act="petlimit" data-d="-1">－</button>
+        <b style="min-width:44px;text-align:center">${DB.petLimit||3} 只</b>
+        <button class="btn sm ghost" data-act="petlimit" data-d="1">＋</button>
+      </span></div>
+    <div class="muted" style="margin-top:6px;">当前已领养 ${DB.pets.length} 只。默认 3 只，1~50 可调；调低不会收走已领养的宠物，只是不许再新增。</div>
+    <div class="hr"></div>
+    <div class="between"><span>自动升级</span>
+      <button class="btn sm ${DB.autoEvolve?'mint':'ghost'}" data-act="toggleauto">${DB.autoEvolve?'已开启':'关闭'}</button></div>
+    <div class="muted" style="margin-top:8px;">默认由孩子手动点升级；开启后积分够即自动进化。</div>
+    <div class="hr"></div>
+    <button class="btn danger block" data-act="resetpet">重置当前宠物进度</button>
+  </div>
+  <h3>危险操作</h3>
+  <button class="btn danger block" data-act="clearpts" style="margin-bottom:10px;">清零全部积分</button>
+  <h3>安全</h3>
+  <button class="btn ghost block" data-act="setpin" style="margin-bottom:10px;">修改家长验证码（当前 ${DB.pin}）</button>
+  <h3>任务</h3>
+  <button class="btn ghost block" data-act="tplopen" style="margin-bottom:10px;">任务模板库（一键套用）</button>
+  <h3>云同步（GitHub Pages）</h3>
+  <div class="card" style="padding:14px 16px;">
+    <div class="between"><span>数据仓库</span><b class="muted" style="font-size:12px">${GH.owner}/${GH.repo}</b></div>
+    <div class="row" style="gap:8px;margin-top:8px;">
+      <input id="ghtok" class="inp" type="password" autocomplete="off" placeholder="粘贴 GitHub 令牌（ghp_ 开头）">
+      <button class="btn pri" data-act="ghsave" style="flex:none;min-width:76px;">保存</button>
+    </div>
+    <div class="row" style="gap:8px;margin-top:8px;">
+      <button class="btn ghost" style="flex:1" data-act="ghpush">立即上传</button>
+      <button class="btn ghost" style="flex:1" data-act="ghpull">立即拉取</button>
+      <button class="btn ghost" style="flex:1" data-act="ghtoggle">${cloudAuto()?'自动：开':'自动：关'}</button>
+    </div>
+    <div class="muted" style="margin-top:8px;">${cloudTip()}</div>
+    <div class="muted" style="margin-top:6px;">令牌只存在这台设备的浏览器里，不会写进页面代码；手机、平板、电脑填同一个令牌，就共用同一份数据。</div>
+  </div>
+  <h3>数据</h3>
+  <button class="btn ghost block" data-act="go" data-to="#parent/more/report" style="margin-bottom:10px;">本周学习报告</button>
+  <button class="btn ghost block" data-act="export" style="margin-bottom:10px;">导出备份 JSON</button>
+  <button class="btn ghost block" data-act="import" style="margin-bottom:10px;">导入备份</button>
+  <div class="row" style="gap:8px;">
+    <button class="btn ghost" style="flex:1" data-act="syncmake">生成同步码</button>
+    <button class="btn ghost" style="flex:1" data-act="syncapply">粘贴同步码</button>
+  </div>
+  <div class="muted" style="margin-top:8px;">${syncTip()}${memoryOnly?'<div style="margin-top:10px;color:var(--red-t)">当前环境无法写入本地存储，数据仅保存在内存中，关闭页面会丢失。</div>':''}</div>`;
+}
+/* ---------- 本周学习报告 ---------- */
+function logTouch(){
+  const d=today();
+  if(!Array.isArray(DB.touches)) DB.touches=[];
+  const last=DB.touches[DB.touches.length-1];
+  if(last && last.d===d) last.n++; else DB.touches.push({d,n:1});
+  if(DB.touches.length>90) DB.touches.shift();
+  save();
+}
+function weekStat(){
+  const now=new Date(); const dow=(now.getDay()+6)%7;
+  const dates=[];
+  for(let i=0;i<7;i++){ const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow+i); dates.push(fmt(d)); }
+  const insts=DB.instances.filter(i=>dates.includes(i.date));
+  const done=insts.filter(i=>i.state==='approved').length;
+  const sub=insts.filter(i=>i.state==='submitted').length;
+  const pend=insts.filter(i=>['pending','rejected','missed'].includes(i.state)).length;
+  const led=DB.ledger.filter(l=>dates.includes(fmt(new Date(l.ts))));
+  const gain=led.filter(l=>l.delta>0&&l.type!=='feed').reduce((a,b)=>a+b.delta,0);
+  const feed=led.filter(l=>l.type==='feed').reduce((a,b)=>a+b.delta,0);
+  const redeem=led.filter(l=>l.type==='redeem').reduce((a,b)=>a+b.delta,0);
+  const byDate=dates.map(d=>insts.filter(i=>i.date===d&&i.state==='approved').length);
+  const tMap={}; (DB.touches||[]).forEach(t=>{ tMap[t.d]=t.n; });
+  const tByDate=dates.map(d=>tMap[d]||0);
+  return {dates,done,sub,pend,gain,feed,redeem,byDate,tByDate,
+    comboDays:tByDate.filter(n=>n>=5).length};
+}
+function viewReport(){
+  const s=weekStat(), maxDone=Math.max(1,...s.byDate), wk=['一','二','三','四','五','六','日'];
+  const total=s.done+s.sub+s.pend, rate=total?Math.round(s.done/total*100):0;
+  const net=s.gain+s.feed+s.redeem;
+  return `<h2>本周学习报告</h2>
+  <div class="muted" style="margin-bottom:10px;">${s.dates[0]} ~ ${s.dates[6]}</div>
+  <div class="rep3">
+    <div class="ri"><div class="rv">${s.done}</div><div class="rl">完成任务</div></div>
+    <div class="ri"><div class="rv">${s.gain}</div><div class="rl">本周得分</div></div>
+    <div class="ri"><div class="rv">${s.comboDays}</div><div class="rl">互宠天数</div></div>
+  </div>
+  <h3>每天完成情况</h3>
+  <div class="card" style="padding:14px 12px 8px;">
+    <div class="bar7">
+      ${s.byDate.map((n,i)=>`<div class="col">
+        <div class="cw" style="height:${Math.round(n/maxDone*84)+10}px"><span>${n}</span></div>
+        <div class="cd">${wk[i]}</div></div>`).join('')}
+    </div>
+  </div>
+  <h3>积分去向</h3>
+  <div class="card" style="padding:12px 16px;">
+    <div class="between" style="padding:6px 0;"><span>任务与奖励得分</span><b style="color:var(--money)">+${s.gain}</b></div>
+    <div class="between" style="padding:6px 0;"><span>投入宠物（已花）</span><b style="color:#C2643F">${s.feed}</b></div>
+    <div class="between" style="padding:6px 0;"><span>兑换奖励</span><b style="color:#8A6BB5">${s.redeem}</b></div>
+    <div class="hr"></div>
+    <div class="between"><span>本周结余</span><b>${net>=0?'+':''}${net}</b></div>
+  </div>
+  <h3>任务进度</h3>
+  <div class="card" style="padding:12px 16px;">
+    <div class="between" style="padding:6px 0;"><span>已完成</span><b>${s.done} 个</b></div>
+    <div class="between" style="padding:6px 0;"><span>待家长审核</span><b>${s.sub} 个</b></div>
+    <div class="between" style="padding:6px 0;"><span>未提交</span><b>${s.pend} 个</b></div>
+    <div class="bar" style="margin-top:8px;"><i style="width:${rate}%"></i></div>
+    <div class="muted" style="margin-top:6px;">完成率 ${rate}%</div>
+  </div>
+  <div class="muted" style="margin-top:12px;">口径：本周一至今天；「互宠天数」= 当天摸宠物 ≥5 次的日数。</div>
+  <button class="btn ghost block" style="margin-top:12px" data-act="go" data-to="#parent/more">返回设置</button>`;
+}
+
+/* ---------- 跨设备同步码（不依赖账号） ---------- */
+const b64e = s => btoa(unescape(encodeURIComponent(s)));
+const b64d = s => decodeURIComponent(escape(atob(s)));
+function makeSyncCode(){ try{ return 'XC1:'+b64e(JSON.stringify(DB)); }catch(e){ return ''; } }
+function parseSyncCode(str){
+  const s=String(str||'').trim().replace(/\s+/g,'');
+  if(!s.startsWith('XC1:')) return null;
+  try{
+    const d=JSON.parse(b64d(s.slice(4)));
+    if(!d||!Array.isArray(d.tasks)||!Array.isArray(d.ledger)||!Array.isArray(d.pets)) return null;
+    return d;
+  }catch(e){ return null; }
+}
+
+function viewParentLedger(){
+  const rows=[...DB.ledger].sort((a,b)=>b.ts-a.ts);
+  const types={task:'任务得分',feed:'投入宠物',evolve:'宠物升级',adjust:'家长调整',clear:'积分清零',bonus:'奖励',redeem:'兑换奖励',refund:'兑换退回'};
+  return `<h2>全部明细</h2><div class="card" style="padding:4px 16px;">
+  ${rows.map(l=>`<div class="led"><div class="d1"><div class="nm">${types[l.type]||l.type}${l.note?' · '+esc(l.note):''}</div>
+    <div class="tm">${new Date(l.ts).toLocaleString('zh-CN')} · ${l.operator==='parent'?'家长':'孩子'}</div></div>
+    <div class="v ${l.delta>0?'p':'m'}">${l.delta>0?'+':''}${l.delta}</div></div>`).join('')||'<div class="empty">暂无</div>'}
+  </div>`;
+}
+
+/* ================= 7. 路由 ================= */
+function parseHash(){
+  const h=location.hash.slice(1)||'child/tasks';
+  const [role,tab,page]=h.split('/');
+  return {role:role||'child', tab:tab||'tasks', page};
+}
+const CHILD_TABS=[['tasks','任务','📝'],['pet','宠物','🐾'],['points','积分','🪙'],['me','我的','🙂']];
+const PARENT_TABS=[['home','总览','🏠'],['manage','任务','📋'],['audit','审核','✅'],['more','设置','⚙️']];
+
+function shell(body){
+  const r=parseHash();
+  const tabs = r.role==='child'?CHILD_TABS:PARENT_TABS;
+  return `
+  <div class="topbar">
+    <div class="who">
+      <div class="avatar">${r.role==='child'?DB.child.avatar:'👨‍👩‍👧'}</div>
+      <div><div class="n">${r.role==='child'?esc(DB.child.name):'家长端'}</div>
+        <div class="r">${r.role==='child'?'孩子账号 · 可用 '+balance()+' 分':'家长账号 · 验证码 '+DB.pin}</div></div>
+    </div>
+    <button class="switch-btn" data-act="switchrole">${r.role==='child'?'切到家长':'切到孩子'}</button>
+  </div>
+  <main>${body}</main>
+  <div class="tabs">
+    ${tabs.map(([k,n,i])=>`<a href="#${r.role}/${k}" class="${r.tab===k?'on':''}">
+      <span class="i">${i}</span>${n}</a>`).join('')}
+  </div>
+  ${MODAL?modalView():''}`;
+}
+
+function render(){
+  const r=parseHash();
+  let body='';
+  if(r.role==='child'){
+    body = r.tab==='tasks'?viewTasks()
+      : r.tab==='pet'?(r.page==='atlas'?viewAtlas():r.page==='wall'?viewWall():viewPet())
+      : r.tab==='points'?viewPoints()
+      : r.tab==='me'?(r.page==='calendar'?viewCalendar():r.page==='rewards'?viewRewards():viewMe())
+      : viewTasks();
+  }else{
+    body = r.tab==='home'?viewParentHome()
+      : r.tab==='manage'?viewTaskManage()
+      : r.tab==='audit'?viewAudit()
+      : r.tab==='more'?(r.page==='ledger'?viewParentLedger():r.page==='rewards'?viewRewardManage():r.page==='report'?viewReport():viewParentMore())
+      : viewParentHome();
+  }
+  $('#app').innerHTML = shell(body);
+  checkGain();
+}
+
+/* ================= 8. 模态视图 ================= */
+function modalView(){
+  const m=MODAL;
+  if(m.type==='pin'){
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>${esc(m.title)}</h3>
+      <div class="field"><label>输入 4 位验证码</label>
+        <input id="pinInput" class="pin-in" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" value=""></div>
+      <div class="actions"><button class="btn ghost" data-act="close">取消</button>
+      <button class="btn pri" data-act="pinok">确认</button></div>
+      <button class="btn ghost block" data-act="pinhold"
+        style="margin-top:9px;height:38px;font-size:12.5px;color:var(--ink3);">忘了？长按这里 3 秒，重置为 1234</button>
+    </div></div>`;
+  }
+  if(m.type==='forms'){
+    const sp=SP(m.sp), real=HAS_FORMS.has(sp.base);
+    const FX_ICON={scarf:'🧣',mark1:'✨',mark2:'🌟',cape:'🧥',wing:'🪽',ring:'💫',crown:'👑',rune:'✦',bell:'🔔'};
+    return `<div class="mask" data-act="maskclose"><div class="sheet wide" onclick="event.stopPropagation()">
+      <h3>${esc(sp.name)} · 1→8 级形态</h3>
+      <div class="muted">${real?'这只有 8 张独立绘制的形态图，每升一级换一张。':'这只有 1 张主形象，升级会依次叠加配饰：铃铛→围巾→星印→披风→光翼→星环→皇冠+法阵，越升越华丽。'}</div>
+      <div class="formsgrid">
+        ${[1,2,3,4,5,6,7,8].map(lv=>{
+          const items=(FX_BY_LV[lv-1]||[]);
+          const icons=items.map(k=>FX_ICON[k]||'').join('');
+          const mini=items.filter(k=>['scarf','cape','wing','ring','crown','rune'].includes(k))
+            .map(k=>`<img class="fmini fm-${k}" src="${IMG_URL['_fx_'+k] || ('pets/_fx_'+k+'.png')}" alt="" draggable="false">`).join('');
+          return `<div class="fcell${lv===8?' topc':''}">
+            <div class="fimgbox"><img class="fb" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
+              onerror="this.onerror=null;this.src=this.dataset.fb" alt="" draggable="false">${real?'':mini}</div>
+            <div class="flab">Lv${lv} · ${LEVEL_NAME[lv-1]}${icons?' '+icons:''}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="actions"><button class="btn pri block" data-act="close">看好了</button></div>
+    </div></div>`;
+  }
+  if(m.type==='tpl'){
+    return `<div class="mask" data-act="maskclose"><div class="sheet wide" onclick="event.stopPropagation()">
+      <h3>任务模板库</h3>
+      <div class="muted">点「套用」就加进今天的任务清单；同名任务会自动跳过，不会重复。</div>
+      <div class="tpls">
+        ${TPLS.map((t,i)=>`<div class="tpl">
+          <div class="ti"><b>${esc(t.title)}</b>
+            <div class="muted">${t.cat} · ${t.points} 分 · ${cycleText({cycle:t.cycle})}</div></div>
+          <button class="btn sm pri" data-act="usetpl" data-i="${i}">套用</button>
+        </div>`).join('')}
+      </div>
+      <div class="actions"><button class="btn ghost" data-act="close">关闭</button>
+        <button class="btn pri" data-act="usetplall">全部套用</button></div>
+    </div></div>`;
+  }
+  if(m.type==='newpin'){
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>修改家长验证码</h3>
+      <div class="field"><label>新验证码（4 位数字）</label>
+        <input id="newpin1" class="pin-in" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" value=""></div>
+      <div class="field"><label>再输一次确认</label>
+        <input id="newpin2" class="pin-in" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" value=""></div>
+      <div class="muted">改完请记牢；万一忘了，可以在输密码弹窗底部「长按 3 秒」重置回 1234。</div>
+      <div class="actions"><button class="btn ghost" data-act="close">取消</button>
+      <button class="btn pri" data-act="savenewpin">保存</button></div>
+    </div></div>`;
+  }
+  if(m.type==='sync'){
+    const show=m.mode==='show';
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>${show?'同步码（复制到另一台设备）':'粘贴同步码'}</h3>
+      <textarea id="syncTxt" class="sync-ta" ${show?'readonly':''} placeholder="XC1:...">${esc(m.code||'')}</textarea>
+      <div class="muted" style="margin-top:8px;">${show
+        ? '整段复制，粘到另一台设备的「粘贴同步码」里，设备数据就一致了。'
+        : '把另一台设备生成的整段同步码粘进来，确认后会覆盖本机数据。'}</div>
+      <div class="actions"><button class="btn ghost" data-act="close">关闭</button>
+      ${show?'<button class="btn pri" data-act="synccopy">复制</button>'
+            :'<button class="btn pri" data-act="syncload">导入</button>'}</div>
+    </div></div>`;
+  }
+  if(m.type==='task'){
+    const t=m.task||{title:'',cat:'学习',points:10,cycle:{type:'daily',days:[1,3,5],dom:1,n:2},dueTime:'20:00',needAudit:true,startDate:today()};
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>${m.task?'编辑任务':'新建任务'}</h3>
+      <div class="field"><label>任务名称</label><input id="f_title" value="${esc(t.title)}" placeholder="如 晨读 15 分钟"></div>
+      <div class="field"><label>分类</label><select id="f_cat">
+        ${['学习','家务','运动','阅读','自理'].map(c=>`<option ${t.cat===c?'selected':''}>${c}</option>`).join('')}
+      </select></div>
+      <div class="field"><label>单任务积分</label><input id="f_points" type="number" inputmode="numeric" value="${t.points}" min="1" max="200"></div>
+      <div class="field"><label>重复周期</label><select id="f_cyc">
+        ${[['daily','每天'],['weekly','每周指定几天'],['monthly','每月某日'],['once','一次性'],['interval','每 N 天']]
+          .map(([k,n])=>`<option value="${k}" ${t.cycle.type===k?'selected':''}>${n}</option>`).join('')}
+      </select></div>
+      <div class="field" id="opt_weekly" style="${t.cycle.type==='weekly'?'':'display:none'}">
+        <label>选择星期</label>
+        <div class="row" style="flex-wrap:wrap;gap:6px;">
+          ${[1,2,3,4,5,6,0].map(d=>`<button class="btn sm ${t.cycle.days?.includes(d)?'pri':'ghost'}" data-act="wday" data-d="${d}">${['日','一','二','三','四','五','六'][d]}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field" id="opt_month" style="${t.cycle.type==='monthly'?'':'display:none'}">
+        <label>每月几号</label><input id="f_dom" type="number" value="${t.cycle.dom||1}" min="1" max="31">
+      </div>
+      <div class="field" id="opt_int" style="${t.cycle.type==='interval'?'':'display:none'}">
+        <label>间隔天数</label><input id="f_n" type="number" value="${t.cycle.n||2}" min="2" max="60">
+      </div>
+      <div class="field"><label>截止时间</label><input id="f_due" type="time" value="${t.dueTime}"></div>
+      <div class="field"><label>提交后需要家长审核</label>
+        <select id="f_audit"><option value="1" ${t.needAudit?'selected':''}>需要审核</option><option value="0" ${!t.needAudit?'selected':''}>免审核（直接发分）</option></select></div>
+      <div class="actions"><button class="btn ghost" data-act="close">取消</button>
+      <button class="btn pri" data-act="savetask" data-id="${m.task?m.task.id:''}">保存</button></div>
+    </div></div>`;
+  }
+  if(m.type==='evolve'){
+    const sp=SP(m.pet.speciesId);
+    const lv=m.pet.level;
+    const cols=['#FFB4C4','#FFD98A','#A8E6CF','#A9D6FF','#C9B4FF','#FFE9A8','#FF9E7D','#9BE5D4','#FFC6E0','#BEE3FF'];
+    const un=LEVEL_ACC[lv-1];
+    const newTxt = lv>=8 ? '解锁 传说形态 · 皇冠与光翼' : ('解锁 '+LEVEL_GAIN[lv-1]);
+    return `<div class="mask center"><div class="sheet ups">
+      <div class="upsky">
+        <div class="rays"></div>
+        <div class="burst"></div>
+        <div class="shock"></div>
+        <div class="shock d2"></div>
+        <div class="stamp">LEVEL UP</div>
+        <div class="uplv">Lv${lv}</div>
+        ${cols.map((c,i)=>`<div class="confetti" style="left:${4+i*10}%;top:2%;background:${c};animation-delay:${i*90}ms;width:7px;height:11px"></div>`).join('')}
+        ${cols.map((c,i)=>`<div class="confetti" style="left:8+i*9%;top:0%;background:${c};animation-delay:${320+i*110}ms;width:6px;height:6px;border-radius:50%"></div>`).join('')}
+        ${['✦','✧','⭐','✨','💫','🌟'].map((s,i)=>`<div class="star" style="left:${6+i*17}%;animation-delay:${(i*0.7).toFixed(1)}s">${s}</div>`).join('')}
+        <img class="upimg" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
+          data-base="${sp.base}" data-lv="${lv}"
+          onload="var u=this.parentNode&&this.parentNode.querySelector('.upacc');if(u&&this.getAttribute('src').indexOf('_l')>=0&&this.naturalWidth>0){u.style.display='none';}"
+          onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
+          alt="${esc(sp.name)}" draggable="false">
+        ${un?`<div class="upacc">${un}</div>`:''}
+        <div class="upstars">✨ ⭐ ✨ ⭐ ✨</div>
+      </div>
+      <div class="upbody">
+        <div class="uT">升到 Lv${lv} · ${LEVEL_NAME[lv-1]}</div>
+        <div class="uRow"><span class="uLv">Lv${lv-1} → Lv${lv}</span><span class="uNew">${newTxt}</span></div>
+        <div class="upcmp">
+          <div class="uci"><img src="${lvImg(sp,Math.max(1,lv-1))}" data-fb="${sp.img}"
+            data-base="${sp.base}" data-lv="${Math.max(1,lv-1)}"
+            onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
+            alt="升级前" draggable="false"><span>Lv${Math.max(1,lv-1)}</span></div>
+          <div class="uarrow">➜</div>
+          <div class="uci now"><img src="${lvImg(sp,lv)}" data-fb="${sp.img}"
+            data-base="${sp.base}" data-lv="${lv}"
+            onerror="var l=this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
+            alt="升级后" draggable="false"><span>Lv${lv}</span></div>
+        </div>
+        <div class="uDesc">${esc(sp.name)} 长大了${lv>=8?'，已经是传说形态啦！':'，距离 Lv'+(lv+1)+' 还要 '+need(lv)+' 分'}</div>
+        <button class="btn pri block" style="height:50px;font-size:16px;border-radius:16px" data-act="close">好耶！继续养它 🎉</button>
+      </div>
+    </div></div>`;
+  }
+  if(m.type==='reward'){
+    const r=m.reward||{emoji:window._remoji||'🎁',name:'',cost:100,note:''};
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>${m.reward?'编辑奖励':'新建奖励'}</h3>
+      <div class="field"><label>选个图标</label>
+        <div class="row" style="flex-wrap:wrap;gap:6px;">
+          ${['🎁','🍦','📺','🎮','🍫','🎬','🚲','🏊','🎨','🧩','🍜','🎡'].map(e=>
+            `<button class="btn sm ${r.emoji===e?'pri':'ghost'}" data-act="remoji" data-e="${e}"
+              style="flex:none;width:46px;font-size:18px;padding:0">${e}</button>`).join('')}
+        </div></div>
+      <div class="field"><label>奖励名称</label>
+        <input id="g_name" value="${esc(r.name)}" placeholder="如 看动画片 30 分钟"></div>
+      <div class="field"><label>需要多少积分</label>
+        <input id="g_cost" type="number" inputmode="numeric" value="${r.cost}" min="1" max="2000"></div>
+      <div class="field"><label>说明（可选）</label>
+        <input id="g_note" value="${esc(r.note||'')}" placeholder="如 周末才能用"></div>
+      <div class="actions"><button class="btn ghost" data-act="close">取消</button>
+      <button class="btn pri" data-act="savreward" data-id="${m.reward?m.reward.id:''}">保存</button></div>
+    </div></div>`;
+  }
+  if(m.type==='confirm'){
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>${esc(m.title)}</h3>
+      <div class="muted" style="line-height:1.7;margin-bottom:16px;">${esc(m.desc)}</div>
+      <div class="actions"><button class="btn ghost" data-act="close">取消</button>
+      <button class="btn ${m.danger?'danger':'pri'}" data-act="confirmok">${esc(m.okText||'确认')}</button></div>
+    </div></div>`;
+  }
+  if(m.type==='rej'){
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>驳回原因</h3>
+      <div class="field"><textarea id="f_reason" placeholder="告诉孩子哪里需要改进，例如：字迹太潦草，请重写一遍"></textarea></div>
+      <div class="actions"><button class="btn ghost" data-act="close">取消</button>
+      <button class="btn danger" data-act="rejok" data-id="${m.instId}">确认驳回</button></div>
+    </div></div>`;
+  }
+  if(m.type==='import'){
+    return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
+      <h3>导入备份</h3>
+      <div class="field"><label>选择 JSON 文件</label><input id="f_file" type="file" accept=".json"></div>
+      <div class="muted">导入会覆盖当前全部数据，建议先导出一次。</div>
+      <div class="actions"><button class="btn ghost" data-act="close">取消</button>
+      <button class="btn pri" data-act="importok">导入</button></div>
+    </div></div>`;
+  }
+  return '';
+}
+
+/* ================= 9. 事件 ================= */
+let wdays=[];
+/* 长按 3 秒把家长验证码重置为 1234（本地试用版自救用） */
+let _pinHold=null;
+document.addEventListener('pointerdown', e=>{
+  const el=e.target.closest('[data-act="pinhold"]'); if(!el) return;
+  el.textContent='按住别松手…';
+  _pinHold=setTimeout(()=>{
+    _pinHold=null; DB.pin='1234'; window._pinFail=0; save(); MODAL=null; render();
+    toast('验证码已重置为 1234');
+  },3000);
+}, true);
+['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t, ()=>{
+  if(_pinHold){ clearTimeout(_pinHold); _pinHold=null;
+    const b=document.querySelector('[data-act="pinhold"]');
+    if(b) b.textContent='忘了？长按这里 3 秒，重置为 1234'; }
+}, true));
+/* 长按宠物 0.9 秒：呼噜 + 持续爱心 */
+let _patHold=null, _patPulse=null;
+document.addEventListener('pointerdown', e=>{
+  const el=e.target.closest('[data-act="poke"]'); if(!el) return;
+  _patHold=setTimeout(()=>{
+    _patHold=null; window._holdDone=true;
+    sfx('purr'); petSay('咕噜咕噜…好舒服', 3200);
+    _patPulse=setInterval(()=>{ const st=$('.stage'); if(st) heartBurst(st,['💗','💗','✨'],2); }, 430);
+  }, 900);
+}, true);
+['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t, ()=>{
+  if(_patHold){ clearTimeout(_patHold); _patHold=null; }
+  if(_patPulse){ clearInterval(_patPulse); _patPulse=null; }
+}, true));
+document.addEventListener('click', e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return;
+  const act=el.dataset.act, id=el.dataset.id, to=el.dataset.to;
+  switch(act){
+    case 'go': location.hash=to; break;
+    case 'close': { const wasUp = MODAL && MODAL.type==='evolve'; closeModal();
+      if(wasUp) setTimeout(()=>petSay(pick(SAY.level)),420); break; }
+    case 'maskclose': if(e.target===el) closeModal(); break;
+    case 'submit': submitTask(id); break;
+    case 'approve': askPin(()=>approve(id),'确认通过并发放积分'); break;
+    case 'reject': MODAL={type:'rej',instId:id}; render(); break;
+    case 'rejok': { const r=$('#f_reason').value.trim(); const inst=m0(id); reject(id,r); } break;
+    case 'feed': feed(Number(el.dataset.n)); break;
+    case 'poke': patPet(el, e); break;
+    case 'feedall': feed(balance()); break;
+    case 'evolve': evolve(); break;
+    case 'usepet': switchPet(id); break;
+    case 'switchpet': switchPet(id); break;
+    case 'petlimit': {
+      const d=parseInt(el.dataset.d||'0',10);
+      DB.petLimit=Math.min(50,Math.max(1,(DB.petLimit||3)+d));
+      save(); render();
+      if(DB.pets.length>=DB.petLimit) toast(`上限调到 ${DB.petLimit} 只，已领养的 ${DB.pets.length} 只照常保留`);
+      break;
+    }
+    case 'tplopen': MODAL={type:'tpl'}; render(); break;
+    case 'forms': MODAL={type:'forms', sp:el.dataset.sp}; render(); break;
+    case 'usetpl': { const i=parseInt(el.dataset.i||'0',10); const r=addTpl(i);
+      toast(r==='ok'?'已加入任务清单':'这个已经有了，跳过'); if(r==='ok') ensureToday(); MODAL=null; render(); break; }
+    case 'usetplall': { let n=0; TPLS.forEach((t,i)=>{ if(addTpl(i)==='ok') n++; });
+      ensureToday(); MODAL=null; render(); toast(`已套用 ${n} 个模板`); break; }
+    case 'adopt': adopt(id); break;
+    case 'cal': UI.monthOffset+=Number(el.dataset.d); render(); break;
+    case 'switchrole': {
+      const r=parseHash();
+      if(r.role==='child'){ askPin(()=>{location.hash='#parent/home';},'切换到家长端需要验证',true); }
+      else { location.hash='#child/tasks'; }
+      break;
+    }
+    case 'syncmake': {
+      const c=makeSyncCode();
+      if(!c){ toast('生成失败'); break; }
+      DB.lastBackupAt=Date.now(); save();
+      MODAL={type:'sync',mode:'show',code:c}; render(); break;
+    }
+    case 'syncapply': MODAL={type:'sync',mode:'input',code:''}; render(); break;
+    case 'synccopy': {
+      const t=$('#syncTxt');
+      if(t){ t.focus(); t.select();
+        try{ document.execCommand('copy'); toast('已复制，去另一台设备粘贴'); }
+        catch(e){ toast('请长按文本框手动复制'); } }
+      break;
+    }
+    case 'syncload': {
+      const d=parseSyncCode($('#syncTxt')?$('#syncTxt').value:'');
+      if(!d){ toast('同步码不对或已损坏'); break; }
+      MODAL={type:'confirm',title:'导入同步数据',
+        desc:'将用同步码里的数据覆盖本机（'+d.tasks.length+' 个任务、'+d.pets.length+' 只宠物）。',
+        danger:true,okText:'确认覆盖',
+        next:()=>{
+          DB=d;
+          if(!DB.pin||!/^\d{4}$/.test(String(DB.pin))) DB.pin='1234';
+          DB.pin=String(DB.pin);
+          ['tasks','instances','ledger','pets','rewards','redemptions','touches'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
+          if(!DB.child||!DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
+          save(); MODAL=null; render(); toast('已同步完成');
+        }};
+      render(); break;
+    }
+    case 'pinok': {
+      const inp=$('#pinInput');
+      const v=(inp?inp.value:'')
+        .replace(/[\uFF10-\uFF19]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+        .replace(/\D/g,'').slice(0,4);
+      const m=MODAL;
+      if(v && v===String(DB.pin)){
+        window._pinFail=0; const next=m.next; MODAL=null; render(); if(next) next();
+      } else {
+        window._pinFail=(window._pinFail||0)+1;
+        toast('验证码不对，请再试一次（默认 1234）');
+        if(inp){ inp.value=''; inp.focus(); }
+      }
+      break;
+    }
+    case 'newtask': MODAL={type:'task',task:null}; render(); break;
+    case 'edittask': MODAL={type:'task',task:taskById(id)}; render(); break;
+    case 'deltask': askPin(()=>{ DB.tasks=DB.tasks.filter(t=>t.id!==id); save(); toast('任务已删除'); render(); },'删除任务需要验证'); break;
+    case 'wday': {
+      if(!window._wdays) window._wdays=[];
+      const d=Number(el.dataset.d); const i=window._wdays.indexOf(d);
+      if(i>=0) window._wdays.splice(i,1); else window._wdays.push(d);
+      el.classList.toggle('pri'); el.classList.toggle('ghost');
+      break;
+    }
+    case 'savetask': saveTask(id); break;
+    case 'adj': {
+      const d=Number(el.dataset.d);
+      MODAL={type:'confirm',title:'调整积分',desc:'将'+(d>0?'增加':'扣减')+' '+Math.abs(d)+' 分（当前余额 '+balance()+'）',
+        okText:'确认', next:()=>adjustPoints(d,'家长手动调整')};
+      render(); break;
+    }
+    case 'adjgo': {
+      const el2=$('#adjv');
+      const v=parseInt(el2&&el2.value?el2.value:'',10);
+      if(!v || isNaN(v)){ toast('先输入要加或要扣的分数'); break; }
+      MODAL={type:'confirm',title:'调整积分',
+        desc:'将'+(v>0?'增加':'扣减')+' '+Math.abs(v)+' 分（当前余额 '+balance()+'）',
+        okText:'确认', next:()=>adjustPoints(v,'家长手动输入 '+v)};
+      render(); break;
+    }
+    case 'toggleauto': DB.autoEvolve=!DB.autoEvolve; save(); render(); break;
+    case 'resetpet': askPin(()=>{
+      MODAL={type:'confirm',title:'重置宠物进度',desc:'会把当前宠物退回 Lv1，级内投入积分清零，且不可恢复。',
+        danger:true, okText:'确认重置', next:()=>resetPet()}; render();
+    },'重置宠物需要验证'); break;
+    case 'clearpts': askPin(()=>{
+      MODAL={type:'confirm',title:'清零全部积分',desc:'将清空 '+balance()+' 分并把所有宠物的级内投入归零，且不可恢复。',
+        danger:true, okText:'确认清零', next:()=>clearPoints()}; render();
+    },'清零积分需要验证'); break;
+    case 'confirmok': { const n=MODAL.next; MODAL=null; render(); if(n) n(); break; }
+    case 'setpin': MODAL={type:'newpin'}; render(); break;
+    case 'savenewpin': {
+      const norm=v=>String(v||'')
+        .replace(/[\uFF10-\uFF19]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+        .replace(/\D/g,'').slice(0,4);
+      const a=norm($('#newpin1')?$('#newpin1').value:'');
+      const b=norm($('#newpin2')?$('#newpin2').value:'');
+      if(a.length!==4){ toast('验证码要 4 位数字'); break; }
+      if(a!==b){ toast('两次输入不一致'); break; }
+      DB.pin=a; window._pinFail=0; save(); MODAL=null; render(); toast('验证码已改为 '+a);
+      break;
+    }
+    case 'export': exportJson(); break;
+    case 'ghsave': {
+      const v=String($('#ghtok').value||'').trim();
+      if(v && !/^(ghp_|github_pat_)/.test(v)){ toast('令牌格式不对，应以 ghp_ 或 github_pat_ 开头'); break; }
+      ghSet({token:v});
+      toast(v?'已保存，正在拉取云端数据…':'已清除令牌');
+      render();
+      if(v) cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据，先点「立即上传」':'已同步云端数据'); render(); }).catch(e=>toast(e.message));
+      break;
+    }
+    case 'ghtoggle': { ghSet({auto:!cloudAuto()}); toast(cloudAuto()?'已开启自动同步':'已关闭自动同步'); render(); break; }
+    case 'ghpush': {
+      cloudPush().then(()=>{ toast('已上传到 GitHub，其它设备打开即可拉取'); render(); })
+        .catch(e=>{ toast(e.message); render(); });
+      break;
+    }
+    case 'ghpull': {
+      cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据':'已拉取云端数据'); render(); })
+        .catch(e=>toast(e.message));
+      break;
+    }
+    case 'import': MODAL={type:'import'}; render(); break;
+    case 'importok': importJson(); break;
+    /* ---- 积分兑换 ---- */
+    case 'remoji': {
+      window._remoji=el.dataset.e;
+      const box=el.parentNode;
+      if(box) box.querySelectorAll('button').forEach(b=>{
+        b.classList.toggle('pri', b.dataset.e===window._remoji);
+        b.classList.toggle('ghost', b.dataset.e!==window._remoji);
+      });
+      break;
+    }
+    case 'newreward': askPin(()=>{ window._remoji='🎁'; MODAL={type:'reward',reward:null}; render(); },'新建奖励需要验证'); break;
+    case 'editreward': askPin(()=>{
+      window._remoji=''; MODAL={type:'reward',reward:DB.rewards.find(r=>r.id===id)}; render();
+    },'修改奖励需要验证'); break;
+    case 'delreward': askPin(()=>{
+      MODAL={type:'confirm',title:'删除奖励',desc:'删除后孩子就看不到这个奖励了。',danger:true,okText:'确认删除',
+        next:()=>{ DB.rewards=DB.rewards.filter(r=>r.id!==id); save(); toast('已删除'); render(); }};
+      render();
+    },'删除奖励需要验证'); break;
+    case 'savreward': saveReward(id); break;
+    case 'redeem': {
+      const r=DB.rewards.find(x=>x.id===id); if(!r) break;
+      if(balance()<r.cost){ toast('还差 '+(r.cost-balance())+' 分'); sfx('deny'); break; }
+      MODAL={type:'confirm',title:'确认兑换',
+        desc:'用 '+r.cost+' 分兑换「'+r.name+'」？兑换会先扣分，家长确认兑现后生效；家长也可以把分退回来。',
+        okText:'确认兑换', next:()=>doRedeem(id)};
+      render(); break;
+    }
+    case 'reddone': askPin(()=>{
+      const r=DB.redemptions.find(x=>x.id===id);
+      if(r){ r.status='done'; r.doneAt=Date.now(); save(); toast('已兑现'); render(); }
+    },'确认已经兑现'); break;
+    case 'redback': askPin(()=>{
+      const r=DB.redemptions.find(x=>x.id===id);
+      if(r){ r.status='rejected'; r.doneAt=Date.now();
+        addLed('refund',r.cost,r.rewardId,'兑换退回：'+r.name); toast('已退回 '+r.cost+' 分'); render(); }
+    },'退回积分需要验证'); break;
+  }
+}, true);   /* 捕获阶段：弹窗内部 stopPropagation 不会挡住按钮点击 */
+function m0(id){ return DB.instances.find(i=>i.id===id); }
+
+function saveTask(id){
+  const title=$('#f_title').value.trim();
+  if(!title){ toast('请填写任务名称'); return; }
+  const points=Math.max(1, Math.min(200, Number($('#f_points').value)||10));
+  const cyc=$('#f_cyc').value;
+  const due=$('#f_due').value||'23:59';
+  const needAudit=$('#f_audit').value==='1';
+  let cycle={type:cyc};
+  if(cyc==='weekly'){
+    cycle.days=(window._wdays&&window._wdays.length)?window._wdays:[1,3,5];
+  }
+  if(cyc==='monthly') cycle.dom=Number($('#f_dom').value)||1;
+  if(cyc==='interval') cycle.n=Math.max(2,Number($('#f_n').value)||2);
+  if(id){
+    const t=taskById(id); Object.assign(t,{title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit});
+  }else{
+    DB.tasks.push({id:uid(),title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit,
+      active:true,startDate:today()});
+  }
+  window._wdays=[]; save(); MODAL=null; ensureToday(); render(); toast('已保存');
+}
+function doRedeem(rid){
+  const r=DB.rewards.find(x=>x.id===rid); if(!r) return;
+  if(balance()<r.cost){ toast('积分不够'); return; }
+  DB.redemptions.push({id:uid(),rewardId:r.id,emoji:r.emoji,name:r.name,cost:r.cost,ts:Date.now(),status:'pending'});
+  addLed('redeem',-r.cost,r.id,'兑换：'+r.name);
+  save(); toast('兑换申请发出了，等家长确认 🎁'); sfx('level'); render();
+}
+function saveReward(id){
+  const name=$('#g_name').value.trim(); if(!name){ toast('请填写奖励名称'); return; }
+  const cost=Math.max(1,Math.min(2000,Number($('#g_cost').value)||100));
+  const emoji=window._remoji||'🎁';
+  const note=$('#g_note').value.trim();
+  if(id){
+    const r=DB.rewards.find(x=>x.id===id);
+    if(r) Object.assign(r,{emoji,name,cost,note});
+  }else{
+    DB.rewards.push({id:uid(),emoji,name,cost,note,active:true});
+  }
+  window._remoji=''; save(); MODAL=null; render(); toast('已保存');
+}
+function exportJson(){
+  DB.lastBackupAt=Date.now(); save();
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='星宠成长记-备份-'+today()+'.json'; a.click(); toast('已导出');
+}
+function importJson(){
+  const f=$('#f_file').files[0]; if(!f){ toast('请选择文件'); return; }
+  const fr=new FileReader();
+  fr.onload=()=>{ try{ const d=JSON.parse(fr.result); if(!d.tasks||!d.ledger) throw 0;
+    DB=d; save(); MODAL=null; render(); toast('导入完成'); }catch(e){ toast('文件格式不对'); } };
+  fr.readAsText(f);
+}
+
+/* ================= 10. 定时：逾期提示 ================= */
+setInterval(()=>{
+  const r=parseHash();
+  if(r.role!=='child') return;
+  const late=todayList().filter(({t,i})=>isLate(t,i));
+  if(late.length) toast('有 '+late.length+' 个任务已过截止时间');
+}, 30*60*1000);
+
+/* ================= 11. 启动 ================= */
+window.addEventListener('hashchange', render);
+if(!location.hash) location.hash='#child/tasks';
+ensureToday();
+render();
+/* 已配置令牌的设备，打开即拉取云端最新数据（云端更新才覆盖） */
+if(cloudReady()) setTimeout(()=>{ cloudPull(false).catch(()=>{}); }, 900);
+setTimeout(()=>{ window._lastTouch=Date.now(); petSay('今天也要加油呀！',2800); }, 1500);
+</script>
+</body>
+</html>

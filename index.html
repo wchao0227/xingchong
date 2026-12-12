@@ -637,6 +637,87 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   .wrap{max-width:760px;}
   .tabs{max-width:760px;}
 }
+
+/* ================= 升级炫酷特效 ================= */
+.fxburst{position:fixed;inset:0;z-index:25;pointer-events:none;overflow:hidden;}
+.fxburst .ring{position:absolute;left:50%;top:44%;width:110px;height:110px;margin:-55px 0 0 -55px;
+  border-radius:50%;border:4px solid rgba(255,206,112,.92);box-shadow:0 0 30px rgba(255,190,90,.8);
+  animation:ringOut 1.05s cubic-bezier(.2,.7,.3,1) forwards;}
+.fxburst .ring.d2{animation-delay:.18s;border-color:rgba(255,236,180,.9);}
+@keyframes ringOut{0%{transform:scale(.4);opacity:1}100%{transform:scale(6.4);opacity:0}}
+.fxburst .p{position:absolute;left:50%;top:44%;font-size:24px;line-height:1;
+  animation:burstOut 1.15s cubic-bezier(.15,.75,.3,1) forwards;}
+@keyframes burstOut{
+  0%{transform:translate(-50%,-50%) scale(.3) rotate(0);opacity:1}
+  60%{opacity:1}
+  100%{transform:translate(calc(-50% + var(--bx)),calc(-50% + var(--by))) scale(1.15) rotate(var(--br));opacity:0}
+}
+.fxburst .gold{position:absolute;inset:0;background:radial-gradient(circle at 50% 44%,rgba(255,232,170,.55),transparent 46%);
+  animation:goldFlash .9s ease-out forwards;}
+@keyframes goldFlash{0%{opacity:.95}100%{opacity:0}}
+.fxburst .shake{position:absolute;inset:0;animation:scrShake .5s ease-out;}
+@keyframes scrShake{0%,100%{transform:translate(0)}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-2px)}80%{transform:translate(3px,2px)}}
+.upsky .beamgold{position:absolute;left:50%;bottom:0;width:58%;height:100%;transform:translateX(-50%);
+  background:linear-gradient(to top,rgba(255,212,116,.8),rgba(255,238,192,.28) 52%,transparent 78%);
+  filter:blur(7px);animation:beamUp 2.6s ease-out forwards;pointer-events:none;}
+@keyframes beamUp{0%{opacity:0;transform:translateX(-50%) scaleY(.15)}28%{opacity:1}100%{opacity:.34;transform:translateX(-50%) scaleY(1.05)}}
+.upsky .legend-tag{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;
+  background:linear-gradient(90deg,#FFD36E,#FF9E7D);color:#5A3A12;font-size:12px;font-weight:800;
+  padding:3px 12px;border-radius:12px;letter-spacing:1px;box-shadow:0 4px 12px rgba(255,180,80,.5);}
+.upsky .bigspin{position:absolute;left:50%;top:46%;width:min(86%,320px);aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;border:2px dashed rgba(255,215,130,.75);animation:spinSlow 8s linear infinite;pointer-events:none;}
+@keyframes spinSlow{to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+/* 升级后舞台：金色光柱 + 持续旋转星环 */
+.stage.legend::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:linear-gradient(to top,rgba(255,214,120,.55),rgba(255,240,190,.18) 55%,transparent 78%);
+  animation:beamFade 3.4s ease-out forwards;}
+@keyframes beamFade{0%{opacity:0}18%{opacity:1}75%{opacity:.55}100%{opacity:0}}
+.stage.legend .orbit{animation-duration:5s;}
+
+/* 夜间：宠物睡觉、宠物变暗（文字保持清晰） */
+body.night .stage .petimg{filter:brightness(.84) saturate(.82);}
+body.night .stage::before{opacity:.32;}
+.tipnight{display:none;background:#2F3546;color:#E8ECF6;border-radius:14px;padding:10px 14px;
+  font-size:12.5px;margin-bottom:10px;text-align:center;}
+body.night .tipnight{display:block;}
+
+/* 饿了的提示 */
+.hungry-tip{position:absolute;left:12px;bottom:10px;z-index:6;font-size:12px;color:#8A6A4D;
+  background:rgba(255,248,238,.94);border-radius:12px;padding:4px 9px;box-shadow:0 4px 10px rgba(140,100,60,.12);}
+
+/* 技能徽章（今天练了什么） */
+.gear{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px;}
+.gear span{background:#FFF3E2;border:1px solid #F2DFC6;color:#7A5C3E;border-radius:11px;
+  padding:3px 8px;font-size:11.5px;}
+.gearpin{position:absolute;right:16%;top:22%;z-index:7;font-size:clamp(20px,4vw,30px);
+  filter:drop-shadow(0 5px 9px rgba(0,0,0,.18));animation:pinFloat 2.6s ease-in-out infinite;}
+@keyframes pinFloat{0%,100%{transform:translateY(0) rotate(-7deg)}50%{transform:translateY(-8px) rotate(7deg)}}
+.stage.dizzy .petimg{animation:dizzySpin 1.35s cubic-bezier(.3,.1,.3,1) both;}
+@keyframes dizzySpin{0%{transform:rotate(0)}25%{transform:rotate(-16deg)}50%{transform:rotate(14deg)}75%{transform:rotate(-9deg)}100%{transform:rotate(0)}}
+
+/* 家长寄语 */
+.note{margin-top:10px;background:#FFF6E8;border:1px dashed #EFD4AE;border-radius:14px;
+  padding:10px 12px;font-size:13px;color:#7A5A3A;text-align:center;}
+
+/* 贴纸册（打印用） */
+.sheet.stick-sheet{max-width:min(760px,94vw);max-height:88vh;overflow:auto;}
+.diary{max-height:46vh;overflow:auto;margin-top:8px;}
+.diary .drow{display:flex;gap:10px;align-items:baseline;padding:9px 2px;border-bottom:1px dashed #EFE2D2;font-size:13px;color:#6E5A46;}
+.diary .drow .dt{flex:none;color:#A08E7C;font-size:12px;}
+.stickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;}
+.stick{background:#FFFDF9;border:1px solid #EFE2D2;border-radius:14px;padding:8px 6px;text-align:center;}
+.stick img{width:62px;height:62px;object-fit:contain;filter:grayscale(1) opacity(.45);}
+.stick.own img{filter:none;}
+.stick .sn{font-size:11.5px;color:#6E5A46;margin-top:2px;}
+.stick .sl{font-size:10.5px;color:#A08E7C;}
+@media print{
+  .topbar,.tabs,.mask>.sheet>h3,.mask>.sheet>.muted,.mask>.sheet>.actions,.toast{display:none!important;}
+  body,.wrap,.mask{background:#fff!important;}
+  .mask{position:static!important;}
+  .stickgrid{grid-template-columns:repeat(5,1fr);}
+  .sheet.stick-sheet{max-height:none!important;overflow:visible!important;box-shadow:none!important;}
+}
 </style>
 </head>
 <body>
@@ -937,7 +1018,11 @@ function seed(){
   if(!DB.petLimit || DB.petLimit<1) DB.petLimit=3;
   if(DB.swapCost===undefined||DB.swapCost===null||isNaN(Number(DB.swapCost))) DB.swapCost=30;
   if(!DB.lastBackupAt) DB.lastBackupAt=0;
-  applyBig();
+  /* 本轮新增字段兜底 */
+  if(!Array.isArray(DB.diary)) DB.diary=[];
+  if(typeof DB.parentNote!=='string') DB.parentNote='';
+  if(DB.longSleep===undefined) DB.longSleep=true;
+  applyBig(); applyNight();
 })();
 
 /* ================= 4. 业务 ================= */
@@ -1026,7 +1111,7 @@ function feedFx(n){
   });
   const t=document.createElement('div'); t.className='fx-text'; t.textContent='+'+n;
   st.appendChild(t); setTimeout(()=>t.remove(),1250);
-  petSay(pick(SAY.feed));
+  petVoice('feed');
   bumpMood(12);
   window._fullUntil=Date.now()+30000;
   setTimeout(()=>st.classList.remove('eating','full'), 980);
@@ -1048,6 +1133,25 @@ const SAY={
   miss:['你去哪儿啦…','我等你好久了']
 };
 const pick = a => a[Math.floor(Math.random()*a.length)];
+/* 宠物"会说话"：等级越高，说的话越完整（Lv1 只会拟声，Lv7 会说整句） */
+const VOICE={
+  lv1:{touch:['呜～','咕噜咕噜…','呀！'],feed:['呜！好吃','吧唧吧唧～'],gain:['呜～有分分'],
+       level:['呜哇～变大啦','嚎！我升级了'],sleep:['呼…呼…'],hungry:['呜…肚子空空的']},
+  lv3:{touch:['好痒呀','再摸摸～','嘿嘿，舒服'],feed:['谢谢！我还要','好吃好吃'],gain:['我们又有积分啦'],
+       level:['我长大一点点啦','看我变样了！'],sleep:['打个盹…'],hungry:['有点想吃东西…']},
+  lv5:{touch:['摸摸头最舒服啦','你的手好暖呀'],feed:['这个我最爱吃，谢谢你'],gain:['又赚到积分了，攒起来给我升级吧'],
+       level:['看我的新样子，好看吗','我变强了，谢谢你的积分'],sleep:['我先睡一会儿，别吵我'],hungry:['我有点饿，投点积分给我好吗']},
+  lv7:{touch:['我最喜欢你了，再摸一下好吗','被你摸着头，我觉得很安心'],feed:['谢谢你的积分，我会变得更强'],
+       gain:['今天的努力我都看见了，一起继续加油'],level:['我变得更厉害了，谢谢爸爸妈妈和你的积分'],
+       sleep:['我去梦里练本领啦，明天见'],hungry:['我在等你投积分，别忘了我哦']}
+};
+function petLvBand(lv){ return lv>=7?'lv7' : lv>=5?'lv5' : lv>=3?'lv3' : 'lv1'; }
+function petVoice(kind, ms){
+  const pet=DB.pets.find(p=>p.id===DB.activePet);
+  const lv=pet?pet.level:1, b=petLvBand(lv);
+  const arr=(VOICE[b]&&VOICE[b][kind])||VOICE[b].touch||['…'];
+  petSay(pick(arr), ms);
+}
 let _sayTimer=null;
 function petSay(txt, ms=2100){
   const st=$('.stage'); if(!st) return;
@@ -1076,7 +1180,7 @@ function checkGain(){
   const b=balance();
   if(window._lastBal===undefined){ window._lastBal=b; return; }
   if(b>window._lastBal && parseHash().role==='child'){
-    coinRain(); petSay(pick(SAY.gain),2600); sfx('coin');
+    coinRain(); petVoice('gain',2600); sfx('coin');
   }
   window._lastBal=b;
 }
@@ -1118,8 +1222,16 @@ function patPet(el, ev){
   window._combo.n++; window._combo.t=now;
   const n=window._combo.n;
   if(n>=3) showCombo(n);
-  if(n>=10) petSay('别摸啦，痒痒～'); else petSay(pick(SAY[zone]||SAY.body));
+  if(n>=15 && !st.classList.contains('dizzy')){
+    st.classList.add('dizzy'); setTimeout(()=>st.classList.remove('dizzy'),1400);
+    petSay('晕啦晕啦，转圈圈～'); sfx('happy');
+  } else if(n>=10) petSay('别摸啦，痒痒～'); else petVoice('touch');
   bumpMood(zone==='full'?-2:8); logTouch();
+  const tot=(DB.touches||[]).reduce((a,b)=>a+b.n,0);
+  if(tot===50||tot===100||tot===200){
+    toast('累计抚摸 '+tot+' 次'+(tot>=100?'，徽章「抚摸宠物 100 次」到手啦':'，它越来越黏你了'));
+    sfx('coin');
+  }
   if(n>=6 && n%3===0) sfx('happy'); else sfx('purr');
 }
 function bumpMood(v){
@@ -1137,7 +1249,7 @@ setInterval(()=>{
   st.classList.toggle('joy', window._mood>=80);
   const idle=Date.now()-(window._lastTouch||Date.now());
   if(idle>45*60*1000 && !st.classList.contains('sleeping')){
-    st.classList.add('sleeping'); petSay(pick(SAY.sleep),2600);
+    st.classList.add('sleeping'); petVoice('sleep',2600);
   }
 }, 60*1000);
 /* 轻量音效（WebAudio 合成，无外部文件） */
@@ -1174,14 +1286,43 @@ function sfx(kind){
     }
   }catch(e){}
 }
+function fxBurst(){
+  const d=document.createElement('div'); d.className='fxburst';
+  const g=document.createElement('div'); g.className='gold'; d.appendChild(g);
+  const sh=document.createElement('div'); sh.className='shake'; d.appendChild(sh);
+  const r1=document.createElement('div'); r1.className='ring'; d.appendChild(r1);
+  const r2=document.createElement('div'); r2.className='ring d2'; d.appendChild(r2);
+  const emo=['✨','⭐','💫','🌟','✦','🎉','💖','🫧','🍬','🏅','🌈','🔆'];
+  for(let i=0;i<26;i++){
+    const s=document.createElement('div'); s.className='p';
+    s.textContent=emo[i%emo.length];
+    const ang=Math.random()*Math.PI*2, dist=110+Math.random()*230;
+    s.style.setProperty('--bx',(Math.cos(ang)*dist).toFixed(0)+'px');
+    s.style.setProperty('--by',(Math.sin(ang)*dist-40).toFixed(0)+'px');
+    s.style.setProperty('--br',(Math.random()*540-270).toFixed(0)+'deg');
+    s.style.animationDelay=(Math.random()*180).toFixed(0)+'ms';
+    s.style.fontSize=(16+Math.random()*18).toFixed(0)+'px';
+    d.appendChild(s);
+  }
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),1700);
+}
 function evolve(){
   const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return;
   const nd=need(pet.level);
   if(pet.level>=8) return;
   if(pet.pointsIn < nd){ toast('还差 '+(nd-pet.pointsIn)+' 分'); sfx('deny'); return; }
   pet.level++; pet.pointsIn-=nd; pet.evolvedAt=Date.now();
-  DB._lastUp=Date.now(); window._lastUp=DB._lastUp; save();
-  sfx('level'); openModal({type:'evolve', pet});
+  DB._lastUp=Date.now(); window._lastUp=DB._lastUp;
+  if(!Array.isArray(DB.diary)) DB.diary=[];
+  DB.diary.push({ts:Date.now(),pid:pet.id,name:petLabel(pet),lv:pet.level});
+  if(DB.diary.length>300) DB.diary=DB.diary.slice(-300);
+  save();
+  sfx('level'); setTimeout(()=>sfx('coin'),260);
+  try{ if(navigator.vibrate) navigator.vibrate([90,45,150]); }catch(e){}
+  fxBurst();
+  const st=$('.stage'); if(st){ st.classList.add('legend'); setTimeout(()=>st.classList.remove('legend'),3400); }
+  openModal({type:'evolve', pet});
 }
 function adopt(spId){
   if(DB.pets.some(p=>p.speciesId===spId)) return;
@@ -1257,15 +1398,52 @@ function petImg(sp, lv){
     onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb;var a=this.parentNode&&this.parentNode.querySelector('.acc');if(a)a.style.display='block';}"
     alt="${esc(sp.name)}" draggable="false" data-act="poke">`;
 }
+/* ============ 宠物状态：技能装 / 饿了 / 久未陪伴 / 夜间 ============ */
+const GEAR={'学习':['🎓','学霸小帽'],'阅读':['👓','读书眼镜'],'家务':['🧹','家务围裙'],
+  '运动':['💪','运动护腕'],'自理':['⏰','自理闹钟'],'习惯':['🌙','好习惯星'],'其他':['✨','成长之光']};
+function todayGear(){
+  const m={};
+  try{ todayList().forEach(({t,i})=>{ if(i&&i.state==='approved'){ const c=(t&&t.cat)||'其他'; m[c]=(m[c]||0)+1; } }); }catch(e){}
+  return m;
+}
+const DAYMS=86400000;
+function lastFeedTs(){
+  const fs=(DB.ledger||[]).filter(l=>l.type==='feed');
+  return fs.length?Math.max(...fs.map(l=>l.ts||0)):0;
+}
+function lastActiveTs(){
+  let mx=0;
+  (DB.ledger||[]).forEach(l=>{ if((l.ts||0)>mx) mx=l.ts; });
+  (DB.instances||[]).forEach(i=>{ const v=i.submittedAt||i.reviewedAt||0; if(v>mx) mx=v; });
+  (DB.touches||[]).forEach(t=>{ if(t.date){ const v=new Date(t.date+'T12:00:00').getTime(); if(v>mx) mx=v; } });
+  return mx;
+}
+function isNight(){ const h=new Date().getHours(); return h>=22||h<6; }
+function hungryNow(){
+  const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet||pet.level>=8) return false;
+  const base=lastFeedTs()||pet.adoptedAt||0;
+  return !!base && (Date.now()-base)>3*DAYMS;
+}
+function idleLong(){
+  if(DB.longSleep===false) return false;
+  const la=lastActiveTs();
+  const adopts=DB.pets.map(p=>p.adoptedAt||0);
+  const base=la||Math.max(0,...adopts);
+  return !!base && (Date.now()-base)>14*DAYMS;
+}
+
 function petCard(){
   const pet=DB.pets.find(p=>p.id===DB.activePet);
   if(!pet) return `<div class="card"><div class="empty">还没有宠物，去图鉴领养一只吧</div>
     <button class="btn pri block" data-act="go" data-to="#child/pet/atlas">去图鉴</button></div>`;
   const sp=SP(pet.speciesId), nd=need(pet.level), pct=nd?Math.min(100,Math.round(pet.pointsIn/nd*100)):100;
   const upCls=(Date.now()-(DB._lastUp||0)<2000)?' justup':'';
+  const hungry=hungryNow(), idle=idleLong(), night=isNight();
+  const gear=todayGear(), gk=Object.keys(gear).sort((a,b)=>gear[b]-gear[a]);
+  const gTop=gk.length?(GEAR[gk[0]]||GEAR['其他']):null;
   return `
   <div class="hero">
-    <div class="stage lv${pet.level}${upCls}">
+    <div class="stage lv${pet.level}${upCls}${hungry?' hungry':''}${(night||idle)?' sleeping':''}">
       ${upCls?'<div class="flash"></div>':''}
       <div class="spot"></div>
       <div class="bk b1"></div><div class="bk b2"></div><div class="bk b3"></div>
@@ -1275,6 +1453,8 @@ function petCard(){
       ${pet.level>=5?'<div class="ring-glow"></div>':''}
       <div class="magicring"></div>
       <div class="magicring2"></div>
+      ${gTop?`<div class="gearpin" title="今天完成了 ${gear[gk[0]]} 个${gk[0]}任务">${gTop[0]}</div>`:''}
+      ${hungry?'<div class="hungry-tip">🥣 有点饿…</div>':''}
       <div class="spark" style="left:26%;top:28%"></div>
       <div class="spark" style="left:74%;top:24%;animation-delay:.9s"></div>
       <div class="spark" style="left:22%;top:64%;animation-delay:1.7s"></div>
@@ -1292,6 +1472,11 @@ function petCard(){
       <div class="lv-badge">Lv${pet.level} · ${LEVEL_NAME[pet.level-1]}</div>
     </div>
     <div class="nametag">🐾 ${esc(petLabel(pet))} <span class="fam">${sp.fam}</span></div>
+    ${night?`<div class="tipnight">🌙 22 点啦，${esc(petLabel(pet))}也想睡了，明天再来陪它吧</div>`:''}
+    ${gk.length?`<div class="gear">${gk.slice(0,4).map(c=>`<span>${(GEAR[c]||GEAR['其他'])[0]} 今天${c} ${gear[c]} 次</span>`).join('')}</div>`:''}
+    ${hungry?`<div class="tipbar">🥣 ${esc(petLabel(pet))}有点饿了：已经 3 天没投积分，喂它一点吧</div>`:''}
+    ${idle?`<div class="tipbar">😴 它很久没和你玩了，一直在睡觉等你 —— 宠物不会降级，回来摸摸它就好</div>`:''}
+    ${DB.parentNote?`<div class="note">🐾 爸爸妈妈说：「${esc(DB.parentNote)}」</div>`:''}
     <div class="muted" style="margin-top:6px;">${pet.level>=8?'已满级 · 传说形态':'距 Lv'+(pet.level+1)+' 还需 '+(nd-pet.pointsIn)+' 分'}</div>
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="between" style="margin-top:6px;font-size:12px;color:var(--ink3);">
@@ -1744,6 +1929,24 @@ function viewParentMore(){
       <button class="btn sm ${DB.bigText?'mint':'ghost'}" data-act="bigtext">${DB.bigText?'已开启':'关闭'}</button></div>
     <div class="muted" style="margin-top:6px;">整体放大 12%，字和按钮更好点，手机、平板都生效。</div>
   </div>
+  <h3>鼓励与陪伴</h3>
+  <div class="card" style="padding:14px 16px;">
+    <div class="field"><label>给孩子的一句话（升级时宠物会念出来）</label>
+      <input id="pn_note" maxlength="40" value="${esc(DB.parentNote||'')}" placeholder="如 你今天的努力，妈妈都看见了"></div>
+    <div class="row" style="gap:8px;">
+      <button class="btn pri" style="flex:1" data-act="savenote">保存这句话</button>
+      <button class="btn ghost" style="flex:1" data-act="clearnote">清空</button>
+    </div>
+    <div class="muted" style="margin-top:6px;">这句话会出现在宠物卡下方，升级弹窗里由宠物"念"出来，最多 40 字。</div>
+    <div class="hr"></div>
+    <div class="between"><span>很久不玩时宠物睡觉</span>
+      <button class="btn sm ${DB.longSleep===false?'ghost':'mint'}" data-act="longsleep">${DB.longSleep===false?'已关闭':'已开启'}</button></div>
+    <div class="muted" style="margin-top:6px;">连续 14 天没有任务、投分或抚摸，宠物会睡觉等你（不会降级）。关掉后不再显示这个提示。</div>
+    <div class="hr"></div>
+    <button class="btn ghost block" data-act="diary">📖 成长日记（每次升级都有记录）</button>
+    <div class="hr"></div>
+    <button class="btn ghost block" data-act="stickers">🏷️ 图鉴贴纸册（可打印）</button>
+  </div>
   <h3>名称</h3>
   <div class="card" style="padding:14px 16px;">
     <div class="field"><label>孩子昵称</label>
@@ -1925,7 +2128,32 @@ function render(){
       : viewParentHome();
   }
   $('#app').innerHTML = shell(body);
+  applyNight();
   checkGain();
+  petMoodOnce();
+}
+/* 夜间模式：22:00 之后舞台调暗、宠物睡觉 */
+function applyNight(){ const n=isNight(); try{ document.body.classList.toggle('night',n); }catch(e){} }
+/* 每天第一次打开打招呼；连续 3 天没投积分时温柔提醒一次 */
+function petMoodOnce(){
+  try{
+    if(UI.role!=='child' || !DB.pets.length) return;
+    const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return;
+    const key='xingchong_greet';
+    if(localStorage.getItem(key)!==today()){
+      localStorage.setItem(key,today());
+      const h=new Date().getHours();
+      const g=h<11?'早上好':h<18?'下午好':'晚上好';
+      setTimeout(()=>petSay(g+'！我是'+petLabel(pet)+'，今天一起加油～'),700);
+    }
+    if(hungryNow()){
+      const t=Number(localStorage.getItem('xingchong_hungry'))||0;
+      if(Date.now()-t>12*3600e3){
+        localStorage.setItem('xingchong_hungry',String(Date.now()));
+        setTimeout(()=>petVoice('hungry',2800),1600);
+      }
+    }
+  }catch(e){}
 }
 
 /* ================= 8. 模态视图 ================= */
@@ -2037,6 +2265,38 @@ function modalView(){
       <button class="btn pri" data-act="savetask" data-id="${m.task?m.task.id:''}">保存</button></div>
     </div></div>`;
   }
+  if(m.type==='diary'){
+    const d=(DB.diary||[]).slice().reverse();
+    const tstr=ts=>new Date(ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+    const rows=d.length?d.map(x=>`<div class="drow"><span class="dt">${tstr(x.ts)}</span><span>「${esc(x.name)}」升到 <b>Lv${x.lv}</b></span></div>`).join('')
+      :'<div class="empty">还没有升级记录，等它长大吧</div>';
+    return `<div class="mask" data-act="maskclose"><div class="sheet wide" onclick="event.stopPropagation()">
+      <h3>📖 成长日记</h3>
+      <div class="muted">共 ${d.length} 条升级记录（最近 300 条）</div>
+      <div class="diary">${rows}</div>
+      <div class="actions"><button class="btn ghost" data-act="close">关闭</button>
+      <button class="btn pri" data-act="exportdiary">导出 TXT</button></div>
+    </div></div>`;
+  }
+  if(m.type==='stickers'){
+    const own=new Set(DB.pets.map(p=>p.speciesId));
+    return `<div class="mask" data-act="maskclose"><div class="sheet stick-sheet" onclick="event.stopPropagation()">
+      <h3>🏷️ 图鉴贴纸册</h3>
+      <div class="muted">已领养 ${own.size} / ${SPECIES.length} 只 · 点「打印」可以贴进本子或贴墙上</div>
+      <div class="stickgrid">
+        ${SPECIES.map(sp=>{const o=DB.pets.find(p=>p.speciesId===sp.id);
+          return `<div class="stick ${o?'own':''}">
+            <img src="${lvImg(sp,o?o.level:1)}" data-fb="${sp.img}"
+              onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(sp.name)}">
+            <div class="sn">${esc(o?petLabel(o):sp.name)}</div>
+            <div class="sl">${o?'Lv'+o.level:'未领养'}</div></div>`;}).join('')}
+      </div>
+      <div class="actions" style="margin-top:10px;">
+        <button class="btn ghost" data-act="close">关闭</button>
+        <button class="btn pri" data-act="printstick">打印</button>
+      </div>
+    </div></div>`;
+  }
   if(m.type==='evolve'){
     const sp=SP(m.pet.speciesId);
     const lv=m.pet.level;
@@ -2045,6 +2305,9 @@ function modalView(){
     const newTxt = lv>=8 ? '解锁 传说形态 · 皇冠与光翼' : ('解锁 '+LEVEL_GAIN[lv-1]);
     return `<div class="mask center"><div class="sheet ups">
       <div class="upsky">
+        <div class="beamgold"></div>
+        <div class="bigspin"></div>
+        ${lv>=8?'<div class="legend-tag">✦ 传说形态 ✦</div>':''}
         <div class="rays"></div>
         <div class="burst"></div>
         <div class="shock"></div>
@@ -2076,7 +2339,8 @@ function modalView(){
             onerror="var l=this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
             alt="升级后" draggable="false"><span>Lv${lv}</span></div>
         </div>
-        <div class="uDesc">${esc(petLabel(pet))} 长大了${lv>=8?'，已经是传说形态啦！':'，距离 Lv'+(lv+1)+' 还要 '+need(lv)+' 分'}</div>
+        <div class="uDesc">${esc(petLabel(m.pet))} 长大了${lv>=8?'，已经是传说形态啦！':'，距离 Lv'+(lv+1)+' 还要 '+need(lv)+' 分'}</div>
+        ${DB.parentNote?`<div class="note">🐾 它念出了爸爸妈妈的话：「${esc(DB.parentNote)}」</div>`:''}
         <button class="btn pri block" style="height:50px;font-size:16px;border-radius:16px" data-act="close">好耶！继续养它 🎉</button>
       </div>
     </div></div>`;
@@ -2159,7 +2423,8 @@ document.addEventListener('pointermove', e=>{
   if(!_drag.moved && (Math.abs(dx)>8 || Math.abs(dy)>8)) _drag.moved=true;
   if(_drag.moved){
     if(_patHold){ clearTimeout(_patHold); _patHold=null; }
-    _drag.img.style.transform='translate('+(dx*.82).toFixed(1)+'px,'+(dy*.82).toFixed(1)+'px) scale(1.03)';
+    const rot=Math.max(-16,Math.min(16,dx*.26));
+    _drag.img.style.transform='translate('+(dx*.82).toFixed(1)+'px,'+(dy*.82).toFixed(1)+'px) rotate('+rot.toFixed(1)+'deg) scale(1.03)';
   }
 }, true);
 function _endDrag(){
@@ -2192,7 +2457,7 @@ document.addEventListener('click', e=>{
   switch(act){
     case 'go': location.hash=to; break;
     case 'close': { const wasUp = MODAL && MODAL.type==='evolve'; closeModal();
-      if(wasUp) setTimeout(()=>petSay(pick(SAY.level)),420); break; }
+      if(wasUp) setTimeout(()=>petVoice('level'),420); break; }
     case 'maskclose': if(e.target===el) closeModal(); break;
     case 'submit': submitTask(id); break;
     case 'approve': askPin(()=>approve(id),'确认通过并发放积分'); break;
@@ -2318,6 +2583,34 @@ document.addEventListener('click', e=>{
       toast(DB.bigText?'已开启幼儿大字号':'已恢复标准字号');
       break;
     }
+    case 'savenote': {
+      const v=String($('#pn_note')?$('#pn_note').value:'').trim().slice(0,40);
+      DB.parentNote=v; save(); render();
+      toast(v?'已保存，升级时宠物会念出来':'已清空');
+      break;
+    }
+    case 'clearnote': { DB.parentNote=''; save(); render(); toast('已清空这句话'); break; }
+    case 'longsleep': {
+      DB.longSleep = DB.longSleep===false ? true : false;
+      save(); render();
+      toast(DB.longSleep?'已开启：很久不玩时宠物会睡觉等你':'已关闭该提示');
+      break;
+    }
+    case 'diary': { MODAL={type:'diary'}; render(); break; }
+    case 'stickers': { MODAL={type:'stickers'}; render(); break; }
+    case 'exportdiary': {
+      const d=(DB.diary||[]).slice().reverse();
+      const tstr=ts=>new Date(ts).toLocaleString('zh-CN',{hour12:false});
+      const txt='星宠成长记 · 成长日记\n孩子：'+DB.child.name+'\n导出时间：'+new Date().toLocaleString('zh-CN',{hour12:false})
+        +'\n共 '+d.length+' 条\n\n'+d.map(x=>tstr(x.ts)+'  「'+x.name+'」 升到 Lv'+x.lv).join('\n');
+      const b=new Blob([txt],{type:'text/plain;charset=utf-8'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(b);
+      a.download='星宠成长日记-'+today()+'.txt'; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+      toast('已导出 TXT');
+      break;
+    }
+    case 'printstick': { try{ window.print(); }catch(e){ toast('这台设备不支持直接打印，请截图保存'); } break; }
     case 'wipe': {
       const mode=el.dataset.mode==='hard'?'hard':'soft';
       const desc = mode==='hard'
@@ -2503,7 +2796,12 @@ document.addEventListener('visibilitychange',()=>{
 if('serviceWorker' in navigator && location.protocol==='https:'){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
-setTimeout(()=>{ window._lastTouch=Date.now(); petSay('今天也要加油呀！',2800); }, 1500);
+setTimeout(()=>{ window._lastTouch=Date.now(); }, 1500);
+/* 夜间模式：每 5 分钟对时，到 22:00 / 6:00 自动切换 */
+setInterval(()=>{
+  const was=document.body.classList.contains('night');
+  if(was!==isNight()){ applyNight(); render(); }
+}, 5*60*1000);
 </script>
 </body>
 </html>

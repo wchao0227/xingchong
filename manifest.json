@@ -1,0 +1,26 @@
+{
+  "name": "星宠成长记",
+  "short_name": "星宠",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FDF3E7",
+  "theme_color": "#FDF3E7",
+  "orientation": "any",
+  "lang": "zh-CN",
+  "description": "孩子完成任务赚积分，陪宠物升级的激励小工具",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

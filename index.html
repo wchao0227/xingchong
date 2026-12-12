@@ -915,6 +915,10 @@ body.lowfx .coinfly{display:none;}
 .fneed{font-size:11px;color:var(--ink3);margin-top:2px;letter-spacing:.2px}
 .bonusgrid{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;}
 .bonusgrid .btn{min-width:64px}
+.fs-btn{flex:0 0 auto;width:24px;height:24px;margin-right:8px;border-radius:50%;
+  border:1px solid var(--line);background:#fff;color:var(--ink3);font-size:13px;line-height:1;
+  padding:0;display:flex;align-items:center;justify-content:center;}
+.fs-btn:active{background:var(--head);}
 .sync-dot{flex:0 0 auto;width:24px;height:24px;margin-right:8px;border-radius:50%;
   border:1px solid var(--line);background:#fff;padding:0;position:relative;}
 .sync-dot::after{content:'';position:absolute;left:50%;top:50%;width:9px;height:9px;
@@ -4341,6 +4345,7 @@ function shell(body){
       <div><div class="n">${r.role==='child'?esc(DB.child.name):'家长端'}</div>
         <div class="r">${r.role==='child'?'孩子账号 · 可用 '+balance()+' 分':'家长账号 · 验证码 '+DB.pin}</div></div>
     </div>
+    ${((window.matchMedia && matchMedia('(display-mode: standalone)').matches)||navigator.standalone)?'':'<button class="fs-btn" data-act="fs" title="全屏，藏起地址栏">⛶</button>'}
     <button class="sync-dot" id="syncDot" data-act="syncinfo" title="同步状态"></button>
     <button class="switch-btn" data-act="switchrole">${r.role==='child'?'切到家长':'切到孩子'}</button>
   </div>
@@ -5132,6 +5137,18 @@ document.addEventListener('click', e=>{
       if(t){ t.focus(); t.select();
         try{ document.execCommand('copy'); toast('已复制，去另一台设备粘贴'); }
         catch(e){ toast('请长按文本框手动复制'); } }
+      break;
+    }
+    case 'fs': {
+      try{
+        if(document.fullscreenElement){
+          if(document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+        }else if(document.documentElement.requestFullscreen){
+          document.documentElement.requestFullscreen().catch(()=>{ toast('这台设备不让网页全屏，可用浏览器菜单里的「全屏」'); });
+        }else{
+          toast('这台设备的浏览器不支持网页全屏，可用浏览器菜单里的「全屏」');
+        }
+      }catch(e){ toast('这台设备的浏览器不支持网页全屏'); }
       break;
     }
     case 'pairmake': {

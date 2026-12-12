@@ -1133,7 +1133,7 @@ const SPECIES = [
   ['蒲公英精灵','🌼','自然','#F2E3B4','nature_dandelion'],['苔藓宝宝','🌱','自然','#8FC457','nature_moss'],
   ['竹笋精','🎋','自然','#9BD06B','nature_bamboo'],['向日葵','🌻','自然','#F7C33C','nature_sunflower'],
   ['云朵精灵','☁️','自然','#DCE6EE','nature_cloud']
-].map((x,i)=>({id:'s'+i, name:x[0], emoji:x[1], fam:x[2], color:x[3], base:x[4], img: IMG_URL[x[4]] || ('pets/'+x[4]+'.png')}));
+].map((x,i)=>({id:'s'+i, name:x[0], emoji:x[1], fam:x[2], color:x[3], base:x[4], img: IMG_REMOTE[x[4]] || ('pets/'+x[4]+'.png')}));
 const SP = id => SPECIES.find(s=>s.id===id) || SPECIES[0];
 /* 每级一个独立形态图：pets/xxx_l1.png … _l8.png；某级图还没做时自动回退基础图 */
 const lvImg = (sp,lv) => { const k = sp.base + '_l' + Math.min(8,Math.max(1,Math.round(lv||1))); return IMG_URL[k] || ('pets/' + k + '.png'); };
@@ -2090,7 +2090,7 @@ function petImg(sp, lv){
     data-base="${sp.base}" data-lv="${lv}"
     fetchpriority="high" decoding="async" loading="eager"
     onload="var a=this.parentNode&&this.parentNode.querySelector('.acc');if(a&&this.getAttribute('src').indexOf('_l')>=0&&this.naturalWidth>0){a.style.display='none';}"
-    onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb;var a=this.parentNode&&this.parentNode.querySelector('.acc');if(a)a.style.display='block';}"
+    onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=this.dataset.fb;var a=this.parentNode&&this.parentNode.querySelector('.acc');if(a)a.style.display='block';}"
     alt="${esc(sp.name)}" draggable="false" data-act="poke">`;
 }
 /* ============ 宠物状态：技能装 / 饿了 / 久未陪伴 / 夜间 ============ */
@@ -2356,7 +2356,7 @@ function viewWall(){
       const sp=SP(p.speciesId), nd=need(p.level), pct=nd?Math.min(100,Math.round(p.pointsIn/nd*100)):100;
       return `<div class="wcard ${p.id===DB.activePet?'on':''}" data-act="switchpet" data-id="${p.id}">
         <img src="${lvImg(sp,p.level)}" data-fb="${sp.img}" data-base="${sp.base}" data-lv="${p.level}"
-          onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
+          onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=this.dataset.fb}"
           alt="${esc(sp.name)}" draggable="false" loading="lazy" decoding="async">
         <div class="wn">${esc(petLabel(p))}</div>
         <div class="wl">Lv${p.level} · ${LEVEL_NAME[p.level-1]||''}</div>
@@ -3238,7 +3238,7 @@ function modalView(){
         <img class="upimg" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
           data-base="${sp.base}" data-lv="${lv}"
           onload="var u=this.parentNode&&this.parentNode.querySelector('.upacc');if(u&&this.getAttribute('src').indexOf('_l')>=0&&this.naturalWidth>0){u.style.display='none';}"
-          onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
+          onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=this.dataset.fb}"
           alt="${esc(sp.name)}" draggable="false" loading="lazy" decoding="async">
         ${un?`<div class="upacc">${un}</div>`:''}
         <div class="upstars">✨ ⭐ ✨ ⭐ ✨</div>
@@ -3249,12 +3249,12 @@ function modalView(){
         <div class="upcmp">
           <div class="uci"><img src="${lvImg(sp,Math.max(1,lv-1))}" data-fb="${sp.img}"
             data-base="${sp.base}" data-lv="${Math.max(1,lv-1)}"
-            onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
+            onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=this.dataset.fb}"
             alt="升级前" draggable="false"><span>Lv${Math.max(1,lv-1)}</span></div>
           <div class="uarrow">➜</div>
           <div class="uci now"><img src="${lvImg(sp,lv)}" data-fb="${sp.img}"
             data-base="${sp.base}" data-lv="${lv}"
-            onerror="var l=this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
+            onerror="var l=this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=this.dataset.fb}"
             alt="升级后" draggable="false"><span>Lv${lv}</span></div>
         </div>
         <div class="uDesc">${esc(petLabel(m.pet))} 长大了${lv>=8?'，已经是传说形态啦！':'，距离 Lv'+(lv+1)+' 还要 '+need(lv)+' 分'}</div>

@@ -759,6 +759,8 @@ const SPECIES = [
 const SP = id => SPECIES.find(s=>s.id===id) || SPECIES[0];
 /* 每级一个独立形态图：pets/xxx_l1.png … _l8.png；某级图还没做时自动回退基础图 */
 const lvImg = (sp,lv) => { const k = sp.base + '_l' + Math.min(8,Math.max(1,Math.round(lv||1))); return IMG_URL[k] || ('pets/' + k + '.png'); };
+/* 宠物显示名：家长改过的昵称优先，没改就用品种名 */
+const petLabel = p => { const sp=SP(p&&p.speciesId); const n=String((p&&p.nick)||'').trim(); return n || sp.name; };
 
 /* ================= 2. 等级 ================= */
 const LEVEL_NAME = ['初生','幼崽','好奇','活泼','成长','帅气','稀有','传说'];
@@ -829,7 +831,7 @@ function seed(){
   led(t0.getTime()-86400000*2,'evolve',-50,'p0','橘猫升级至 Lv2');
   led(t0.getTime()-86400000,'feed',-20,'p1','柯基投入 20 分');
   return {
-    v:1, family:'local', pin:'1234', autoEvolve:false,
+    v:1, family:'local', pin:'258096', autoEvolve:false,
     child:{id:'c1',name:'小雨',avatar:'🐣',age:7},
     tasks, instances:inst, ledger,
     pets:[
@@ -855,8 +857,8 @@ function seed(){
     {id:'r3',emoji:'🎮',name:'周末游戏 1 小时',cost:200,note:'仅限周末白天',active:true}
   ];
   if(!DB.redemptions) DB.redemptions=[];
-  /* 老数据/异常数据兜底：缺验证码或验证码非法时恢复成 1234，避免家长端锁死 */
-  if(!DB.pin || !/^\d{4}$/.test(String(DB.pin))) DB.pin='1234';
+  /* 老数据/异常数据兜底：缺验证码或验证码不是 6 位时恢复成 258096，避免家长端锁死 */
+  if(!DB.pin || !/^\d{6}$/.test(String(DB.pin))) DB.pin='258096';
   DB.pin=String(DB.pin);
   if(!DB.child || !DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
   ['tasks','instances','ledger','pets','touches'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
@@ -1186,7 +1188,7 @@ function petCard(){
       <div class="bub" style="left:79%;top:68%;animation-delay:3.1s">🍀</div>
       <div class="lv-badge">Lv${pet.level} · ${LEVEL_NAME[pet.level-1]}</div>
     </div>
-    <div class="nametag">🐾 ${esc(sp.name)} <span class="fam">${sp.fam}</span></div>
+    <div class="nametag">🐾 ${esc(petLabel(pet))} <span class="fam">${sp.fam}</span></div>
     <div class="muted" style="margin-top:6px;">${pet.level>=8?'已满级 · 传说形态':'距 Lv'+(pet.level+1)+' 还需 '+(nd-pet.pointsIn)+' 分'}</div>
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="between" style="margin-top:6px;font-size:12px;color:var(--ink3);">
@@ -1251,7 +1253,7 @@ function viewPet(){
       <img class="ei" src="${lvImg(sp,p.level)}" data-fb="${sp.img}"
         onerror="this.onerror=null;this.src=this.dataset.fb"
         alt="${esc(sp.name)}" style="width:${s}px;height:${s}px" draggable="false">
-      <div class="nm">${esc(sp.name)}</div><div class="lv">Lv${p.level} · ${LEVEL_NAME[p.level-1]}</div>
+      <div class="nm">${esc(petLabel(p))}</div><div class="lv">Lv${p.level} · ${LEVEL_NAME[p.level-1]}</div>
     </div>`;}).join('')}
     <div class="sp" data-act="go" data-to="#child/pet/atlas" style="display:flex;flex-direction:column;justify-content:center;">
       <div class="e" style="color:var(--ink3)">＋</div><div class="nm">去领养</div>
@@ -1275,7 +1277,7 @@ function viewAtlas(){
         <img class="ei" src="${lvImg(sp, own?own.level:1)}" data-fb="${sp.img}"
           onerror="this.onerror=null;this.src=this.dataset.fb"
           alt="${esc(sp.name)}" draggable="false">
-        <div class="nm">${esc(sp.name)}</div>
+        <div class="nm">${esc(own?petLabel(own):sp.name)}</div>
         <div class="lv">${own?'Lv'+own.level:'未领养'}</div>
         <span class="sp-eye" data-act="forms" data-sp="${sp.id}">形态</span>
       </div>`;
@@ -1324,7 +1326,7 @@ function viewWall(){
         <img src="${lvImg(sp,p.level)}" data-fb="${sp.img}" data-base="${sp.base}" data-lv="${p.level}"
           onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
           alt="${esc(sp.name)}" draggable="false">
-        <div class="wn">${esc(sp.name)}</div>
+        <div class="wn">${esc(petLabel(p))}</div>
         <div class="wl">Lv${p.level} · ${LEVEL_NAME[p.level-1]||''}</div>
         <div class="wp"><i style="width:${p.level>=8?100:pct}%"></i></div>
       </div>`;
@@ -1615,6 +1617,20 @@ function viewParentMore(){
   </div>
   <h3>危险操作</h3>
   <button class="btn danger block" data-act="clearpts" style="margin-bottom:10px;">清零全部积分</button>
+  <h3>名称</h3>
+  <div class="card" style="padding:14px 16px;">
+    <div class="field"><label>孩子昵称</label>
+      <input id="nm_child" value="${esc(DB.child.name)}" maxlength="12" placeholder="如 小雨"></div>
+    <div class="field"><label>要改名的宠物</label>
+      <select id="nm_pet">${DB.pets.map(p=>`<option value="${p.id}">${esc(SP(p.speciesId).name)}${p.nick?'（'+esc(p.nick)+'）':''}</option>`).join('')||'<option value="">还没领养宠物</option>'}</select></div>
+    <div class="field"><label>宠物昵称</label>
+      <input id="nm_petname" maxlength="10" placeholder="如 团子、小橘"></div>
+    <div class="row" style="gap:8px;">
+      <button class="btn pri" style="flex:1" data-act="savenames">保存名称</button>
+      <button class="btn ghost" style="flex:1" data-act="clearpetname">改回品种名</button>
+    </div>
+    <div class="muted" style="margin-top:8px;">改完孩子端首页、宠物卡、图鉴、升级弹窗都会换成新名字。</div>
+  </div>
   <h3>安全</h3>
   <button class="btn ghost block" data-act="setpin" style="margin-bottom:10px;">修改家长验证码（当前 ${DB.pin}）</button>
   <h3>任务</h3>
@@ -1789,12 +1805,10 @@ function modalView(){
   if(m.type==='pin'){
     return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
       <h3>${esc(m.title)}</h3>
-      <div class="field"><label>输入 4 位验证码</label>
-        <input id="pinInput" class="pin-in" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" value=""></div>
+      <div class="field"><label>输入 6 位验证码</label>
+        <input id="pinInput" class="pin-in" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••" value=""></div>
       <div class="actions"><button class="btn ghost" data-act="close">取消</button>
       <button class="btn pri" data-act="pinok">确认</button></div>
-      <button class="btn ghost block" data-act="pinhold"
-        style="margin-top:9px;height:38px;font-size:12.5px;color:var(--ink3);">忘了？长按这里 3 秒，重置为 1234</button>
     </div></div>`;
   }
   if(m.type==='forms'){
@@ -1837,11 +1851,11 @@ function modalView(){
   if(m.type==='newpin'){
     return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
       <h3>修改家长验证码</h3>
-      <div class="field"><label>新验证码（4 位数字）</label>
-        <input id="newpin1" class="pin-in" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" value=""></div>
+      <div class="field"><label>新验证码（6 位数字）</label>
+        <input id="newpin1" class="pin-in" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••" value=""></div>
       <div class="field"><label>再输一次确认</label>
-        <input id="newpin2" class="pin-in" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" value=""></div>
-      <div class="muted">改完请记牢；万一忘了，可以在输密码弹窗底部「长按 3 秒」重置回 1234。</div>
+        <input id="newpin2" class="pin-in" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••" value=""></div>
+      <div class="muted">改完请记牢。忘了的话只能重新装一次（或从备份恢复），没有自助重置入口。</div>
       <div class="actions"><button class="btn ghost" data-act="close">取消</button>
       <button class="btn pri" data-act="savenewpin">保存</button></div>
     </div></div>`;
@@ -1930,7 +1944,7 @@ function modalView(){
             onerror="var l=this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=this.dataset.base+'_l'+l+'.png'}else{this.onerror=null;this.src=this.dataset.fb}"
             alt="升级后" draggable="false"><span>Lv${lv}</span></div>
         </div>
-        <div class="uDesc">${esc(sp.name)} 长大了${lv>=8?'，已经是传说形态啦！':'，距离 Lv'+(lv+1)+' 还要 '+need(lv)+' 分'}</div>
+        <div class="uDesc">${esc(petLabel(pet))} 长大了${lv>=8?'，已经是传说形态啦！':'，距离 Lv'+(lv+1)+' 还要 '+need(lv)+' 分'}</div>
         <button class="btn pri block" style="height:50px;font-size:16px;border-radius:16px" data-act="close">好耶！继续养它 🎉</button>
       </div>
     </div></div>`;
@@ -1985,21 +1999,6 @@ function modalView(){
 
 /* ================= 9. 事件 ================= */
 let wdays=[];
-/* 长按 3 秒把家长验证码重置为 1234（本地试用版自救用） */
-let _pinHold=null;
-document.addEventListener('pointerdown', e=>{
-  const el=e.target.closest('[data-act="pinhold"]'); if(!el) return;
-  el.textContent='按住别松手…';
-  _pinHold=setTimeout(()=>{
-    _pinHold=null; DB.pin='1234'; window._pinFail=0; save(); MODAL=null; render();
-    toast('验证码已重置为 1234');
-  },3000);
-}, true);
-['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t, ()=>{
-  if(_pinHold){ clearTimeout(_pinHold); _pinHold=null;
-    const b=document.querySelector('[data-act="pinhold"]');
-    if(b) b.textContent='忘了？长按这里 3 秒，重置为 1234'; }
-}, true));
 /* 长按宠物 0.9 秒：呼噜 + 持续爱心 */
 let _patHold=null, _patPulse=null;
 document.addEventListener('pointerdown', e=>{
@@ -2075,7 +2074,7 @@ document.addEventListener('click', e=>{
         danger:true,okText:'确认覆盖',
         next:()=>{
           DB=d;
-          if(!DB.pin||!/^\d{4}$/.test(String(DB.pin))) DB.pin='1234';
+          if(!DB.pin||!/^\d{6}$/.test(String(DB.pin))) DB.pin='258096';
           DB.pin=String(DB.pin);
           ['tasks','instances','ledger','pets','rewards','redemptions','touches'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
           if(!DB.child||!DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
@@ -2087,13 +2086,13 @@ document.addEventListener('click', e=>{
       const inp=$('#pinInput');
       const v=(inp?inp.value:'')
         .replace(/[\uFF10-\uFF19]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
-        .replace(/\D/g,'').slice(0,4);
+        .replace(/\D/g,'').slice(0,6);
       const m=MODAL;
       if(v && v===String(DB.pin)){
         window._pinFail=0; const next=m.next; MODAL=null; render(); if(next) next();
       } else {
         window._pinFail=(window._pinFail||0)+1;
-        toast('验证码不对，请再试一次（默认 1234）');
+        toast('验证码不对，请再试一次');
         if(inp){ inp.value=''; inp.focus(); }
       }
       break;
@@ -2138,15 +2137,30 @@ document.addEventListener('click', e=>{
     case 'savenewpin': {
       const norm=v=>String(v||'')
         .replace(/[\uFF10-\uFF19]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
-        .replace(/\D/g,'').slice(0,4);
+        .replace(/\D/g,'').slice(0,6);
       const a=norm($('#newpin1')?$('#newpin1').value:'');
       const b=norm($('#newpin2')?$('#newpin2').value:'');
-      if(a.length!==4){ toast('验证码要 4 位数字'); break; }
+      if(a.length!==6){ toast('验证码要 6 位数字'); break; }
       if(a!==b){ toast('两次输入不一致'); break; }
       DB.pin=a; window._pinFail=0; save(); MODAL=null; render(); toast('验证码已改为 '+a);
       break;
     }
     case 'export': exportJson(); break;
+    case 'savenames': {
+      const cn=String($('#nm_child').value||'').trim();
+      if(cn) DB.child.name=cn.slice(0,12);
+      const pid=$('#nm_pet')?$('#nm_pet').value:'';
+      const pn=String($('#nm_petname').value||'').trim();
+      if(pid && pn){ const p=DB.pets.find(x=>x.id===pid); if(p) p.nick=pn.slice(0,10); }
+      save(); toast(pid&&pn?'名称已保存':'孩子昵称已保存'); render(); break;
+    }
+    case 'clearpetname': {
+      const pid=$('#nm_pet')?$('#nm_pet').value:'';
+      const p=DB.pets.find(x=>x.id===pid);
+      if(p && p.nick){ delete p.nick; save(); toast('已改回品种名'); render(); }
+      else toast('这只本来就是品种名');
+      break;
+    }
     case 'ghsave': {
       const v=String($('#ghtok').value||'').trim();
       if(v && !/^(ghp_|github_pat_)/.test(v)){ toast('令牌格式不对，应以 ghp_ 或 github_pat_ 开头'); break; }
@@ -2280,6 +2294,10 @@ ensureToday();
 render();
 /* 已配置令牌的设备，打开即拉取云端最新数据（云端更新才覆盖） */
 if(cloudReady()) setTimeout(()=>{ cloudPull(false).catch(()=>{}); }, 900);
+/* PWA：添加到主屏幕后，断网也能打开（仅 https 生效） */
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
 setTimeout(()=>{ window._lastTouch=Date.now(); petSay('今天也要加油呀！',2800); }, 1500);
 </script>
 </body>

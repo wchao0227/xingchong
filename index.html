@@ -76,7 +76,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--line);}
 .btn.danger{background:var(--red);color:var(--red-t);}
 .btn.block{width:100%;display:block;}
-.btn:disabled{opacity:.45;}
+.btn:disabled{opacity:1;background:#F0E7DD;color:#8B7A69;border:1px solid #E4D8CC;box-shadow:none;cursor:not-allowed;}
 .btn.sm{height:34px;font-size:13px;padding:0 12px;border-radius:10px;}
 .chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:8px;
   font-size:12px;background:var(--head);color:var(--ink3);}
@@ -793,6 +793,7 @@ body.night .tipnight{display:block;}
 /* ===== 本轮新增：金币飞行 / 合并提交 / 横屏两栏 / 低配 / 挥爪 / 呼噜 / buff ===== */
 .coinfly{position:fixed;z-index:26;font-size:26px;line-height:1;pointer-events:none;
   transition:transform .78s cubic-bezier(.32,.72,.35,1),opacity .78s ease;will-change:transform,opacity;}
+.hint{font-size:12px;font-weight:400;color:var(--ink2);margin-left:6px;}
 .pickbar{position:fixed;left:50%;transform:translateX(-50%);bottom:78px;z-index:14;
   width:min(calc(100% - 24px),520px);background:rgba(255,252,246,.97);
   border:1px solid var(--line);border-radius:18px;padding:10px 12px;display:flex;gap:8px;align-items:center;
@@ -1040,6 +1041,7 @@ function syncSay(msg){
   if(Date.now()-(SYNC.lastToast||0)>45000){ SYNC.lastToast=Date.now(); toast('同步没成功：'+SYNC.msg.slice(0,36)); }
 }
 function cloudSchedule(){
+  if(window.__NOCLOUD) return;
   if(!cloudReady()||!cloudAuto()||cloudBusy) return;
   clearTimeout(cloudTimer);
   cloudTimer=setTimeout(()=>{ cloudPush().catch((e)=>{ syncSay(e&&e.message); }); },1200);
@@ -1263,7 +1265,11 @@ const SPECIES = [
 ].map((x,i)=>({id:'s'+i, name:x[0], emoji:x[1], fam:x[2], color:x[3], base:x[4], img: IMG_URL[x[4]] || IMG_REMOTE[x[4]] || ('pets/'+x[4]+'.png')}));
 const SP = id => SPECIES.find(s=>s.id===id) || SPECIES[0];
 /* 每级一个独立形态图：pets/xxx_l1.png … _l8.png；某级图还没做时自动回退基础图 */
-const lvImg = (sp,lv) => { const k = sp.base + '_l' + Math.min(8,Math.max(1,Math.round(lv||1))); return IMG_URL[k] || ('pets/' + k + '.png'); };
+/* 有 8 级图的物种用分级图；没有的直接用基础图，绝不去请求一个不存在的路径 */
+const lvImg = (sp,lv) => {
+  const k = sp.base + '_l' + Math.min(8,Math.max(1,Math.round(lv||1)));
+  return IMG_URL[k] || IMG_URL[sp.base] || IMG_REMOTE[k] || IMG_REMOTE[sp.base] || ('pets/'+sp.base+'.png');
+};
 /* 宠物显示名：家长改过的昵称优先，没改就用品种名 */
 const petLabel = p => { const sp=SP(p&&p.speciesId); const n=String((p&&p.nick)||'').trim(); return n || sp.name; };
 
@@ -1786,7 +1792,7 @@ function approve(instId,silent){
   checkScholar();
 }
 function reject(instId,reason){
-  const i=DB.instances.find(x=>x.id===instId);
+  const i=DB.instances.find(x=>x.id===instId); if(!i) return;
   i.state='rejected'; i.reason=reason||'请再认真完成一次'; i.reviewedAt=Date.now();
   i.rejectCount=(i.rejectCount||0)+1; save(); toast('已驳回'); render();
 }
@@ -2429,7 +2435,7 @@ function viewTasks(){
     <div><div class="v">${pend}</div><div class="l">待完成</div></div>
     <div><div class="v">${balance()}</div><div class="l">可用积分</div></div>
   </div>
-  <h2>今日任务</h2>
+  <h2>今日任务${pickable.length>1?'<span class="hint">勾选多项可合并提交</span>':''}</h2>
   ${list.length?list.map(({t,i,seq,lim})=>{
     const late=isLate(t,i);
     const st=i.state;
@@ -2455,7 +2461,7 @@ function viewTasks(){
       </div>
     </div>`;
   }).join(''):`<div class="card"><div class="empty">今天没有任务，休息一下 ☕</div></div>`}
-  ${pickable.length>1?`<div class="pickbar">
+  ${pickable.length>1 && UI.pick.length?`<div class="pickbar">
     <span class="pn">已选 ${UI.pick.length} 项 · 可以合并一次提交</span>
     <button class="btn sm ghost" data-act="pickall">${allPicked?'取消全选':'全选'}</button>
     <button class="btn sm pri" data-act="submitmany" ${UI.pick.length?'':'disabled'}>合并提交</button>
@@ -3633,6 +3639,8 @@ let wdays=[];
 let _patHold=null, _patPulse=null;
 document.addEventListener('pointerdown', e=>{
   const el=e.target.closest('[data-act="poke"]'); if(!el) return;
+  if(_patHold){ clearTimeout(_patHold); _patHold=null; }
+  if(_patPulse){ clearInterval(_patPulse); _patPulse=null; }
   _patHold=setTimeout(()=>{
     _patHold=null; window._holdDone=true;
     sfx('purr'); petSay('咕噜咕噜…好舒服', 3200);
@@ -3856,7 +3864,7 @@ document.addEventListener('click', e=>{
     }
     case 'approve': askPin(()=>approve(id),'确认通过并发放积分'); break;
     case 'reject': MODAL={type:'rej',instId:id}; render(); break;
-    case 'rejok': { const r=$('#f_reason').value.trim(); const inst=m0(id); reject(id,r); } break;
+    case 'rejok': reject(id, $('#f_reason').value.trim()); break;
     case 'feed': feed(Number(el.dataset.n)); break;
     case 'poke': patPet(el, e); break;
     case 'feedall': feed(balance()); break;
@@ -3931,7 +3939,7 @@ document.addEventListener('click', e=>{
     }
     case 'newtask': MODAL={type:'task',task:null}; render(); break;
     case 'edittask': MODAL={type:'task',task:taskById(id)}; render(); break;
-    case 'deltask': askPin(()=>{ DB.tasks=DB.tasks.filter(t=>t.id!==id); save(); toast('任务已删除'); render(); },'删除任务需要验证'); break;
+    case 'deltask': askPin(()=>{ DB.tasks=DB.tasks.filter(t=>t.id!==id); DB.instances=DB.instances.filter(x=>!(x.taskId===id && ['pending','submitted','rejected'].includes(x.state))); save(); toast('任务已删除'); render(); },'删除任务需要验证'); break;
     case 'wday': {
       if(!window._wdays) window._wdays=[];
       const d=Number(el.dataset.d); const i=window._wdays.indexOf(d);

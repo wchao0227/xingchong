@@ -39,7 +39,7 @@ body{
 /* 平板：放宽版心 */
 @media (min-width:760px){
   .wrap{max-width:680px;}
-  main{padding:4px 26px 96px;}
+  main{padding:4px 26px 150px;}
   h2{font-size:22px;}
   .task .t{font-size:17px;}
   .btn{font-size:15px;}
@@ -57,7 +57,7 @@ body{
   height:34px;padding:0 14px;font-size:13px;font-family:inherit;flex:none;white-space:nowrap;}
 
 /* ---------- 通用 ---------- */
-main{flex:1;padding:4px 18px 86px;}
+main{flex:1;padding:4px 18px 150px;}
 h2{font-size:20px;margin:14px 0 10px;font-weight:700;letter-spacing:-.3px;}
 h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;}
@@ -483,7 +483,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 }
 @media (min-width:1080px){
   .tabs{max-width:900px;}
-  main{padding:4px 34px 104px;}
+  main{padding:4px 34px 150px;}
   .stage{height:430px;}
   .stage.lv1{--p:268px}.stage.lv2{--p:280px}.stage.lv3{--p:292px}.stage.lv4{--p:306px}
   .stage.lv5{--p:320px}.stage.lv6{--p:334px}.stage.lv7{--p:348px}.stage.lv8{--p:364px}
@@ -647,7 +647,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 /* ================= 平板 / 宽屏（MatePad Pro 等左右占满） ================= */
 @media (min-width:800px){
   .wrap{max-width:min(1240px,100%);}
-  main{padding:6px clamp(20px,3.2vw,56px) 104px;}
+  main{padding:6px clamp(20px,3.2vw,56px) 150px;}
   .tabs{max-width:min(1240px,100%);}
   .tabs a{font-size:13px;}
   .hero{max-width:100%;margin:0 auto;}
@@ -670,7 +670,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 @media (min-width:1080px){
   .wrap{max-width:1180px;}
   .tabs{max-width:1180px;}
-  main{padding:6px 26px 96px;}
+  main{padding:6px 26px 150px;}
   .atlas{grid-template-columns:repeat(8,minmax(0,1fr));}
 }
 @media (min-width:1360px){
@@ -789,7 +789,8 @@ body.night .tipnight{display:block;}
 /* ===== 本轮新增：金币飞行 / 合并提交 / 横屏两栏 / 低配 / 挥爪 / 呼噜 / buff ===== */
 .coinfly{position:fixed;z-index:26;font-size:26px;line-height:1;pointer-events:none;
   transition:transform .78s cubic-bezier(.32,.72,.35,1),opacity .78s ease;will-change:transform,opacity;}
-.pickbar{position:sticky;bottom:6px;z-index:5;margin-top:12px;background:rgba(255,252,246,.96);
+.pickbar{position:fixed;left:50%;transform:translateX(-50%);bottom:78px;z-index:14;
+  width:min(calc(100% - 24px),520px);background:rgba(255,252,246,.97);
   border:1px solid var(--line);border-radius:18px;padding:10px 12px;display:flex;gap:8px;align-items:center;
   box-shadow:0 10px 26px rgba(120,80,50,.14);}
 .pickbar .pn{flex:1;font-size:13px;color:var(--ink2);}
@@ -1178,7 +1179,7 @@ function seed(){
 })();
 
 /* ================= 4. 业务 ================= */
-const balance = () => DB.ledger.reduce((a,b)=>a+b.delta,0);
+const balance = () => DB.ledger.reduce((a,b)=>a+(Number(b.delta)||0),0);
 const taskById = id => DB.tasks.find(t=>t.id===id);
 function taskActiveOn(t,ds){
   const d=ymd(ds), wd=d.getDay(), dom=d.getDate();
@@ -2346,9 +2347,10 @@ function viewParentMore(){
     <div class="muted" style="margin-top:6px;">清空全部宠物、积分、打卡与兑换记录，任务和家长设的奖励保留。适合"孩子重新养一只"。</div>
     <div class="hr"></div>
     <button class="btn danger block" data-act="wipe" data-mode="hard">清空全部数据（含任务、奖励、昵称）</button>
-    <div class="muted" style="text-align:center;margin-top:16px;font-size:12px;">星宠成长记 v0.5 · 2026-12-12 更新<br>三端同一份数据，一端改动其余自动更新</div>
+
     <div class="muted" style="margin-top:6px;">回到刚装好的样子：名字恢复默认、任务与奖励清空、宠物全部退回图鉴。验证码、领养上限、换宠费用保留。</div>
     <div class="muted" style="margin-top:6px;">两者都会把云端 data.json 一起清空（其它设备下次打开也是空的），清空前建议先「导出备份」。</div>
+    <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v0.5 · 2026-12-12 更新<br>三端同一份数据，一端改动其余自动更新</div>
   </div>
   <h3>危险操作</h3>
   <button class="btn danger block" data-act="clearpts" style="margin-bottom:10px;">清零全部积分</button>

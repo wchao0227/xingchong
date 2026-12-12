@@ -2467,7 +2467,7 @@ function petImg(sp, lv){
   return `<img class="petimg" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
     data-base="${sp.base}" data-lv="${lv}"
     fetchpriority="high" decoding="async" loading="eager"
-    onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=this.dataset.fb;}"
+    onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=(IMG_REMOTE[this.dataset.base]||this.dataset.fb);}"
     alt="${esc(sp.name)}" draggable="false" data-act="poke">`;
 }
 /* ============ 宠物状态：技能装 / 饿了 / 久未陪伴 / 夜间 ============ */
@@ -2724,8 +2724,10 @@ function viewAtlas(){
       const own=DB.pets.find(p=>p.speciesId===sp.id);
       return `<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
         <img class="ei" src="${own?lvImg(sp,own.level):thumbOf(sp)}" data-fb="${sp.img}"
-          data-thumb="${thumbOf(sp)}"
-          onerror="this.onerror=null;this.src=this.dataset.thumb||this.dataset.fb" loading="lazy" decoding="async"
+          data-thumb="${thumbOf(sp)}" data-cdn="${IMG_REMOTE[sp.base]||''}"
+          onerror="if(!this.dataset.f1){this.dataset.f1=1;this.src=this.dataset.thumb||this.dataset.fb;}
+            else if(!this.dataset.f2){this.dataset.f2=1;this.src=this.dataset.fb;}
+            else{this.onerror=null;if(this.dataset.cdn)this.src=this.dataset.cdn;}" loading="lazy" decoding="async"
           alt="${esc(sp.name)}" draggable="false">
         <div class="nm">${esc(own?petLabel(own):sp.name)}</div>
         <div class="lv">${own?'Lv'+own.level:'未领养'}</div>

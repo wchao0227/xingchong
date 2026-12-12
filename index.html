@@ -942,6 +942,20 @@ body.perf .btn{transition-duration:.12s!important;}
   .stickgrid{grid-template-columns:repeat(5,1fr);}
   .sheet.stick-sheet{max-height:none!important;overflow:visible!important;box-shadow:none!important;}
 }
+
+/* ===== 专属小动作（第十四轮 建议6，先给 5 只） ===== */
+@keyframes actWag{0%,100%{transform:translateX(-2%) rotate(-1.5deg)}50%{transform:translateX(2%) rotate(1.5deg)}}
+@keyframes actHop{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-7%) scale(.985)}52%{transform:translateY(0)}66%{transform:translateY(-3.5%)}}
+@keyframes actFlap{0%,100%{transform:translateY(0) rotate(0)}24%{transform:translateY(-3%) rotate(-2deg)}74%{transform:translateY(-3%) rotate(2deg)}}
+@keyframes actGlow{0%,100%{filter:none}50%{filter:brightness(1.16) saturate(1.12)}}
+.stage.act-wag .petimg{animation:actWag 1.2s ease-in-out 1}
+.stage.act-hop .petimg{animation:actHop 1.1s ease-in-out 1}
+.stage.act-flap .petimg{animation:actFlap 1.1s ease-in-out 1}
+.stage.act-glow .petimg{animation:actGlow 1.3s ease-in-out 1}
+/* 心情值 */
+.moodrow{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12px;color:var(--ink3)}
+.moodrow .bar{height:7px;flex:1;margin:0}
+.moodrow b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -990,8 +1004,10 @@ function applyBig(){
 /* ================= 云同步（GitHub Pages 仓库当数据仓） ================= */
 const GH={owner:'wchao0227', repo:'xingchong', branch:'main', path:'data.json'};
 const GKEY='xingchong_gh';
-/* 内置同步令牌：三端打开即自动同步，不需要任何设置（家长端可随时换成自己的或清除） */
-const GH_TOK_B64='Z1RtaVc0NHZ5b011RmpuRkhQS1BlV0RVcXBZZGpSOWVsWExrX3BoZw==';
+/* 【第十四轮 建议5】页面里不再写死明文令牌：任何拿到网址的人都能看到源码，
+   写死就等于把仓库的读写权限公开。现在令牌只存在本机 localStorage，
+   没存过的设备第一次用同步时粘贴一次（家长端「云同步」里有输入框）。 */
+const GH_TOK_B64='';
 function builtinTok(){
   try{ const rev=ghB64d(GH_TOK_B64); return rev.split('').reverse().join(''); }
   catch(e){ return ''; }
@@ -1000,8 +1016,9 @@ function ensureSync(){
   try{
     const c=ghCfg();
     if(c.off) return;                       /* 用户主动关掉了同步，就别再自动打开 */
-    if(!c.token) ghSet({token:builtinTok(),auto:true,builtin:true});
-    else if(c.auto===undefined) ghSet({auto:true});
+    const bt=builtinTok();
+    if(!c.token && bt) ghSet({token:bt,auto:true,builtin:true});
+    else if(c.token && c.auto===undefined) ghSet({auto:true});
   }catch(e){}
 }
 /* 数据加密：云端 data.json 存密文 ENC1；开了「家庭配对码」后用 ENC2，只有填对码的设备能解开 */
@@ -1067,7 +1084,7 @@ function cloudAuto(){ const c=ghCfg(); return c.auto!==false; }
 let cloudTimer=null, cloudBusy=false, cloudState={lastPull:0,lastErr:'',msg:''};
 function cloudTip(){
   const c=ghCfg(), m=syncMeta();
-  if(!ghTok()) return '还没开启同步：点下面的「一键开启自动同步」即可（只需一次）。';
+  if(!ghTok()) return '这台设备还没令牌：把家长端的 GitHub 令牌粘到下面输入框保存一次，就会自动同步（只需一次）。';
   const p=c.lastPush? new Date(c.lastPush).toLocaleString('zh-CN',{hour12:false}) : '（还没上传过）';
   const head=c.builtin? '内置同步已就绪（无需设置）· 数据已加密存储' : '仓库 '+GH.owner+'/'+GH.repo;
   const s=m.at? new Date(m.at).toLocaleString('zh-CN',{hour12:false}) : '（还没同步过）';
@@ -1078,7 +1095,7 @@ function cloudTip(){
     +(cloudState.lastErr?'<br><span style="color:#c0392b">最近错误：'+esc(cloudState.lastErr)+'</span>':'')
     +((DB.syncLog&&DB.syncLog.length)? '<br>最近同步事件：'+DB.syncLog.slice(-4).map(x=>'<br>· '+new Date(x.ts).toLocaleTimeString('zh-CN',{hour12:false})+' '+esc(x.detail)).join('') : '');
 }
-const SYNC={state:'ok',lastPull:0,lastPush:0,fail:0,nextAt:0,msg:'',lastToast:0,authOk:false,cool:0};
+const SYNC={state:'ok',lastPull:0,lastPush:0,fail:0,nextAt:0,msg:'',lastToast:0,authOk:false,cool:0,req:0,rate:0};
 function syncPaint(){
   try{
     const d=document.getElementById('syncDot'); if(!d) return;
@@ -1114,6 +1131,7 @@ function cloudSchedule(){
 async function cloudPull(force){
   /* 被限流后进入冷却：冷却期内不发请求，等冷却结束（或写入后强拉）再说 */
   if(!force && SYNC.cool && Date.now()<SYNC.cool) return {ok:true,cooled:true};
+  SYNC.req=(SYNC.req||0)+1;   /* 建议9：本次打开实际发了多少次请求，家长端可查 */
   const url=ghURL('?ref='+GH.branch+'&t='+Date.now());
   let r;
   try{ r=await fetch(url,{headers:ghHeaders(SYNC.authOk),cache:'no-store'}); }
@@ -1127,7 +1145,8 @@ async function cloudPull(force){
   }
   if(r.status===404) return {ok:true,empty:true};
   if(!r.ok){
-    if(r.status===403 || r.status===429) SYNC.cool=Date.now()+8*60*1000;
+    SYNC.reqOk=(SYNC.reqOk||0)+1;
+    if(r.status===403 || r.status===429){ SYNC.rate=(SYNC.rate||0)+1; SYNC.cool=Date.now()+8*60*1000; }
     throw new Error('拉取失败 HTTP '+r.status+(r.status===403||r.status===429?'（请求太频繁，稍后自动恢复）':''));
   }
   const j=await r.json();
@@ -1231,7 +1250,7 @@ async function cloudPush(){
 
 /* ================= 1. 50 种宠物 ================= */
 /* 在线图片地址表（发布后三端共用，避免裂图） */
-const IMG_URL = {"fantasy_unicorn": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IujobL2IkoWX6Yxk1LocrShpn4b","cat_orange_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CvQrbsHtsoIVwvxOd3Ncucginvg","bird_owl": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XUmmbFuo6obSmnxQ7j2cTPbSnwv","forest_fox_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ye5FbbJtNolVT6xjqRfcHJvgn1e","myth_bluedragon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RXqgbPsF0odWPXxxiozc9ef1npb","myth_ninetails_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AyK3bPpMZoomJIxBNincQ0Sunfe","dog_shiba": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VH7LbgxPfoBpNTxVDiFcbFiTnDc","cat_ragdoll": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Zd9Gb4DnKoffYFxka3XcHgSgnwh","forest_fox": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OpvcboISGoj2MNxJNY3cO8yKn4e","cat_orange_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BNrLbUjvRo4E8QxtZQRcWFuXnsh","forest_fox_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FLg7bxlknompemxONLqcBb6Fnjc","forest_bear": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U57db0Jo2oxPMmxpQq7c7Gvjno7","nature_sunflower": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U4BEbh2XXoeamQx7E07cfipNnvg","nature_dandelion": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DLyQb31J6oQ5vPxuYZAcBCxFnWb","cat_black_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Cz7UbqQmaoruCBxH487cYyhVnvS","small_hamster_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EvcVbudzBoqvr8xshCZcZzX6neh","bird_chick_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CUmBb5Z75o2AcdxFeUHcaqCfnnb","fantasy_unicorn_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SoSpbtyk4o4eY8xdODxcQLQInge","dog_corgi_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YGQZbGj9FoCTeZxyxNycKftznre","dog_corgi_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GJTBbMztholSbQxJvJJcWRSjnmh","forest_fox_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CFZ5bcpfXoUY5CxJ2MHcH1txnqc","bird_swan": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Zy6VbeWRaoP2VPxCE6kcKze8nNd","sea_whale": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FuQIbNWf7ogu6sxxdWTcwHntn9d","bird_parrot": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VmOFbXb1XolqusxGgOkcqdgbnZg","cat_calico": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/M7Awbos59oemWNxAgZCcRNjZnwh","small_hamster": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/H2XAb12wnosk66xYqlPc7JjDnte","cat_orange_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OF7sbPOmAoMEDVxXcn6cgzyTn9e","dog_shiba_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/V7hEbNG5MohffPxvcWsc1kYBnDb","sea_turtle": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C2n7bt8pIodGZpxhkVMc7pb7ngh","rabbit_white_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RNWgbDEfno8x6sxUdobcu0Uvnhg","bird_chick_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JNo6buFq7o5PYkxQH0kcqRWxn1e","forest_fox_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OivKblL0Ro0DENxzRhXcWpnBnoc","myth_ninetails": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DW4DbpGfFoBivBxyeNic7IOFnKg","cat_orange_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I9izbBkAPokfTLxCKf9c9SrAnfg","rabbit_grey": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DkWOb0D5Ko5lokxuKzzc8tQKnNg","dog_corgi": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U28ubFnjzotNTexzslFctJf5nce","cat_tabby": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S2LobA8G6oQ8hwxbQnfc5mVbndD","dog_corgi_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Mq3GbFMaeouiVPxOQLucuFjMnIf","rabbit_white_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GGFKbLGjloVHzjxCysOcoAwTnxx","dog_shiba_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OxI6bsgeoouVp6x2txRcjqRGnwg","cat_ragdoll_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SmvUbP2RLoiuavxSZJYc8Z3Jnce","myth_ninetails_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Cp2Zbf71toxniYxbwU2cGVyZnGc","bird_chick_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FSIZbmuS5oiKoAxPDwlc0oc8nHd","fantasy_unicorn_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Yf4ibKNTxoluKXxaFUOc6m2Dnqg","rabbit_white": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CcqJbjaGYoPeqoxJBUgcsP8YnCO","myth_ninetails_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WBwSbzpgLox47YxLv0fcNdk8nyg","cat_black_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/T7mMbDFxEoDnx3xe7Hmcu5pEnBb","forest_raccoon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AuZyby9Qvoje6dxFWo3cHHZ3nHb","sea_clownfish": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PE0FbkeSboMOv5xta1Vc2ghPnMh","nature_moss": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SHWHbWV8Eoy9BqxAfhZcSQVDnPg","rabbit_white_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K9DVb5FIMotM4KxvdkacqDU2ntb","sea_dolphin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FJXxb3Q1EoPkC4xmo1NcqCWYnSc","cat_black_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Grt5bEwGOoESOexUTsZcmDPPnph","fantasy_dragon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R3pUbiUQOo3Bv6xXIITcMCJbnHf","_fx_rune": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Drx5bGHOmoj5AMxwebdcR1Htnqh","fantasy_unicorn_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UhzHbzohVoL6pmxliJycV62rn4b","forest_fox_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Q1X2bMdBfoRuInxxEEYcbE0anAf","small_hamster_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LOLBbm3t2oVHVbxCOM9cSWinn0e","small_hamster_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KxSVbkPLJoGUyRxcJEfc5geVnUg","small_hamster_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BL2MbVJtLoKYS9x8MuYcEBdrnQg","_fx_cape": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nt3CbEBY8oa4sPxlXpscbdHZnke","bird_chick_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WpFWb9tICoNFjlxcAEUcABS4nvf","cat_ragdoll_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AFYzbsX3loZoelxLlOZcly9XnCc","forest_deer": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Yc92bXdlVoMNTrx6o68c1cybnUJ","small_squirrel": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VpTYb2v2lodhjgxDvOdcw16xnEe","myth_pixiu": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K9wgbshJGoEFQSxJUQkchRjTnpe","bird_chick_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DFoZbgvmZooStYxeSmpcrICYnSf","myth_phoenix": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U2eBbXleDoAuHUxD0yEcDFGxnbh","rabbit_white_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D4NybpOZZokviMxqqvJcGKjzndh","dog_shiba_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BHXibIh6FoSpKRxoB7rcMuaBn1A","small_hamster_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kdhmb2b2Uo5ryhxwOZEcP6lJnsf","myth_ninetails_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BXLDb1et6oZctmxOqLQcSKOBnzg","_fx_ring": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XQNZb4CkKo3qN9xUGdKcgXy4nIh","small_guinea": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Z7ksbORTPoMo1mxJyjMcL58TnNf","dog_golden": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TVJmbaFfQofGnDxl1lxcw3b8nVh","fantasy_unicorn_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nnrdbcfk8oMCCQx2r6LcqdysnKe","bird_chick": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ShrObu3vEoxJDPxKjGUcvQhinhc","fantasy_elfcat": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PpHTbfe0Mopz6Xxcaj7cRDdVn9e","fantasy_mooncat": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I4g9bT4jhoLa47x02Ylcrp08nWb","forest_wolf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UzmybKvuaozWtoxIwo1coHEgnvf","cat_orange_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RKEvbTzdUo9mwnxAHw6cwgxen7e","myth_ninetails_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DMwpbEvqVoUiRgx1HkdcPNQunQc","_fx_scarf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Xy1hbfKOQovwfexs9vdc1l50nGe","dog_husky": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BtIDbA9NKo2uKGxybKvcWTnCnuK","dog_frenchie": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TfStbNIixoO72XxG8jlcaw6vnWh","cat_orange_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VIiVbeYTzojh9Wxp0pncvM35nbd","cat_ragdoll_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kofpb0IvWoTlBCx6U3NcPOoynKd","bird_chick_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RfaaboXxNoDdYpxW2EIcHPXTnLb","rabbit_lop": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VjXVbqAqGoH0OQxXHXXcvkVbnhN","fantasy_unicorn_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NMItbCbsEoRx4ExZRpdcdcSRnju","small_hedgehog": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UAGHbqtzaoENGzxz8EqcIPQOn5N","dog_shiba_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FVlmb1yMIoWZxcxxC1tcaXNwnwc","dog_corgi_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LfOsbQKXfoOeSuxVU6dcSbR8nFc","fantasy_firefox": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QlKTbk5WEog6ZkxAbUIcOHC8nxd","dog_corgi_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RhuEbh5iio0SfBxqk7vcwBZhnFe","rabbit_white_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XwYnbpV2RoxwavxbHjTcc6Qkn0f","forest_fox_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kpvab3jFGor62lxXQGDcUpV4nIg","cat_ragdoll_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DMeCbgF3QoXqAoxxr3mcLyKUnPe","sea_jellyfish": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LAmlbnTjWoIcCHxUxJNceKx8n0b","cat_orange_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZvQnbS2zLoSPc2xG2d6cZQHrnte","dog_shiba_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UEOUbrZuJokskxxOyOccCxwYnCc","myth_ninetails_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YUmTbfogqonCibxzytQcaW8PnUf","small_chinchilla": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/E0icbF0g6o1wVUxPPIEcP2sJnAd","myth_qilin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EKJ0bwS9woQycYx6GyGc4uUVnFd","cat_black_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IlAEbHepNoqBMfxORTRcUyHAnKf","bird_chick_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WfIDbJYBToKbZJxfqTHcub1FnCc","cat_orange": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FtS5blwYco8HOjxO5GdcFpRin7b","nature_cloud": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Pxx3bVLe8oL2B4xiySocsB03nUf","fantasy_unicorn_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Xgaob8c89oPJJIxZIyicrYUon5D","bird_chick_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QRDybEUGBoQdcax7tujcUG6Yn6f","rabbit_white_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/E1HkbgqkUoNYb2x1EplcSqE2ncc","cat_black_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UFZnb2Ttfo7jj6x5GB8cKaJ3nhb","_fx_wing": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TnYlbW4xVoPrVbxRPVEcFGTznCd","rabbit_white_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FDkXbaiYpokl0vxNv2NcuJqrnMc","rabbit_dwarf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XM4AbOeDNo9AW7xmAHmcHYzXnof","cat_ragdoll_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Evx8b8v6UoI1HYxMLX5ciBkIn0g","small_hamster_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WcK4bqFcmolLJ2xKYblcgXFWndc","_fx_crown": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MwC4bIUHhohmfJxMNQQc4v7dnk2","dog_shiba_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ImhRbClMHo0758xZSXHcIcxKnWd","rabbit_panda": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UZKFb9CKYog947xyeTpcWBh6nvc","small_hamster_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X4WzbPLm5oLCPExJCOSc5kfonQg","forest_fox_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VjQKb2j0CoiE8Ox4cWScRYyznSe","dog_corgi_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/In1VbNsQnocIpvx5Uzic4bpvnPz","fantasy_unicorn_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IGB9bnbzqoHOH4xUl0ncC4JUnen","nature_bamboo": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X5TgbUqgmoy0DnxrhPqcxHH0nhc","small_hamster_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RzWVbOk4dohe8WxokZUcDgkEnac","cat_ragdoll_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WezMb0Z74oHXjnxloadcGSSGnPe","cat_black_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YI2obR5y0ozabKxUu5fcVP3YnGd","fantasy_unicorn_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Pmg0bJtFfouYRYx9f7Lc5GMJngd","dog_shiba_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Rnh2b5yYmovzVnxk2JjcgHGznMc","dog_corgi_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/P7iibiypHogeaSx7HsRcA9cWnTf","cat_black_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HuWZbdVHwoXnCixkM7IcVKh6n9f","rabbit_white_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NekobB2aIor6NZx3cPkcucFgnjf","cat_black": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CrzTb4wK6oublWxTsxmcvYBknee","cat_orange_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/J5GzbzkItoSAodxgpjycF1Vpnzc","cat_ragdoll_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D4aFbg7P4oqzA5xDxJ5cVIcJngc","dog_shiba_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MkfPbskEQoFZmZxdHZNclecqncd","cat_ragdoll_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JpYGbRox9oyXGJxGaS5cH0E3nCh","dog_corgi_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DdlwbFQGWoDXy2xGP4JcllOynZe","myth_ninetails_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GfmlbPwZToWh7wx08qgcog1Nn33","forest_fox_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NYGqboV8OoqnCgxGYKrcRqpvnEd","bird_penguin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NLhZbuEowoZrMjxeQf8cQRpRnHc","cat_black_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QcXpbTXkso1DmUxQ3Qnc3JIonTb","myth_ninetails_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K6fpb98O3ogt6gxL3cZcreGBnid"};
+const IMG_URL = {"fantasy_unicorn": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IujobL2IkoWX6Yxk1LocrShpn4b","cat_orange_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CvQrbsHtsoIVwvxOd3Ncucginvg","bird_owl": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XUmmbFuo6obSmnxQ7j2cTPbSnwv","forest_fox_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ye5FbbJtNolVT6xjqRfcHJvgn1e","myth_bluedragon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RXqgbPsF0odWPXxxiozc9ef1npb","myth_ninetails_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AyK3bPpMZoomJIxBNincQ0Sunfe","dog_shiba": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VH7LbgxPfoBpNTxVDiFcbFiTnDc","cat_ragdoll": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Zd9Gb4DnKoffYFxka3XcHgSgnwh","forest_fox": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OpvcboISGoj2MNxJNY3cO8yKn4e","cat_orange_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BNrLbUjvRo4E8QxtZQRcWFuXnsh","forest_fox_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FLg7bxlknompemxONLqcBb6Fnjc","forest_bear": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U57db0Jo2oxPMmxpQq7c7Gvjno7","nature_sunflower": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U4BEbh2XXoeamQx7E07cfipNnvg","nature_dandelion": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DLyQb31J6oQ5vPxuYZAcBCxFnWb","cat_black_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Cz7UbqQmaoruCBxH487cYyhVnvS","small_hamster_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EvcVbudzBoqvr8xshCZcZzX6neh","bird_chick_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CUmBb5Z75o2AcdxFeUHcaqCfnnb","fantasy_unicorn_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SoSpbtyk4o4eY8xdODxcQLQInge","dog_corgi_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YGQZbGj9FoCTeZxyxNycKftznre","dog_corgi_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GJTBbMztholSbQxJvJJcWRSjnmh","forest_fox_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CFZ5bcpfXoUY5CxJ2MHcH1txnqc","bird_swan": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Zy6VbeWRaoP2VPxCE6kcKze8nNd","sea_whale": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FuQIbNWf7ogu6sxxdWTcwHntn9d","bird_parrot": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VmOFbXb1XolqusxGgOkcqdgbnZg","cat_calico": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/M7Awbos59oemWNxAgZCcRNjZnwh","small_hamster": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/H2XAb12wnosk66xYqlPc7JjDnte","cat_orange_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OF7sbPOmAoMEDVxXcn6cgzyTn9e","dog_shiba_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/V7hEbNG5MohffPxvcWsc1kYBnDb","sea_turtle": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C2n7bt8pIodGZpxhkVMc7pb7ngh","rabbit_white_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RNWgbDEfno8x6sxUdobcu0Uvnhg","bird_chick_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JNo6buFq7o5PYkxQH0kcqRWxn1e","forest_fox_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OivKblL0Ro0DENxzRhXcWpnBnoc","myth_ninetails": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DW4DbpGfFoBivBxyeNic7IOFnKg","cat_orange_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I9izbBkAPokfTLxCKf9c9SrAnfg","rabbit_grey": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DkWOb0D5Ko5lokxuKzzc8tQKnNg","dog_corgi": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U28ubFnjzotNTexzslFctJf5nce","cat_tabby": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S2LobA8G6oQ8hwxbQnfc5mVbndD","dog_corgi_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Mq3GbFMaeouiVPxOQLucuFjMnIf","rabbit_white_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GGFKbLGjloVHzjxCysOcoAwTnxx","dog_shiba_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OxI6bsgeoouVp6x2txRcjqRGnwg","cat_ragdoll_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SmvUbP2RLoiuavxSZJYc8Z3Jnce","myth_ninetails_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Cp2Zbf71toxniYxbwU2cGVyZnGc","bird_chick_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FSIZbmuS5oiKoAxPDwlc0oc8nHd","fantasy_unicorn_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Yf4ibKNTxoluKXxaFUOc6m2Dnqg","rabbit_white": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CcqJbjaGYoPeqoxJBUgcsP8YnCO","myth_ninetails_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WBwSbzpgLox47YxLv0fcNdk8nyg","cat_black_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/T7mMbDFxEoDnx3xe7Hmcu5pEnBb","forest_raccoon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AuZyby9Qvoje6dxFWo3cHHZ3nHb","sea_clownfish": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PE0FbkeSboMOv5xta1Vc2ghPnMh","nature_moss": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SHWHbWV8Eoy9BqxAfhZcSQVDnPg","rabbit_white_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K9DVb5FIMotM4KxvdkacqDU2ntb","sea_dolphin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FJXxb3Q1EoPkC4xmo1NcqCWYnSc","cat_black_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Grt5bEwGOoESOexUTsZcmDPPnph","fantasy_dragon": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/R3pUbiUQOo3Bv6xXIITcMCJbnHf","_fx_rune": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Drx5bGHOmoj5AMxwebdcR1Htnqh","fantasy_unicorn_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UhzHbzohVoL6pmxliJycV62rn4b","forest_fox_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Q1X2bMdBfoRuInxxEEYcbE0anAf","small_hamster_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LOLBbm3t2oVHVbxCOM9cSWinn0e","small_hamster_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KxSVbkPLJoGUyRxcJEfc5geVnUg","small_hamster_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BL2MbVJtLoKYS9x8MuYcEBdrnQg","_fx_cape": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nt3CbEBY8oa4sPxlXpscbdHZnke","bird_chick_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WpFWb9tICoNFjlxcAEUcABS4nvf","cat_ragdoll_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AFYzbsX3loZoelxLlOZcly9XnCc","forest_deer": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Yc92bXdlVoMNTrx6o68c1cybnUJ","small_squirrel": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VpTYb2v2lodhjgxDvOdcw16xnEe","myth_pixiu": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K9wgbshJGoEFQSxJUQkchRjTnpe","bird_chick_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DFoZbgvmZooStYxeSmpcrICYnSf","myth_phoenix": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/U2eBbXleDoAuHUxD0yEcDFGxnbh","rabbit_white_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D4NybpOZZokviMxqqvJcGKjzndh","dog_shiba_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BHXibIh6FoSpKRxoB7rcMuaBn1A","small_hamster_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kdhmb2b2Uo5ryhxwOZEcP6lJnsf","myth_ninetails_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BXLDb1et6oZctmxOqLQcSKOBnzg","_fx_ring": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XQNZb4CkKo3qN9xUGdKcgXy4nIh","small_guinea": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Z7ksbORTPoMo1mxJyjMcL58TnNf","dog_golden": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TVJmbaFfQofGnDxl1lxcw3b8nVh","fantasy_unicorn_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Nnrdbcfk8oMCCQx2r6LcqdysnKe","bird_chick": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ShrObu3vEoxJDPxKjGUcvQhinhc","fantasy_elfcat": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PpHTbfe0Mopz6Xxcaj7cRDdVn9e","fantasy_mooncat": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/I4g9bT4jhoLa47x02Ylcrp08nWb","forest_wolf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UzmybKvuaozWtoxIwo1coHEgnvf","cat_orange_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RKEvbTzdUo9mwnxAHw6cwgxen7e","myth_ninetails_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DMwpbEvqVoUiRgx1HkdcPNQunQc","_fx_scarf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Xy1hbfKOQovwfexs9vdc1l50nGe","dog_husky": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BtIDbA9NKo2uKGxybKvcWTnCnuK","dog_frenchie": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TfStbNIixoO72XxG8jlcaw6vnWh","cat_orange_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VIiVbeYTzojh9Wxp0pncvM35nbd","cat_ragdoll_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kofpb0IvWoTlBCx6U3NcPOoynKd","bird_chick_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RfaaboXxNoDdYpxW2EIcHPXTnLb","rabbit_lop": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VjXVbqAqGoH0OQxXHXXcvkVbnhN","fantasy_unicorn_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NMItbCbsEoRx4ExZRpdcdcSRnju","small_hedgehog": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UAGHbqtzaoENGzxz8EqcIPQOn5N","dog_shiba_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FVlmb1yMIoWZxcxxC1tcaXNwnwc","dog_corgi_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LfOsbQKXfoOeSuxVU6dcSbR8nFc","fantasy_firefox": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QlKTbk5WEog6ZkxAbUIcOHC8nxd","dog_corgi_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RhuEbh5iio0SfBxqk7vcwBZhnFe","rabbit_white_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XwYnbpV2RoxwavxbHjTcc6Qkn0f","forest_fox_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Kpvab3jFGor62lxXQGDcUpV4nIg","cat_ragdoll_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DMeCbgF3QoXqAoxxr3mcLyKUnPe","sea_jellyfish": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LAmlbnTjWoIcCHxUxJNceKx8n0b","cat_orange_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZvQnbS2zLoSPc2xG2d6cZQHrnte","dog_shiba_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UEOUbrZuJokskxxOyOccCxwYnCc","myth_ninetails_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YUmTbfogqonCibxzytQcaW8PnUf","small_chinchilla": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/E0icbF0g6o1wVUxPPIEcP2sJnAd","myth_qilin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/EKJ0bwS9woQycYx6GyGc4uUVnFd","cat_black_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IlAEbHepNoqBMfxORTRcUyHAnKf","bird_chick_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WfIDbJYBToKbZJxfqTHcub1FnCc","cat_orange": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FtS5blwYco8HOjxO5GdcFpRin7b","nature_cloud": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Pxx3bVLe8oL2B4xiySocsB03nUf","fantasy_unicorn_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Xgaob8c89oPJJIxZIyicrYUon5D","bird_chick_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QRDybEUGBoQdcax7tujcUG6Yn6f","rabbit_white_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/E1HkbgqkUoNYb2x1EplcSqE2ncc","cat_black_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UFZnb2Ttfo7jj6x5GB8cKaJ3nhb","_fx_wing": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TnYlbW4xVoPrVbxRPVEcFGTznCd","rabbit_white_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FDkXbaiYpokl0vxNv2NcuJqrnMc","rabbit_dwarf": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XM4AbOeDNo9AW7xmAHmcHYzXnof","cat_ragdoll_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Evx8b8v6UoI1HYxMLX5ciBkIn0g","small_hamster_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WcK4bqFcmolLJ2xKYblcgXFWndc","_fx_crown": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MwC4bIUHhohmfJxMNQQc4v7dnk2","dog_shiba_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ImhRbClMHo0758xZSXHcIcxKnWd","rabbit_panda": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UZKFb9CKYog947xyeTpcWBh6nvc","small_hamster_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X4WzbPLm5oLCPExJCOSc5kfonQg","forest_fox_l4": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VjQKb2j0CoiE8Ox4cWScRYyznSe","dog_corgi_l2": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/In1VbNsQnocIpvx5Uzic4bpvnPz","fantasy_unicorn_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IGB9bnbzqoHOH4xUl0ncC4JUnen","nature_bamboo": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X5TgbUqgmoy0DnxrhPqcxHH0nhc","small_hamster_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RzWVbOk4dohe8WxokZUcDgkEnac","cat_ragdoll_l8": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WezMb0Z74oHXjnxloadcGSSGnPe","cat_black_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YI2obR5y0ozabKxUu5fcVP3YnGd","fantasy_unicorn_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Pmg0bJtFfouYRYx9f7Lc5GMJngd","dog_shiba_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Rnh2b5yYmovzVnxk2JjcgHGznMc","dog_corgi_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/P7iibiypHogeaSx7HsRcA9cWnTf","cat_black_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HuWZbdVHwoXnCixkM7IcVKh6n9f","rabbit_white_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NekobB2aIor6NZx3cPkcucFgnjf","cat_black": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CrzTb4wK6oublWxTsxmcvYBknee","cat_orange_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/J5GzbzkItoSAodxgpjycF1Vpnzc","cat_ragdoll_l7": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/D4aFbg7P4oqzA5xDxJ5cVIcJngc","dog_shiba_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MkfPbskEQoFZmZxdHZNclecqncd","cat_ragdoll_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JpYGbRox9oyXGJxGaS5cH0E3nCh","dog_corgi_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DdlwbFQGWoDXy2xGP4JcllOynZe","myth_ninetails_l1": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GfmlbPwZToWh7wx08qgcog1Nn33","forest_fox_l3": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NYGqboV8OoqnCgxGYKrcRqpvnEd","bird_penguin": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/NLhZbuEowoZrMjxeQf8cQRpRnHc","cat_black_l6": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QcXpbTXkso1DmUxQ3Qnc3JIonTb","myth_ninetails_l5": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/K6fpb98O3ogt6gxL3cZcreGBnid","cat_calico_l2":"pets/cat_calico_l2.png","cat_calico_l3":"pets/cat_calico_l3.png","cat_calico_l4":"pets/cat_calico_l4.png","cat_calico_l5":"pets/cat_calico_l5.png","cat_calico_l6":"pets/cat_calico_l6.png","cat_calico_l7":"pets/cat_calico_l7.png","cat_calico_l8":"pets/cat_calico_l8.png","dog_golden_l2":"pets/dog_golden_l2.png","dog_golden_l3":"pets/dog_golden_l3.png","dog_golden_l4":"pets/dog_golden_l4.png","dog_golden_l5":"pets/dog_golden_l5.png","dog_golden_l6":"pets/dog_golden_l6.png","dog_golden_l7":"pets/dog_golden_l7.png","dog_golden_l8":"pets/dog_golden_l8.png","rabbit_lop_l2":"pets/rabbit_lop_l2.png","rabbit_lop_l3":"pets/rabbit_lop_l3.png","rabbit_lop_l4":"pets/rabbit_lop_l4.png","rabbit_lop_l5":"pets/rabbit_lop_l5.png","rabbit_lop_l6":"pets/rabbit_lop_l6.png","rabbit_lop_l7":"pets/rabbit_lop_l7.png","rabbit_lop_l8":"pets/rabbit_lop_l8.png","forest_bear_l2":"pets/forest_bear_l2.png","forest_bear_l3":"pets/forest_bear_l3.png","forest_bear_l4":"pets/forest_bear_l4.png","forest_bear_l5":"pets/forest_bear_l5.png","forest_bear_l6":"pets/forest_bear_l6.png","forest_bear_l7":"pets/forest_bear_l7.png","forest_bear_l8":"pets/forest_bear_l8.png","sea_dolphin_l2":"pets/sea_dolphin_l2.png","sea_dolphin_l3":"pets/sea_dolphin_l3.png","sea_dolphin_l4":"pets/sea_dolphin_l4.png","sea_dolphin_l5":"pets/sea_dolphin_l5.png","sea_dolphin_l6":"pets/sea_dolphin_l6.png","sea_dolphin_l7":"pets/sea_dolphin_l7.png","sea_dolphin_l8":"pets/sea_dolphin_l8.png"};
 /* 宠物图改走同源本地路径（pets/*.png）：GitHub Pages 有缓存头 + Service Worker 会缓存，
    比每次重连 CDN 快很多；CDN 地址仍备份在 IMG_REMOTE */
 const IMG_REMOTE = Object.assign({}, IMG_URL);
@@ -1522,7 +1541,8 @@ const LEVEL_SCALE= [0.80,0.90,0.98,1.06,1.14,1.22,1.30,1.38];
 const LEVEL_ACC  = ['','🔔','🧣','✨','🦁','🧥','💎','👑'];  // 缺形态图时用于兜底的头顶/颈部配饰
 /* 已有独立 8 级形态图的宠物（其余用分级配饰层合成形态） */
 const HAS_FORMS = new Set(['cat_orange','cat_ragdoll','cat_black','dog_corgi','dog_shiba',
-  'rabbit_white','bird_chick','small_hamster','forest_fox','fantasy_unicorn','myth_ninetails']);
+  'rabbit_white','bird_chick','small_hamster','forest_fox','fantasy_unicorn','myth_ninetails',
+  'cat_calico','dog_golden','rabbit_lop','forest_bear','sea_dolphin']);
 /* 每级叠加的配饰层：让形态变化一眼可见 */
 const FX_BY_LV = [
   [],                                        // Lv1 初生：光溜溜的小奶崽
@@ -2216,6 +2236,7 @@ function patPet(el, ev){
     petSay('晕啦晕啦，转圈圈～'); sfx('happy');
   } else if(n>=10) petSay('别摸啦，痒痒～'); else petVoice('touch');
   bumpMood(zone==='full'?-2:8); logTouch();
+  if(Math.random()<0.4) playSpecialAct();
   const tot=(DB.touches||[]).reduce((a,b)=>a+b.n,0);
   if(tot===50||tot===100||tot===200){
     toast('累计抚摸 '+tot+' 次'+(tot>=100?'，徽章「抚摸宠物 100 次」到手啦':'，它越来越黏你了'));
@@ -2301,6 +2322,39 @@ function fxBurst(){
   document.body.appendChild(d);
   setTimeout(()=>d.remove(),1700);
 }
+/* 专属小动作：先做 5 只热门（橘猫摆尾、柯基摇摆、白兔蹦跳、小黄鸡扇翅、独角兽发光）
+   想扩到更多只，把 base 名加进这张表并在 CSS 里补一个 @keyframes 即可 */
+const SPECIAL_ACT={'cat_orange':'wag','dog_corgi':'wag','rabbit_white':'hop','bird_chick':'flap','fantasy_unicorn':'glow'};
+function playSpecialAct(){
+  try{
+    const st=$('.stage'); if(!st || !st.classList.contains('stage')) return;
+    const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return;
+    const k=SPECIAL_ACT[SP(pet.speciesId).base]; if(!k) return;
+    st.classList.remove('act-wag','act-hop','act-flap','act-glow');
+    void st.offsetWidth;
+    st.classList.add('act-'+k);
+    clearTimeout(window._actT);
+    window._actT=setTimeout(()=>{ try{ st.classList.remove('act-'+k); }catch(e){} },1500);
+  }catch(e){}
+}
+/* 放着不管也会自己玩：每 26 秒来一次专属动作（页面在后台不跑） */
+setInterval(()=>{ if(!document.hidden) playSpecialAct(); },26000);
+/* 喂食 / 遛弯：花小积分换心情（不影响等级与结算） */
+function carePet(kind){
+  const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet){ toast('还没有宠物'); return; }
+  const isFeed=kind==='feed';
+  const cost=isFeed?8:15, gain=isFeed?12:20;
+  if(balance()<cost){ toast((isFeed?'积分不够：喂食要 8 分':'积分不够：遛弯要 15 分')+'（可用 '+balance()+' 分）'); sfx('deny'); return; }
+  const cur=pet.mood===undefined?50:Math.max(0,Math.min(100,Number(pet.mood)||0));
+  addLed(isFeed?'feed':'walk', -cost, pet.id, isFeed?'喂食':'遛弯');
+  pet.mood=Math.min(100,cur+gain); pet.moodAt=Date.now(); save();
+  window._mood=pet.mood; window._lastTouch=Date.now();
+  const st=$('.stage'); if(st){ st.classList.remove('sleeping'); if(pet.mood>=80) st.classList.add('joy'); }
+  petSay(isFeed?'好吃！谢谢你～':'出去走一走，好开心！',1900);
+  sfx('happy'); playSpecialAct();
+  toast(isFeed?'喂好啦，心情 +'+gain:'遛弯回来，心情 +'+gain);
+  render();
+}
 function evolve(){
   const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return;
   if(pet.level>=8){ toast('已经是传说形态啦'); sfx('deny'); return; }
@@ -2311,6 +2365,7 @@ function evolve(){
   if(pet.level>=8){ sfx('legend'); } else { sfx('level'); setTimeout(()=>sfx('coin'),260); }
   try{ if(navigator.vibrate) navigator.vibrate([140,70,200,70,320]); }catch(e){}
   fxBurst(); fxConfetti(84, confettiColors(SP(pet.speciesId)));
+  try{ const im=new Image(); im.src=lvImg(SP(pet.speciesId), pet.level); }catch(e){}   /* 建议3：新形象即时预载 */
   refreshAfterEvolve(pet);            /* 先刷新页面，再开弹窗，画面不依赖弹窗的 render */
   openModal({type:'evolve', pet});
 }
@@ -2323,6 +2378,7 @@ function adopt(spId){
   }
   /* 先弹确认，确认后才真正领养 */
   const sp=SP(spId);
+  try{ const im=new Image(); im.src=lvImg(sp,1); }catch(e){}   /* 建议3：先预载，弹窗不再空白一下 */
   MODAL={type:'confirm', title:'确认领养「'+sp.name+'」？',
     html:'<div style="text-align:center"><img class="cpetimg" src="'+lvImg(sp,1)+'" alt="" '
       +'onerror="this.onerror=null;this.src=\''+sp.img+'\'"></div>'
@@ -2696,6 +2752,7 @@ function petCard(){
   const hungry=hungryNow(), idle=idleLong(), night=isNight();
   const gear=todayGear(), gk=Object.keys(gear).sort((a,b)=>gear[b]-gear[a]);
   const gTop=gk.length?(GEAR[gk[0]]||GEAR['其他']):null;
+  const moodNow=pet.mood===undefined?50:Math.max(0,Math.min(100,Number(pet.mood)||0));
   return `
   <div class="hero">
     <div class="stage lv${pet.level}${upCls}${hungry?' hungry':''}${(night||idle)?' sleeping':''}" style="${stageVars(sp)};--shift:${DB.petShift||0}px">
@@ -2746,6 +2803,11 @@ function petCard(){
     <div class="feed">
       <button class="btn" data-act="feed" data-n="10" ${balance()<10||pet.level>=8?'disabled':''}>投入 10 分</button>
       <button class="btn mint" data-act="feedall" ${balance()<=0||pet.level>=8?'disabled':''}>全部投入</button>
+    </div>
+    <div class="moodrow"><span>心情</span><div class="bar"><i style="width:${moodNow}%"></i></div><b>${moodNow}</b></div>
+    <div class="feed" style="margin-top:8px;">
+      <button class="btn ghost" data-act="care" data-k="feed" ${balance()<8?'disabled':''}>🍎 喂食 −8 分</button>
+      <button class="btn ghost" data-act="care" data-k="walk" ${balance()<15?'disabled':''}>🚶 遛弯 −15 分</button>
     </div>
     <button class="btn pri block" style="margin-top:10px;" data-act="evolve"
       ${pet.pointsIn>=need(pet.level)&&pet.level<8?'':'disabled'}>${pet.pointsIn>=need(pet.level)&&pet.level<8?('升级到 Lv'+(pet.level+1)):'升级'}</button>
@@ -2864,6 +2926,12 @@ const ATLAS_FAMS=['全部','已领养','猫科','犬科','兔类','鸟类','小�
 function atlasList(){
   const f=UI.atlasFam||'全部';
   let arr=SPECIES.filter(sp=> f==='全部' ? true : (f==='已领养' ? DB.pets.some(p=>p.speciesId===sp.id) : sp.fam===f));
+  /* 第十四轮 建议8：只看有立绘 / 按等级排 */
+  if(UI.atlasSort==='form') arr=arr.filter(sp=>HAS_FORMS.has(sp.base));
+  if(UI.atlasSort==='level'){
+    const lvOf=sp=>{ const p=DB.pets.find(x=>x.speciesId===sp.id||x.speciesId===sp.base); return p?(Number(p.level)||1):0; };
+    arr=arr.slice().sort((a,b)=>lvOf(b)-lvOf(a));
+  }
   /* 第十一轮：不再分批加载——缩略图只有 128px，一次把 50 只全铺出来 */
   return arr;
 }
@@ -2875,6 +2943,7 @@ function viewAtlas(){
   <div class="atlasbar"><span>图鉴完成度 ${owned}/${SPECIES.length}</span>
     <i><b style="width:${pct}%"></b></i><em>${pct}%</em></div>
   <div class="famchips">${ATLAS_FAMS.map(x=>`<button class="famchip${x===f?' on':''}${famDone(x)?' done':''}" data-act="atlasfam" data-fam="${x}">${x}${famDone(x)?' ✓':''}</button>`).join('')}</div>
+  <div class="famchips" style="margin-top:6px;">${[['','默认顺序'],['form','只看有立绘'],['level','按等级排']].map(([k,nm])=>`<button class="famchip${(UI.atlasSort||'')===k?' on':''}" data-act="atlassort" data-s="${k}">${nm}</button>`).join('')}</div>
   ${full?`<div class="tipbar">已领养 ${limit} 只（上限）。想多养，让家长在「设置 → 宠物领养上限」里调高。</div>`:''}
   <div class="atlas">
     ${list.length?list.map((sp,idx)=>{
@@ -3377,13 +3446,14 @@ function viewParentMore(){
     <div class="between" style="margin-top:8px;"><span>同步状态</span>
       <b style="color:${ghTok()?'var(--mint-t)':'#c0392b'};font-size:13px">${ghTok()?'已开启 · 三端自动同步':'未开启'}</b></div>
     <div class="muted" style="margin-top:8px;">${cloudTip()}</div>
-    ${ghTok()?'':'<button class="btn pri block" data-act="ghauto" style="margin-top:8px;">一键开启自动同步</button>'}
+    ${ghTok()?'':'<button class="btn pri block" data-act="ghauto" style="margin-top:8px;">粘贴令牌并开启同步</button>'}
+    <div class="muted" style="margin-top:8px;">本次打开已发请求 <b>${SYNC.req||0}</b> 次${SYNC.rate?('，其中被限流 <b style="color:#c0392b">'+SYNC.rate+'</b> 次（已自动冷却）'):''}${(SYNC.cool&&Date.now()<SYNC.cool)?('　·　冷却剩 '+Math.ceil((SYNC.cool-Date.now())/60000)+' 分钟'):''}</div>
     <div class="row" style="gap:8px;margin-top:8px;">
       <button class="btn ghost" style="flex:1" data-act="ghpush">立即上传</button>
       <button class="btn ghost" style="flex:1" data-act="ghpull">立即拉取</button>
       <button class="btn ghost" style="flex:1" data-act="ghtoggle">${cloudAuto()?'自动：开':'自动：关'}</button>
     </div>
-    <div class="muted" style="margin-top:8px;">手机、平板、电脑打开同一个网址就自动共用一份数据，任何一台改动，其它设备 20 秒内自动更新，不需要填任何东西。数据在云端是加密存放的。</div>
+    <div class="muted" style="margin-top:8px;">手机、平板、电脑打开同一个网址就共用一份数据，任何一台改动，其它设备很快自动更新。为了不让网址公开就带着仓库权限，<b>令牌只存在这台设备本地</b>：换新设备或清了缓存，第一次用同步时在下面粘一次令牌即可。数据在云端是加密存放的。</div>
     <div class="muted" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);">想用自己仓库的高级用户：可在下面换令牌（普通使用不用管）</div>
     <div class="row" style="gap:8px;margin-top:6px;">
       <input id="ghtok" class="inp" type="password" autocomplete="off" placeholder="可选：换成自己的 GitHub 令牌">
@@ -4372,6 +4442,8 @@ document.addEventListener('click', e=>{
     }
     case 'devclear': { DB.devices=[]; save(); render(); toast('设备记录已清空'); break; }
     case 'atlasfam': { UI.atlasFam=el.dataset.fam||'全部'; render(); break; }
+    case 'atlassort': { UI.atlasSort=el.dataset.s||''; render(); break; }
+    case 'care': carePet(el.dataset.k); break;
     case 'petdiag': MODAL={type:'petdiag'}; render(); break;
     case 'shiftview': { DB.petShift=(DB.petShift? 0 : -28); save(); render();
       toast(DB.petShift?'取景上移，脚下的法阵完整入镜':'取景已复位'); break; }
@@ -4479,6 +4551,11 @@ document.addEventListener('click', e=>{
       break;
     }
     case 'ghauto': {
+      if(!builtinTok() && !ghTok()){
+        try{ const box=$('#ghtok'); if(box){ box.focus(); } }catch(e){}
+        toast('这台设备还没有令牌：请在下面输入框粘贴一次，再点「保存」');
+        break;
+      }
       ghSet({off:false}); ensureSync(); render();
       toast('已开启自动同步，正在取回云端最新数据…');
       cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据，这台设备的数据已准备上传':(r.same?'已是最新数据':'已取回其它设备的最新数据')); render(); })
@@ -4589,15 +4666,24 @@ function saveReward(id){
 }
 function exportJson(){
   DB.lastBackupAt=Date.now(); save();
-  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const out=Object.assign({},DB,{_meta:{app:'星宠成长记',dataVer:DB.v||'1.3',imgVer:(typeof IMG_VER!=='undefined'?IMG_VER:'1'),exportedAt:Date.now()}});
+  const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='星宠成长记-备份-'+today()+'.json'; a.click(); toast('已导出');
 }
 function importJson(){
   const f=$('#f_file').files[0]; if(!f){ toast('请选择文件'); return; }
   const fr=new FileReader();
-  fr.onload=()=>{ try{ const d=JSON.parse(fr.result); if(!d.tasks||!d.ledger) throw 0;
-    DB=d; save(); MODAL=null; render(); toast('导入完成'); }catch(e){ toast('文件格式不对'); } };
+  fr.onload=()=>{ try{
+    const d=JSON.parse(fr.result);
+    if(!d || !Array.isArray(d.pets) || !Array.isArray(d.tasks) || !Array.isArray(d.ledger)) throw 0;
+    const meta=d._meta||{};
+    delete d._meta;
+    ['pets','tasks','instances','ledger','rewards','redemptions','touches'].forEach(k=>{ if(!Array.isArray(d[k])) d[k]=[]; });
+    DB=d; save(); MODAL=null; render();
+    try{ if('caches' in window){ syncImgVer().then(()=>initImgCache()).catch(()=>{}); } }catch(e){}
+    toast('导入完成'+(meta.imgVer?('（备份图片版本 v'+meta.imgVer+'）'):'')+'，正在核对宠物图');
+  }catch(e){ toast('文件格式不对'); } };
   fr.readAsText(f);
 }
 

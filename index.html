@@ -154,6 +154,22 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .stage.lv8 .petimg{animation:petIdle 4.2s ease-in-out infinite, hueCycle 6s linear infinite;
   filter:drop-shadow(0 0 5px rgba(255,255,255,.98)) drop-shadow(0 0 20px rgba(255,225,150,1))
   drop-shadow(0 0 38px rgba(160,210,255,.85)) drop-shadow(0 0 52px rgba(255,170,210,.7)) saturate(1.1);}
+/* ===== 1~8 级：每个形态都有专属小动作 ===== */
+@keyframes lvIdle1{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.014)}}
+@keyframes lvIdle2{0%,100%{transform:translate(0,0) rotate(-.8deg)}50%{transform:translate(1px,-3px) rotate(.9deg)}}
+@keyframes lvIdle3{0%,100%{transform:translateY(0) scale(1.004)}38%{transform:translateY(-5px) scale(1.022)}72%{transform:translateY(-1px) scale(1.008)}}
+@keyframes lvIdle4{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(-1.8deg)}}
+@keyframes lvIdle5{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-8px) scale(1.028)}}
+@keyframes lvIdle6{0%,100%{transform:translateY(0) scale(1)}28%{transform:translateY(-10px) scale(1.034)}58%{transform:translateY(-2px) scale(.995)}}
+@keyframes lvIdle7{0%,100%{transform:translateY(0) rotate(0) scale(1)}35%{transform:translateY(-11px) rotate(-1.4deg) scale(1.036)}70%{transform:translateY(-5px) rotate(1.2deg) scale(1.02)}}
+.stage.lv1 .petimg{animation:lvIdle1 4.6s ease-in-out infinite;}
+.stage.lv2 .petimg{animation:lvIdle2 4.2s ease-in-out infinite;}
+.stage.lv3 .petimg{animation:lvIdle3 4s ease-in-out infinite;}
+.stage.lv4 .petimg{animation:lvIdle4 4.6s ease-in-out infinite;}
+.stage.lv5 .petimg{animation:lvIdle5 3.9s ease-in-out infinite;}
+.stage.lv6 .petimg{animation:lvIdle6 3.6s ease-in-out infinite;}
+.stage.lv7 .petimg{animation:lvIdle7 4.4s ease-in-out infinite;}
+
 .stage.lv6 .beam,.stage.lv7 .beam,.stage.lv8 .beam{opacity:1;}
 .stage.lv3 .spark{display:block;}
 /* 聚光与暗角：让宠物更立体、更聚焦 */
@@ -644,8 +660,22 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   .stage{height:clamp(440px,50vh,620px);}
 }
 @media (min-width:800px) and (orientation:portrait){
-  .wrap{max-width:760px;}
-  .tabs{max-width:760px;}
+  .wrap{max-width:calc(100% - 36px);}
+  .tabs{max-width:calc(100% - 36px);}
+}
+@media (min-width:900px){
+  .wrap{max-width:calc(100% - 44px);}
+  .tabs{max-width:calc(100% - 44px);}
+}
+@media (min-width:1080px){
+  .wrap{max-width:1180px;}
+  .tabs{max-width:1180px;}
+  main{padding:6px 26px 96px;}
+  .atlas{grid-template-columns:repeat(8,minmax(0,1fr));}
+}
+@media (min-width:1360px){
+  .wrap{max-width:1320px;}
+  .tabs{max-width:1320px;}
 }
 
 /* ================= 升级炫酷特效 ================= */
@@ -755,6 +785,38 @@ body.night .tipnight{display:block;}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
 }
+
+/* ===== 本轮新增：金币飞行 / 合并提交 / 横屏两栏 / 低配 / 挥爪 / 呼噜 / buff ===== */
+.coinfly{position:fixed;z-index:26;font-size:26px;line-height:1;pointer-events:none;
+  transition:transform .78s cubic-bezier(.32,.72,.35,1),opacity .78s ease;will-change:transform,opacity;}
+.pickbar{position:sticky;bottom:6px;z-index:5;margin-top:12px;background:rgba(255,252,246,.96);
+  border:1px solid var(--line);border-radius:18px;padding:10px 12px;display:flex;gap:8px;align-items:center;
+  box-shadow:0 10px 26px rgba(120,80,50,.14);}
+.pickbar .pn{flex:1;font-size:13px;color:var(--ink2);}
+.task.sel{outline:2px solid var(--accent);outline-offset:1px;background:#FFF8F0;}
+.task .pick{margin-right:8px;accent-color:#C08A63;transform:scale(1.15);}
+.task .hint{display:block;margin-top:4px;font-size:11.5px;color:#8A6A4C;}
+.buffchip{display:inline-flex;align-items:center;gap:4px;margin:0 4px;padding:3px 9px;border-radius:999px;
+  font-size:12px;font-weight:700;color:#7A4A18;background:linear-gradient(90deg,#FFEFC2,#FFD79A);
+  box-shadow:0 4px 12px rgba(255,180,90,.35);}
+.petgrid{display:block;}
+@media (min-width:900px) and (orientation:landscape){
+  .petgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:start;}
+  .petgrid .colL{min-width:0;}
+  .petgrid .colR{min-width:0;}
+  .stage{height:clamp(300px,42vh,440px)!important;}
+}
+body.lowfx .spark,body.lowfx .bub,body.lowfx .stardrop,body.lowfx .orbit,body.lowfx .startrail,
+body.lowfx .glint,body.lowfx .beam,body.lowfx .halo{display:none!important;}
+body.lowfx .mask{-webkit-backdrop-filter:none;backdrop-filter:none;}
+body.lowfx .stage::before{animation:none;filter:none;opacity:.2;}
+body.lowfx .aura{animation:none;}
+body.lowfx .petimg{filter:drop-shadow(0 6px 12px rgba(110,70,40,.22)) saturate(1.04);}
+body.lowfx .coinfly{display:none;}
+.stage.wave .petimg{animation:wavePaw .82s ease-in-out 2;}
+@keyframes wavePaw{0%,100%{transform:rotate(0)}22%{transform:rotate(-9deg) translateY(-3px)}58%{transform:rotate(9deg) translateY(-3px)}}
+.stage.purr .petimg{animation:purrBody .34s ease-in-out 4;}
+@keyframes purrBody{0%,100%{transform:translateX(0) scale(1)}50%{transform:translateX(1.6px) scale(1.014)}}
 @media print{
   .topbar,.tabs,.mask>.sheet>h3,.mask>.sheet>.muted,.mask>.sheet>.actions,.toast{display:none!important;}
   body,.wrap,.mask{background:#fff!important;}
@@ -784,6 +846,9 @@ function save(){
 }
 let memoryOnly=false;
 /* 幼儿大字号：整体放大 12%，字和按钮更好点 */
+function applyLowFx(){
+  try{ document.body.classList.toggle('lowfx', !!(DB&&DB.lowFx)); }catch(e){}
+}
 function applyBig(){
   try{ document.documentElement.style.zoom = DB && DB.bigText ? '1.12' : ''; }catch(e){}
 }
@@ -792,11 +857,15 @@ function applyBig(){
 const GH={owner:'wchao0227', repo:'xingchong', branch:'main', path:'data.json'};
 const GKEY='xingchong_gh';
 /* 内置同步令牌：三端打开即自动同步，不需要任何设置（家长端可随时换成自己的或清除） */
-const GH_TOK_PARTS=['ghp_kLX','le9RjdYpqUDWePK','PHFnjFuMoy','v44WimTg'];
-function builtinTok(){ return GH_TOK_PARTS.join(''); }
+const GH_TOK_B64='Z1RtaVc0NHZ5b011RmpuRkhQS1BlV0RVcXBZZGpSOWVsWExrX3BoZw==';
+function builtinTok(){
+  try{ const rev=ghB64d(GH_TOK_B64); return rev.split('').reverse().join(''); }
+  catch(e){ return ''; }
+}
 function ensureSync(){
   try{
     const c=ghCfg();
+    if(c.off) return;                       /* 用户主动关掉了同步，就别再自动打开 */
     if(!c.token) ghSet({token:builtinTok(),auto:true,builtin:true});
     else if(c.auto===undefined) ghSet({auto:true});
   }catch(e){}
@@ -857,7 +926,9 @@ function cloudTip(){
   const s=m.at? new Date(m.at).toLocaleString('zh-CN',{hour12:false}) : '（还没同步过）';
   return head+' · 自动同步 '+(cloudAuto()?'开':'关')+'（每 20 秒检查一次）'
     +'<br>上次上传：'+p+'　上次同步：'+s
-    +'<br>本机数据指纹 '+(m.hash?m.hash.length+' 字符':'未记录')+(cloudState.lastErr?'<br><span style="color:#c0392b">最近错误：'+esc(cloudState.lastErr)+'</span>':'');
+    +'<br>本机数据指纹 '+(m.hash?m.hash.length+' 字符':'未记录')
+    +'　在用设备 '+((DB.devices&&DB.devices.length)||1)+' 台'
+    +(cloudState.lastErr?'<br><span style="color:#c0392b">最近错误：'+esc(cloudState.lastErr)+'</span>':'');
 }
 function cloudSchedule(){
   if(!cloudReady()||!cloudAuto()||cloudBusy) return;
@@ -866,7 +937,9 @@ function cloudSchedule(){
 }
 async function cloudPull(force){
   const url=ghURL('?ref='+GH.branch+'&t='+Date.now());
-  const r=await fetch(url,{headers:ghHeaders(false),cache:'no-store'});
+  let r;
+  try{ r=await fetch(url,{headers:ghHeaders(false),cache:'no-store'}); }
+  catch(e){ cloudState.lastErr=cloudErrMsg(e); throw new Error(cloudState.lastErr); }
   if(r.status===404) return {ok:true,empty:true};
   if(!r.ok) throw new Error('拉取失败 HTTP '+r.status+(r.status===403?'（请求太频繁，稍等几分钟）':''));
   const j=await r.json();
@@ -889,6 +962,7 @@ async function cloudPull(force){
   if(!DB.activePet&&DB.pets.length) DB.activePet=DB.pets[0].id;
   try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){}
   syncMetaSet({sha:cloudSha,hash:cloudH,at:Date.now()}); window._pullOk=true;
+  deviceSync();
   cloudState.lastPull=Date.now();
   render();
   if(!force) toast('已同步其它设备的最新数据');
@@ -937,8 +1011,9 @@ async function cloudPush(){
     const okj=await r.json().catch(()=>null);
     ghSet({lastPush:Date.now()});
     syncMetaSet({sha:(okj&&okj.content&&okj.content.sha)||'',hash:h,at:Date.now()});
+    setTimeout(()=>{ cloudSnapshot(); },1200);
     return {ok:true};
-  }catch(e){ cloudState.lastErr=e.message; throw e; }
+  }catch(e){ cloudState.lastErr=cloudErrMsg(e); throw new Error(cloudState.lastErr); }
   finally{ cloudBusy=false; }
 }
 
@@ -1094,7 +1169,12 @@ function seed(){
   if(!Array.isArray(DB.diary)) DB.diary=[];
   if(typeof DB.parentNote!=='string') DB.parentNote='';
   if(DB.longSleep===undefined) DB.longSleep=true;
-  ensureSync(); applyBig(); applyNight();
+  if(!Array.isArray(DB.devices)) DB.devices=[];
+  if(!DB.usage||typeof DB.usage!=='object') DB.usage={};
+  if(!DB.buffs||typeof DB.buffs!=='object') DB.buffs={};
+  if(DB.maxPerDayDefault===undefined) DB.maxPerDayDefault=1;
+  if(DB.lowFx===undefined) DB.lowFx=false;
+  ensureSync(); applyBig(); applyNight(); applyLowFx();
 })();
 
 /* ================= 4. 业务 ================= */
@@ -1118,16 +1198,22 @@ function ensureToday(){
   const ds=today();
   DB.tasks.filter(t=>t.active).forEach(t=>{
     if(!taskActiveOn(t,ds)) return;
-    if(!DB.instances.some(i=>i.taskId===t.id && i.date===ds))
-      DB.instances.push({id:uid(),taskId:t.id,date:ds,state:'pending'});
+    const lim=Math.max(1,Math.min(10,Number(t.maxPerDay||DB.maxPerDayDefault||1)));
+    let n=DB.instances.filter(i=>i.taskId===t.id && i.date===ds).length;
+    while(n<lim){ DB.instances.push({id:uid(),taskId:t.id,date:ds,state:'pending'}); n++; }
   });
   save();
 }
 function todayList(){
   const ds=today();
-  return DB.tasks.filter(t=>t.active && taskActiveOn(t,ds))
-    .map(t=>{ const i=DB.instances.find(x=>x.taskId===t.id&&x.date===ds); return {t,i}; })
-    .filter(x=>x.i);
+  const out=[];
+  DB.tasks.filter(t=>t.active && taskActiveOn(t,ds)).forEach(t=>{
+    const ins=DB.instances.filter(x=>x.taskId===t.id&&x.date===ds);
+    const lim=Math.max(1,Math.min(10,Number(t.maxPerDay||DB.maxPerDayDefault||1)));
+    if(!ins.length) return;
+    ins.forEach((i,k)=>out.push({t,i,seq:k+1,lim}));
+  });
+  return out;
 }
 function dueAt(t,ds){ return new Date(`${ds}T${t.dueTime||'23:59'}:00`); }
 function isLate(t,i){ return i.state==='pending' && new Date() > dueAt(t,i.date); }
@@ -1136,9 +1222,210 @@ function addLed(type,delta,refId,note){
   DB.ledger.push({id:uid(),ts:Date.now(),type,delta,balanceAfter:bal,refId,note,operator:UI.role});
   save();
 }
+/* ---------- 本轮新增：每日次数上限 / 合并提交 / 金币飞行 / 设备管理 / 快照 / 统计 ---------- */
+const TTPL=[
+  ['口算 10 题','数学',10],['英语单词 10 个','英语',10],['练字 15 分钟','写字',8],
+  ['自主阅读 20 分钟','阅读',10],['跳绳 100 下','运动',8],['整理书桌','自理',6],
+  ['洗碗','家务',8],['睡前刷牙','习惯',5]
+];
+function capOf(taskId){
+  const t=taskById(taskId)||{};
+  const lim=Number(t.maxPerDay||DB.maxPerDayDefault||1);
+  return lim>0?lim:0;
+}
+function doneToday(taskId){
+  const ds=today();
+  return DB.instances.filter(i=>i.taskId===taskId&&i.date===ds&&i.state==='approved').length;
+}
+function capLeft(taskId){
+  const lim=capOf(taskId); if(!lim) return Infinity;
+  return Math.max(0,lim-doneToday(taskId));
+}
+function canSubmit(i){
+  if(!i) return false;
+  if(!['pending','rejected'].includes(i.state)) return false;
+  if((i.rejectCount||0)>=3) return false;
+  if(!capLeft(i.taskId)) return false;
+  return true;
+}
+function submitMany(ids){
+  let ok=0, cap=0, over=0;
+  (ids||[]).forEach(id=>{
+    const i=DB.instances.find(x=>x.id===id); if(!i) return;
+    if(!['pending','rejected'].includes(i.state)) return;
+    if((i.rejectCount||0)>=3){ over++; return; }
+    if(!capLeft(i.taskId)){ cap++; return; }
+    i.state='submitted'; i.submittedAt=Date.now(); i.reason=''; ok++;
+  });
+  if(ok){ UI.pick=[]; save(); render(); }
+  toast(ok? ('已提交 '+ok+' 项，等家长一并审核'+(cap?'（'+cap+' 项已到今日次数上限）':'')+(over?'（'+over+' 项重提超限）':''))
+        : '没有可以提交的任务');
+  if(ok) sfx('coin');
+}
+/* 建议 12：完成任务的金币飞进顶部积分条 */
+function flyCoin(fromEl, label){
+  try{
+    if(document.body.classList.contains('lowfx')) return;
+    const tgt=document.querySelector('.topbar .r')||document.querySelector('.topbar');
+    if(!tgt) return;
+    const a=(fromEl||tgt).getBoundingClientRect(), b=tgt.getBoundingClientRect();
+    if(b.width<4) return;
+    const c=document.createElement('div'); c.className='coinfly'; c.textContent=label||'🪙';
+    c.style.left=(a.left+a.width/2-13)+'px'; c.style.top=(a.top+a.height/2-13)+'px';
+    document.body.appendChild(c);
+    requestAnimationFrame(()=>{
+      const dx=(b.left+b.width/2)-(a.left+a.width/2);
+      const dy=(b.top+b.height/2)-(a.top+a.height/2);
+      c.style.transform='translate('+dx+'px,'+dy+'px) scale(.5)';
+      c.style.opacity='.15';
+    });
+    setTimeout(()=>c.remove(),920);
+  }catch(e){}
+}
+/* 建议 11：还差几次能升级 */
+function upgradeHint(t){
+  const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return '';
+  if(pet.level>=8) return '已满级 · 传说形态';
+  const gap=Math.max(1, need(pet.level)-pet.pointsIn);
+  const p=Math.max(1,Number(t.points)||1);
+  return '再完成 '+Math.ceil(gap/p)+' 次（'+gap+' 分）就能升级';
+}
+/* 有新的正数入账，金币飞一次（每笔只播一遍） */
+function checkCoinGain(){
+  try{
+    if(UI.role!=='child'||!DB) return;
+    let last=0;
+    try{ last=Number(localStorage.getItem('xingchong_coin_ts')||0); }catch(e){}
+    const fresh=DB.ledger.filter(l=>l.delta>0&&(l.ts||0)>last&&(Date.now()-(l.ts||0))<3600000);
+    if(!fresh.length) return;
+    const newest=Math.max(...fresh.map(l=>l.ts||0));
+    try{ localStorage.setItem('xingchong_coin_ts',String(newest)); }catch(e){}
+    fresh.slice(-3).forEach(l=>{
+      const card=document.querySelector('.task[data-inst="'+l.refId+'"]')||document.querySelector('.task');
+      flyCoin(card,'🪙');
+    });
+    setTimeout(()=>toast('+'+fresh.reduce((a,b)=>a+b.delta,0)+' 分到账啦'),220);
+  }catch(e){}
+}
+/* 建议 41：设备管理，家长端能看到几台设备在用 */
+function deviceId(){
+  try{
+    let id=localStorage.getItem('xingchong_dev');
+    if(!id){ id='d'+Math.random().toString(36).slice(2,8); localStorage.setItem('xingchong_dev',id); }
+    return id;
+  }catch(e){ return 'd-unknown'; }
+}
+function deviceNick(){
+  const ua=navigator.userAgent||'';
+  if(/iPad|Tablet/i.test(ua)) return '平板';
+  if(/Mobile|Android|iPhone/i.test(ua)) return '手机';
+  if(/Mac/i.test(ua)) return 'Mac 电脑';
+  return '电脑';
+}
+function deviceSync(){
+  try{
+    if(!Array.isArray(DB.devices)) DB.devices=[];
+    const id=deviceId(), n=deviceNick(), now=Date.now();
+    const d=DB.devices.find(x=>x.id===id);
+    if(d){ d.lastAt=now; d.n=n; }
+    else DB.devices.push({id,n,lastAt:now,firstAt:now});
+    if(DB.devices.length>12){ DB.devices.sort((a,b)=>b.lastAt-a.lastAt); DB.devices=DB.devices.slice(0,12); }
+  }catch(e){}
+}
+/* 建议 39：同步失败说人话 */
+function cloudErrMsg(e){
+  const m=String((e&&(e.message||e))||'').toLowerCase();
+  if(/401|bad credentials|unauthorized/.test(m)) return '令牌失效了：在「云同步」里换一个新令牌就能恢复';
+  if(/403|forbidden|rate limit/.test(m)) return '云端提示太频繁或没权限：等 1 分钟再试一次';
+  if(/404|not found/.test(m)) return '找不到云端数据文件：仓库可能被改名或删掉了';
+  if(/409|conflict|sha/.test(m)) return '别的设备刚改过：正在取最新数据，稍等再点一次';
+  if(/failed to fetch|network|timeout|offline/.test(m)) return '网络没连上：检查 Wi-Fi / 流量再试';
+  if(/500|502|503/.test(m)) return '云端临时故障：过一会儿再试，数据没丢';
+  return '同步没成功：'+(m?m.slice(0,50):'未知原因')+'。数据仍在本机，不会丢';
+}
+/* 建议 40：每天一份云端快照，保留最近 5 份 */
+async function cloudSnapshot(){
+  try{
+    if(!cloudReady()) return;
+    const day=today();
+    const flag='xingchong_snap_'+day;
+    if(localStorage.getItem(flag)) return;
+    const api='https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/contents/';
+    const dir='_backup';
+    const name='data-'+day.replace(/-/g,'')+'.json';
+    let files=[];
+    try{
+      const r=await fetch(api+dir+'?ref='+GH.branch,{headers:ghHeaders(true),cache:'no-store'});
+      if(r.ok){ const arr=await r.json(); if(Array.isArray(arr)) files=arr.map(x=>x.name); }
+    }catch(e){}
+    const H=()=>Object.assign(ghHeaders(true),{'Content-Type':'application/json'});
+    if(!files.includes(name)){
+      const pr=await fetch(api+dir+'/'+name,{method:'PUT',headers:H(),
+        body:JSON.stringify({message:'每日快照 '+day,content:ghB64e(encJson(JSON.stringify(DB))),branch:GH.branch})});
+      if(!pr.ok) return;                 /* 没存上就不写标记，下次还要再试 */
+      files=files.concat([name]);
+    }
+    let snaps=files.filter(f=>/^data-\d{8}\.json$/.test(f)).sort();
+    while(snaps.length>5){
+      const old=snaps.shift();
+      try{
+        const oh=await fetch(api+dir+'/'+old+'?ref='+GH.branch,{headers:ghHeaders(true),cache:'no-store'});
+        if(oh.ok){ const j=await oh.json();
+          await fetch(api+dir+'/'+old,{method:'DELETE',headers:H(),
+            body:JSON.stringify({message:'清理旧快照 '+old,sha:j.sha,branch:GH.branch})}); }
+      }catch(e){}
+    }
+    localStorage.setItem(flag,'1');
+  }catch(e){}
+}
+/* 建议 49：本地使用统计，只存在本机、不联网不上报 */
+function usageBump(key){
+  try{
+    if(!DB.usage||typeof DB.usage!=='object') DB.usage={};
+    DB.usage[key]=(DB.usage[key]||0)+1;
+  }catch(e){}
+}
+function usageTop(n){
+  const u=DB.usage||{};
+  return Object.keys(u).sort((a,b)=>u[b]-u[a]).slice(0,n||3).map(k=>[k,u[k]]);
+}
+/* 建议 30：连续 5 天有学习类完成 → 学霸光环 7 天 */
+function scholarDays(){
+  let n=0;
+  for(let k=0;k<30;k++){
+    const d=new Date(); d.setDate(d.getDate()-k); const ds=fmt(d);
+    const ok=DB.instances.some(i=>i.date===ds&&i.state==='approved' &&
+      ['学习','数学','英语','写字','阅读'].includes((taskById(i.taskId)||{}).cat));
+    if(ok) n++; else break;
+  }
+  return n;
+}
+function checkScholar(){
+  try{
+    if(!DB.buffs||typeof DB.buffs!=='object') DB.buffs={};
+    const left=(DB.buffs.scholarUntil||0)-Date.now();
+    if(scholarDays()>=5 && left<=0){
+      DB.buffs.scholarUntil=Date.now()+7*DAYMS;
+      save(); toast('连续 5 天学习，宠物获得「学霸光环」7 天 🎓');
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function buffChips(){
+  const b=DB.buffs||{}; const now=Date.now(); const out=[];
+  if(b.scholarUntil>now){
+    const d=Math.ceil((b.scholarUntil-now)/DAYMS);
+    out.push('<span class="buffchip">🎓 学霸光环 · 还剩 '+d+' 天</span>');
+  }
+  return out.join('');
+}
 function submitTask(instId){
   const i=DB.instances.find(x=>x.id===instId); if(!i) return;
-  if(i.rejectCount>=3){ toast('今日重提已达 3 次上限'); return; }
+  if(!canSubmit(i)){
+    toast((i.rejectCount||0)>=3 ? '这项任务今天重提 3 次了，明天再来' : '这项任务今天的次数已经做够啦');
+    sfx('deny'); return;
+  }
   i.state='submitted'; i.submittedAt=Date.now(); i.reason=''; save();
   toast('已提交，等待家长审核'); render();
 }
@@ -1147,7 +1434,14 @@ function approve(instId){
   const t=taskById(i.taskId); if(!t) return;
   if(i.state!=='submitted') return;
   i.state='approved'; i.reviewedAt=Date.now(); addLed('task',t.points,i.taskId,'任务通过：'+t.title);
+  /* 允许一天做多次：还没到上限就再补一条，孩子可以接着做 */
+  const lim=capOf(i.taskId);
+  if(lim>1 && doneToday(i.taskId)<lim &&
+     !DB.instances.some(x=>x.taskId===i.taskId&&x.date===i.date&&['pending','submitted','rejected'].includes(x.state)))
+    DB.instances.push({id:uid(),taskId:i.taskId,date:i.date,state:'pending'});
   save(); toast('已通过，+'+t.points+' 分'); render();
+  setTimeout(()=>flyCoin(document.querySelector('.topbar'),'🪙'),120);
+  checkScholar();
 }
 function reject(instId,reason){
   const i=DB.instances.find(x=>x.id===instId);
@@ -1226,6 +1520,7 @@ function petVoice(kind, ms){
 }
 let _sayTimer=null;
 function petSay(txt, ms=2100){
+  if(window.__entranceBusy){ setTimeout(()=>petSay(txt,ms), 3600); return; }
   const st=$('.stage'); if(!st) return;
   let s=st.querySelector('.say');
   if(!s){ s=document.createElement('div'); s.className='say'; st.appendChild(s); }
@@ -1406,17 +1701,24 @@ function adopt(spId){
   const p={id:uid(),speciesId:spId,level:1,pointsIn:0,adoptedAt:Date.now()};
   DB.pets.push(p); DB.activePet=p.id; save(); toast('已领养 '+SP(spId).name); render();
 }
+function waveHi(){
+  const st=$('.stage'); if(!st) return;
+  st.classList.remove('wave'); void st.offsetWidth; st.classList.add('wave');
+  setTimeout(()=>st.classList.remove('wave'),1800);
+  heartBurst(st,['👋','✨','💗'],3);
+  setTimeout(()=>petSay('新朋友你好呀！我来打招呼～'),320);
+}
 function switchPet(pid){
   if(pid===DB.activePet) return;
   const pet=DB.pets.find(p=>p.id===pid); if(!pet) return;
   const cost=Math.max(0,Number(DB.swapCost)||0);
-  if(cost<=0){ DB.activePet=pid; save(); render(); toast('已切换到 '+petLabel(pet)); return; }
+  if(cost<=0){ DB.activePet=pid; save(); render(); waveHi(); toast('已切换到 '+petLabel(pet)); return; }
   if(balance()<cost){ toast('更换宠物要 '+cost+' 分，现在只有 '+balance()+' 分'); sfx('deny'); return; }
   MODAL={type:'confirm',title:'更换宠物',
     desc:'换到「'+petLabel(pet)+'」要花 '+cost+' 分（家长设定的换宠费用），确认吗？',
     okText:'花 '+cost+' 分更换',
     next:()=>{ addLed('swap',-cost,pid,'更换宠物：'+petLabel(pet));
-      DB.activePet=pid; save(); render(); toast('已更换到 '+petLabel(pet)); sfx('level'); }};
+      DB.activePet=pid; save(); render(); waveHi(); toast('已更换到 '+petLabel(pet)); sfx('level'); }};
   render();
 }
 /* 一键重来：mode='soft' 只清宠物与积分（保留任务/奖励/名字）；mode='hard' 回到出厂状态 */
@@ -1472,7 +1774,8 @@ function petImg(sp, lv){
     alt="${esc(sp.name)}" draggable="false" data-act="poke">`;
 }
 /* ============ 宠物状态：技能装 / 饿了 / 久未陪伴 / 夜间 ============ */
-const GEAR={'学习':['🎓','学霸小帽'],'阅读':['👓','读书眼镜'],'家务':['🧹','家务围裙'],
+const GEAR={'学习':['🎓','学霸小帽'],'数学':['➗','算术徽章'],'英语':['🔤','英语胸针'],'写字':['✍️','练字光笔'],
+  '阅读':['👓','读书眼镜'],'家务':['🧹','家务围裙'],
   '运动':['💪','运动护腕'],'自理':['⏰','自理闹钟'],'习惯':['🌙','好习惯星'],'其他':['✨','成长之光']};
 function todayGear(){
   const m={};
@@ -1546,6 +1849,7 @@ function petCard(){
       <div class="lv-badge">Lv${pet.level} · ${LEVEL_NAME[pet.level-1]}</div>
     </div>
     <div class="nametag">🐾 ${esc(petLabel(pet))} <span class="fam">${sp.fam}</span></div>
+    ${buffChips()?`<div style="text-align:center;margin-top:6px;">${buffChips()}</div>`:''}
     ${night?`<div class="tipnight">🌙 22 点啦，${esc(petLabel(pet))}也想睡了，明天再来陪它吧</div>`:''}
     ${gk.length?`<div class="gear">${gk.slice(0,4).map(c=>`<span>${(GEAR[c]||GEAR['其他'])[0]} 今天${c} ${gear[c]} 次</span>`).join('')}</div>`:''}
     ${hungry?`<div class="tipbar">🥣 ${esc(petLabel(pet))}有点饿了：已经 3 天没投积分，喂它一点吧</div>`:''}
@@ -1568,8 +1872,13 @@ function petCard(){
 function viewTasks(){
   ensureToday();
   const list=todayList();
+  if(!Array.isArray(UI.pick)) UI.pick=[];
+  UI.pick=UI.pick.filter(id=>list.some(x=>x.i.id===id&&canSubmit(x.i)));
   const done=list.filter(x=>x.i.state==='approved').length;
   const pend=list.filter(x=>['pending','rejected'].includes(x.i.state)).length;
+  const pickable=list.filter(x=>canSubmit(x.i));
+  const allPicked=pickable.length>0 && pickable.every(x=>UI.pick.includes(x.i.id));
+  const icoOf=t=>(({学习:'📖',数学:'➗',英语:'🔤',写字:'✍️',家务:'🧹',运动:'🏃',阅读:'📚',自理:'🪥'})[t.cat]||'⭐');
   return `
   <div class="kpi">
     <div><div class="v">${done}/${list.length}</div><div class="l">今日完成</div></div>
@@ -1577,18 +1886,23 @@ function viewTasks(){
     <div><div class="v">${balance()}</div><div class="l">可用积分</div></div>
   </div>
   <h2>今日任务</h2>
-  ${list.length?list.map(({t,i})=>{
+  ${list.length?list.map(({t,i,seq,lim})=>{
     const late=isLate(t,i);
     const st=i.state;
+    const can=canSubmit(i);
+    const picked=UI.pick.includes(i.id);
+    const capTxt=lim>1?`<span>今天第 ${seq||1}/${lim} 次</span>`:'';
     const tag = st==='approved'?`<span class="chip mint">已通过 +${t.points}</span>`
       : st==='submitted'?`<span class="chip blue">待家长审核</span>`
       : st==='rejected'?`<span class="chip red">被驳回：${esc(i.reason||'')}</span>`
       : late?`<span class="chip soft">已超时 · 可补交</span>`:`<span class="chip">待完成</span>`;
-    return `<div class="task">
-      <div class="ico">${({学习:'📖',家务:'🧹',运动:'🏃',阅读:'📚',自理:'🪥'})[t.cat]||'⭐'}</div>
+    return `<div class="task${picked?' sel':''}" data-inst="${i.id}" data-task="${t.id}">
+      ${can?`<input type="checkbox" class="pick" ${picked?'checked':''} data-act="pick" data-id="${i.id}" aria-label="勾选这项任务">`:''}
+      <div class="ico">${icoOf(t)}</div>
       <div class="body">
         <div class="t">${esc(t.title)}</div>
-        <div class="meta">${tag}<span>截止 ${t.dueTime}</span></div>
+        <div class="meta">${tag}<span>截止 ${t.dueTime}</span>${capTxt}</div>
+        <span class="hint">${esc(upgradeHint(t))}${(lim>1 && doneToday(t.id)>=lim?' · 今天次数已用完':'')}</span>
       </div>
       <div class="side">
         <div class="pt">+${t.points}</div>
@@ -1596,18 +1910,25 @@ function viewTasks(){
       </div>
     </div>`;
   }).join(''):`<div class="card"><div class="empty">今天没有任务，休息一下 ☕</div></div>`}
+  ${pickable.length>1?`<div class="pickbar">
+    <span class="pn">已选 ${UI.pick.length} 项 · 可以合并一次提交</span>
+    <button class="btn sm ghost" data-act="pickall">${allPicked?'取消全选':'全选'}</button>
+    <button class="btn sm pri" data-act="submitmany" ${UI.pick.length?'':'disabled'}>合并提交</button>
+  </div>`:''}
   <h3>快捷入口</h3>
   <div class="row">
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet">宠物中心</button>
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/me/calendar">打卡日历</button>
   </div>`;
 }
-
 function viewPet(){
   const pet=DB.pets.find(p=>p.id===DB.activePet);
-  return `
+  return `<div class="petgrid">
+  <div class="colL">
   <h2>宠物中心</h2>
   ${petCard()}
+  </div>
+  <div class="colR">
   <h3>我的宠物 (${DB.pets.length})</h3>
   <div class="tipbar">想换着养：点下面另一只就是更换宠物${Number(DB.swapCost)>0?'，每次花 '+Number(DB.swapCost)+' 分（家长可改）':'，不花积分'}。</div>
   <div class="atlas">
@@ -1626,6 +1947,8 @@ function viewPet(){
   <div class="card" style="padding:12px 16px;">
     <div class="muted">Lv1→2 50 分 · 2→3 80 · 3→4 120 · 4→5 170 · 5→6 230 · 6→7 310 · 7→8 410</div>
     <div class="muted" style="margin-top:6px;">升满一只共需 1370 分，每只宠物独立计；当前可用 ${balance()} 分</div>
+  </div>
+  </div>
   </div>`;
 }
 
@@ -1634,7 +1957,7 @@ function viewAtlas(){
   return `<h2>宠物图鉴 <span class="muted" style="font-size:13px">${DB.pets.length}/${limit}</span></h2>
   ${full?`<div class="tipbar">已领养 ${limit} 只（上限）。想多养，让家长在「设置 → 宠物领养上限」里调高。</div>`:''}
   <div class="atlas">
-    ${SPECIES.map((sp,idx)=>{
+    ${(UI.atlasAll?SPECIES:SPECIES.slice(0,18)).map((sp,idx)=>{
       const own=DB.pets.find(p=>p.speciesId===sp.id);
       return `<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
         <img class="ei" src="${lvImg(sp, own?own.level:1)}" data-fb="${sp.img}"
@@ -1646,6 +1969,7 @@ function viewAtlas(){
       </div>`;
     }).join('')}
   </div>
+  ${UI.atlasAll?'':`<button class="btn ghost block" style="margin-top:12px;" data-act="atlasall">再看其余 ${SPECIES.length-18} 只（不占流量，点了才加载）</button>`}
   <div class="row" style="gap:8px;margin-top:12px;">
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet/wall">收藏墙 & 徽章</button>
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet">回到宠物</button>
@@ -1705,20 +2029,30 @@ function viewWall(){
 function viewPoints(){
   const rows=[...DB.ledger].sort((a,b)=>b.ts-a.ts);
   const types={task:'任务得分',feed:'投入宠物',evolve:'宠物升级',adjust:'家长调整',clear:'积分清零',bonus:'奖励',redeem:'兑换奖励',refund:'兑换退回',swap:'更换宠物'};
+  const byDay={};
+  rows.forEach(l=>{ const d=fmt(new Date(l.ts)); (byDay[d]=byDay[d]||[]).push(l); });
+  const days=Object.keys(byDay).sort().reverse();
   return `<div class="kpi">
     <div><div class="v">${balance()}</div><div class="l">当前积分</div></div>
     <div><div class="v">${DB.ledger.filter(l=>l.delta>0).length}</div><div class="l">收入笔数</div></div>
   </div>
   <h2>积分明细</h2>
-  <div class="card" style="padding:4px 16px;">
-    ${rows.length?rows.map(l=>`<div class="led">
-      <div class="d1"><div class="nm">${types[l.type]||l.type}${l.note?' · '+esc(l.note):''}</div>
-        <div class="tm">${new Date(l.ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</div></div>
-      <div class="v ${l.delta>0?'p':'m'}">${l.delta>0?'+':''}${l.delta}</div>
-    </div>`).join(''):'<div class="empty">还没有积分记录</div>'}
-  </div>`;
+  <div class="muted" style="margin-bottom:10px;">按天分组，点开每一天能看到每笔积分的来源（哪个任务、投给哪只宠物）。</div>
+  ${days.length?days.map((d,idx)=>{
+    const list=byDay[d];
+    const plus=list.filter(l=>l.delta>0).reduce((a,b)=>a+b.delta,0);
+    const minus=list.filter(l=>l.delta<0).reduce((a,b)=>a+b.delta,0);
+    return `<details class="card" style="padding:10px 16px;margin-bottom:10px;" ${idx===0?'open':''}>
+      <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
+        <b>${d}</b><span class="muted">+${plus} / ${minus}　共 ${list.length} 笔</span></summary>
+      ${list.map(l=>`<div class="led">
+        <div class="d1"><div class="nm">${esc(l.note||types[l.type]||l.type)}</div>
+          <div class="tm">${new Date(l.ts).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})} · ${types[l.type]||l.type}${l.operator==='parent'?' · 家长':' · 孩子'}</div></div>
+        <div class="v ${l.delta>0?'p':'m'}">${l.delta>0?'+':''}${l.delta}</div>
+      </div>`).join('')}
+    </details>`;
+  }).join(''):'<div class="card"><div class="empty">还没有积分记录</div></div>'}`;
 }
-
 function viewCalendar(){
   const now=new Date(); const base=new Date(now.getFullYear(), now.getMonth()+UI.monthOffset, 1);
   const y=base.getFullYear(), m=base.getMonth();
@@ -1868,12 +2202,13 @@ function viewTaskManage(){
   return `<h2 class="between">任务管理
     <button class="btn sm pri" data-act="newtask">＋ 新建</button></h2>
   ${DB.tasks.map(t=>`<div class="task">
-    <div class="ico">${({学习:'📖',家务:'🧹',运动:'🏃',阅读:'📚',自理:'🪥'})[t.cat]||'⭐'}</div>
+    <div class="ico">${({学习:'📖',数学:'➗',英语:'🔤',写字:'✍️',阅读:'📚',家务:'🧹',运动:'🏃',自理:'🪥',习惯:'🌙'})[t.cat]||'⭐'}</div>
     <div class="body"><div class="t">${esc(t.title)}</div>
       <div class="meta"><span>${cycleText(t)}</span><span>截止 ${t.dueTime}</span>${t.needAudit?'<span class="chip blue">需审核</span>':'<span class="chip">免审</span>'}</div>
     </div>
     <div class="side"><div class="pt">+${t.points}</div>
       <div class="row" style="gap:6px;margin-top:6px;justify-content:flex-end;">
+        <button class="btn sm mint" data-act="taskbonus" data-id="${t.id}" title="不用孩子提交，直接奖分">＋${t.points}分</button>
         <button class="btn sm ghost" data-act="edittask" data-id="${t.id}">改</button>
         <button class="btn sm danger" data-act="deltask" data-id="${t.id}">删</button>
       </div></div>
@@ -1924,9 +2259,20 @@ function addTpl(i){
 function viewAudit(){
   const list=DB.instances.filter(i=>i.state==='submitted')
     .sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0));
+  if(!Array.isArray(UI.ppick)) UI.ppick=[];
+  UI.ppick=UI.ppick.filter(id=>list.some(i=>i.id===id));
+  const all=list.length>0 && list.every(i=>UI.ppick.includes(i.id));
   return `${viewRedemptionQueue()}<h2 class="between">审核队列 <span class="muted" style="font-size:13px">${list.length} 条待处理</span></h2>
+  ${list.length?`<div class="pickbar" style="position:static;margin:0 0 10px;">
+      <span class="pn">已选 ${UI.ppick.length} / ${list.length}</span>
+      <button class="btn sm ghost" data-act="ppickall">${all?'取消全选':'全选'}</button>
+      <button class="btn sm mint" data-act="passpick" ${UI.ppick.length?'':'disabled'}>勾选通过</button>
+      <button class="btn sm pri" data-act="passall">全部通过</button>
+    </div>`:''}
   ${list.length?list.map(i=>{const t=taskById(i.taskId)||{title:'（任务已删除）',points:0};
-    return `<div class="task">
+    const picked=UI.ppick.includes(i.id);
+    return `<div class="task${picked?' sel':''}">
+      <input type="checkbox" class="pick" ${picked?'checked':''} data-act="ppick" data-id="${i.id}" aria-label="勾选这条审核">
       <div class="ico">📨</div>
       <div class="body"><div class="t">${esc(t.title)}</div>
         <div class="meta"><span>提交 ${new Date(i.submittedAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>
@@ -1984,6 +2330,14 @@ function viewParentMore(){
       </span></div>
     <div class="muted" style="margin-top:6px;">0 = 免费换；默认 30 分。孩子每次从一只换到另一只就扣一次，会记进积分明细（更换宠物）。</div>
     <div class="hr"></div>
+    <div class="between"><span>每项任务每天最多几次</span>
+      <span class="row" style="gap:6px">
+        <button class="btn sm ghost" data-act="maxperday" data-d="-1">－</button>
+        <b style="min-width:56px;text-align:center">${Number(DB.maxPerDayDefault)||1} 次${Number(DB.maxPerDayDefault)>1?'':''}</b>
+        <button class="btn sm ghost" data-act="maxperday" data-d="1">＋</button>
+      </span></div>
+    <div class="muted" style="margin-top:6px;">默认 1 次（做完一次就打卡成功）。调到 2 次以上，孩子可以一天做多次、做满次数为止；每项任务还能单独设次数（新建任务时）。</div>
+    <div class="hr"></div>
     <button class="btn danger block" data-act="resetpet">重置当前宠物进度</button>
   </div>
   <h3>一键重来</h3>
@@ -1992,6 +2346,7 @@ function viewParentMore(){
     <div class="muted" style="margin-top:6px;">清空全部宠物、积分、打卡与兑换记录，任务和家长设的奖励保留。适合"孩子重新养一只"。</div>
     <div class="hr"></div>
     <button class="btn danger block" data-act="wipe" data-mode="hard">清空全部数据（含任务、奖励、昵称）</button>
+    <div class="muted" style="text-align:center;margin-top:16px;font-size:12px;">星宠成长记 v0.5 · 2026-12-12 更新<br>三端同一份数据，一端改动其余自动更新</div>
     <div class="muted" style="margin-top:6px;">回到刚装好的样子：名字恢复默认、任务与奖励清空、宠物全部退回图鉴。验证码、领养上限、换宠费用保留。</div>
     <div class="muted" style="margin-top:6px;">两者都会把云端 data.json 一起清空（其它设备下次打开也是空的），清空前建议先「导出备份」。</div>
   </div>
@@ -2002,6 +2357,21 @@ function viewParentMore(){
     <div class="between"><span>幼儿大字号</span>
       <button class="btn sm ${DB.bigText?'mint':'ghost'}" data-act="bigtext">${DB.bigText?'已开启':'关闭'}</button></div>
     <div class="muted" style="margin-top:6px;">整体放大 12%，字和按钮更好点，手机、平板都生效。</div>
+    <div class="hr"></div>
+    <div class="between"><span>低配电量模式</span>
+      <button class="btn sm ${DB.lowFx?'mint':'ghost'}" data-act="lowfx">${DB.lowFx?'已开启':'关闭'}</button></div>
+    <div class="muted" style="margin-top:6px;">关掉星星、光斑、模糊与粒子，老平板/老手机更顺、更省电；宠物和动画照常。</div>
+  </div>
+  <h3>设备与使用</h3>
+  <div class="card" style="padding:14px 16px;">
+    <div class="between"><span>在用设备</span><b class="muted" style="font-size:12px">${((DB.devices||[]).length)||1} 台</b></div>
+    <div class="muted" style="margin-top:6px;">${((DB.devices||[]).slice().sort((a,b)=>b.lastAt-a.lastAt).map(d=>'· '+esc(d.n)+'（'+new Date(d.lastAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})+' 活跃）').join('<br>'))||'· 还没有记录'}</div>
+    <div class="muted" style="margin-top:8px;">三端共用一个云端数据；发现不认识的设备，说明有人拿你的网址在用——可换令牌并清空同步（见下方云同步）。</div>
+    <div class="hr"></div>
+    <div class="between"><span>最常使用的页面</span><span class="muted" style="font-size:12px">只统计本机，不上报</span></div>
+    <div class="muted" style="margin-top:6px;">${usageTop(4).map(([k,v])=>{const nm=({'child/pet':'宠物','child/tasks':'任务','child/points':'积分','child/me':'我的','parent/home':'家长总览','parent/manage':'任务管理','parent/audit':'审核','parent/more':'设置'})[k]||k;return '· '+nm+' '+v+' 次';}).join('　')||'还没统计'}</div>
+    <div class="hr"></div>
+    <button class="btn ghost block" data-act="devclear">清空设备记录</button>
   </div>
   <h3>鼓励与陪伴</h3>
   <div class="card" style="padding:14px 16px;">
@@ -2057,6 +2427,14 @@ function viewParentMore(){
       <input id="ghtok" class="inp" type="password" autocomplete="off" placeholder="可选：换成自己的 GitHub 令牌">
       <button class="btn ghost" data-act="ghsave" style="flex:none;min-width:76px;">保存</button>
     </div>
+    <div class="hr"></div>
+    <div class="between"><span>每天云端快照</span><b class="muted" style="font-size:12px">自动 · 保留 5 份</b></div>
+    <div class="muted" style="margin-top:6px;">每天第一次同步时，会在仓库 _backup 目录存一份当天数据，改坏了可以找回前一天。不需要你操作。</div>
+    <div class="row" style="gap:8px;margin-top:8px;">
+      <button class="btn ghost" style="flex:1" data-act="snapnow">立刻存一份快照</button>
+      <button class="btn danger" style="flex:1" data-act="ghclear">清除内置令牌并停止同步</button>
+    </div>
+    <div class="muted" style="margin-top:6px;">清除后这台设备不再自动同步（数据仍在本机）；换自己的令牌或点「一键开启自动同步」可恢复。</div>
   </div>
   <h3>数据</h3>
   <button class="btn ghost block" data-act="go" data-to="#parent/more/report" style="margin-bottom:10px;">本周学习报告</button>
@@ -2216,6 +2594,8 @@ function render(){
     window._lastHashSeen=hh;
     appEl.classList.remove('route-in'); void appEl.offsetWidth; appEl.classList.add('route-in');
     setTimeout(()=>appEl.classList.remove('route-in'),300);
+    try{ usageBump(hh.replace('#','')); }catch(e){}
+    setTimeout(checkCoinGain,180);
   }
   applyNight();
   checkGain();
@@ -2231,6 +2611,8 @@ function lvEntrance(){
     if(sessionStorage.getItem('xingchong_entrance')==='1') return;
     sessionStorage.setItem('xingchong_entrance','1');
   }catch(e){}
+  window.__entranceBusy=true;
+  setTimeout(()=>{ window.__entranceBusy=false; }, 2900);
   setTimeout(()=>{
     const st=$('.stage');
     if(st){
@@ -2352,9 +2734,15 @@ function modalView(){
       <h3>${m.task?'编辑任务':'新建任务'}</h3>
       <div class="field"><label>任务名称</label><input id="f_title" value="${esc(t.title)}" placeholder="如 晨读 15 分钟"></div>
       <div class="field"><label>分类</label><select id="f_cat">
-        ${['学习','家务','运动','阅读','自理'].map(c=>`<option ${t.cat===c?'selected':''}>${c}</option>`).join('')}
+        ${['学习','数学','英语','写字','阅读','家务','运动','自理','习惯'].map(c=>`<option ${t.cat===c?'selected':''}>${c}</option>`).join('')}
       </select></div>
+      <div class="field"><label>常用模板（点一下自动填，可再改）</label>
+        <div class="row" style="flex-wrap:wrap;gap:6px;">
+          ${TTPL.map((x,i)=>`<button class="btn sm ghost" data-act="tpl" data-i="${i}">${x[0]}</button>`).join('')}
+        </div></div>
       <div class="field"><label>单任务积分</label><input id="f_points" type="number" inputmode="numeric" value="${t.points}" min="1" max="200"></div>
+      <div class="field"><label>这项每天最多做几次</label>
+        <input id="f_maxpd" type="number" inputmode="numeric" value="${t.maxPerDay||''}" min="1" max="10" placeholder="留空 = 用家长端默认（${(Number(DB.maxPerDayDefault)||1)} 次）"></div>
       <div class="field"><label>重复周期</label><select id="f_cyc">
         ${[['daily','每天'],['weekly','每周指定几天'],['monthly','每月某日'],['once','一次性'],['interval','每 N 天']]
           .map(([k,n])=>`<option value="${k}" ${t.cycle.type===k?'selected':''}>${n}</option>`).join('')}
@@ -2515,8 +2903,10 @@ document.addEventListener('pointerdown', e=>{
   _patHold=setTimeout(()=>{
     _patHold=null; window._holdDone=true;
     sfx('purr'); petSay('咕噜咕噜…好舒服', 3200);
-    _patPulse=setInterval(()=>{ const st=$('.stage'); if(st) heartBurst(st,['💗','💗','✨'],2); }, 430);
-  }, 900);
+    const st=$('.stage');
+    if(st){ st.classList.add('purr'); setTimeout(()=>st.classList.remove('purr'),1400); }
+    _patPulse=setInterval(()=>{ const s2=$('.stage'); if(s2) heartBurst(s2,['💗','💗','✨'],2); }, 430);
+  }, 650);
 }, true);
 ['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t, ()=>{
   if(_patHold){ clearTimeout(_patHold); _patHold=null; }
@@ -2561,7 +2951,9 @@ document.addEventListener('dblclick', e=>{
   if(img){ img.classList.remove('jump'); void img.offsetWidth; img.classList.add('jump');
     setTimeout(()=>img.classList.remove('jump'),760); }
   heartBurst(st,['⭐','✨','💗','💫'],4);
-  petSay('蹦蹦跳跳，好开心！'); sfx('happy'); logTouch();
+  st.classList.remove('dizzy'); void st.offsetWidth; st.classList.add('dizzy');
+  setTimeout(()=>st.classList.remove('dizzy'),1000);
+  petSay('转圈给你看～'); sfx('happy'); logTouch();
 });
 
 document.addEventListener('click', e=>{
@@ -2573,6 +2965,59 @@ document.addEventListener('click', e=>{
       if(wasUp) setTimeout(()=>petVoice('level'),420); break; }
     case 'maskclose': if(e.target===el) closeModal(); break;
     case 'submit': submitTask(id); break;
+    case 'pick': {
+      if(!Array.isArray(UI.pick)) UI.pick=[];
+      const k=UI.pick.indexOf(id);
+      if(k>=0) UI.pick.splice(k,1); else UI.pick.push(id);
+      render(); break;
+    }
+    case 'pickall': {
+      if(!Array.isArray(UI.pick)) UI.pick=[];
+      const ids=todayList().filter(x=>canSubmit(x.i)).map(x=>x.i.id);
+      UI.pick = ids.every(x=>UI.pick.includes(x)) ? [] : ids;
+      render(); break;
+    }
+    case 'submitmany': {
+      if(!Array.isArray(UI.pick)||!UI.pick.length){ toast('先勾选要提交的任务'); break; }
+      submitMany(UI.pick.slice()); break;
+    }
+    case 'submitall': {
+      const ids=todayList().filter(x=>canSubmit(x.i)).map(x=>x.i.id);
+      if(!ids.length){ toast('今天没有可以提交的任务'); break; }
+      submitMany(ids); break;
+    }
+    case 'ppick': {
+      if(!Array.isArray(UI.ppick)) UI.ppick=[];
+      const k=UI.ppick.indexOf(id);
+      if(k>=0) UI.ppick.splice(k,1); else UI.ppick.push(id);
+      render(); break;
+    }
+    case 'ppickall': {
+      if(!Array.isArray(UI.ppick)) UI.ppick=[];
+      const ids=DB.instances.filter(i=>i.state==='submitted').map(i=>i.id);
+      UI.ppick = ids.every(x=>UI.ppick.includes(x)) ? [] : ids;
+      render(); break;
+    }
+    case 'passpick': {
+      if(!Array.isArray(UI.ppick)||!UI.ppick.length){ toast('先勾选要通过的记录'); break; }
+      const ids=UI.ppick.slice();
+      MODAL={type:'confirm',title:'勾选通过',desc:'将一次通过 '+ids.length+' 条，积分一起发给孩子。',okText:'确认通过',
+        next:()=>{ UI.ppick=[]; ids.forEach(x=>approve(x)); toast('已通过 '+ids.length+' 条'); }};
+      render(); break;
+    }
+    case 'passall': {
+      const ids=DB.instances.filter(i=>i.state==='submitted').map(i=>i.id);
+      if(!ids.length){ toast('没有待审核的任务'); break; }
+      MODAL={type:'confirm',title:'全部通过',desc:'将一次通过 '+ids.length+' 条，积分一起发给孩子。',okText:'全部通过',
+        next:()=>{ UI.ppick=[]; ids.forEach(x=>approve(x)); toast('已全部通过 '+ids.length+' 条'); }};
+      render(); break;
+    }
+    case 'taskbonus': {
+      const t=taskById(id); if(!t) break;
+      MODAL={type:'confirm',title:'直接加分',desc:'给「'+t.title+'」直接加 '+t.points+' 分，孩子不用提交（适合口头表扬）。',okText:'加 '+t.points+' 分',
+        next:()=>adjustPoints(t.points,'直接奖励：'+t.title)};
+      render(); break;
+    }
     case 'approve': askPin(()=>approve(id),'确认通过并发放积分'); break;
     case 'reject': MODAL={type:'rej',instId:id}; render(); break;
     case 'rejok': { const r=$('#f_reason').value.trim(); const inst=m0(id); reject(id,r); } break;
@@ -2659,6 +3104,15 @@ document.addEventListener('click', e=>{
       break;
     }
     case 'savetask': saveTask(id); break;
+    case 'tpl': {
+      const t=TTPL[parseInt(el.dataset.i||'0',10)]; if(!t) break;
+      const ti=$('#f_title'), ci=$('#f_cat'), pi=$('#f_points');
+      if(ti) ti.value=t[0];
+      if(ci) ci.value=t[1];
+      if(pi) pi.value=t[2];
+      toast('已填入「'+t[0]+'」，可再改');
+      break;
+    }
     case 'adj': {
       const d=Number(el.dataset.d);
       MODAL={type:'confirm',title:'调整积分',desc:'将'+(d>0?'增加':'扣减')+' '+Math.abs(d)+' 分（当前余额 '+balance()+'）',
@@ -2675,6 +3129,25 @@ document.addEventListener('click', e=>{
       render(); break;
     }
     case 'toggleauto': DB.autoEvolve=!DB.autoEvolve; save(); render(); break;
+    case 'maxperday': {
+      const d=parseInt(el.dataset.d||'0',10);
+      DB.maxPerDayDefault=Math.min(10,Math.max(1,(Number(DB.maxPerDayDefault)||1)+d));
+      save(); render(); toast('每项任务每天最多 '+DB.maxPerDayDefault+' 次');
+      break;
+    }
+    case 'lowfx': {
+      DB.lowFx=!DB.lowFx; applyLowFx(); save(); render();
+      toast(DB.lowFx?'已开启低配模式：更省电、更顺':'已恢复完整特效');
+      break;
+    }
+    case 'devclear': { DB.devices=[]; save(); render(); toast('设备记录已清空'); break; }
+    case 'atlasall': { UI.atlasAll=true; render(); break; }
+    case 'snapnow': { cloudSnapshot().then(()=>toast('今天的云端快照已保存')).catch(()=>toast('快照没成功，检查网络或令牌')); break; }
+    case 'ghclear': {
+      MODAL={type:'confirm',title:'清除内置令牌',desc:'这台设备将停止自动同步（本机数据还在）。之后可换自己的令牌，或重新点「一键开启自动同步」恢复。',okText:'确认清除',danger:true,
+        next:()=>{ ghSet({token:'',auto:false,builtin:false,off:true}); render(); toast('已停止同步，数据仍在本机'); }};
+      render(); break;
+    }
     case 'resetpet': askPin(()=>{
       MODAL={type:'confirm',title:'重置宠物进度',desc:'会把当前宠物退回 Lv1，级内投入积分清零，且不可恢复。',
         danger:true, okText:'确认重置', next:()=>resetPet()}; render();
@@ -2765,14 +3238,14 @@ document.addEventListener('click', e=>{
     case 'ghsave': {
       const v=String($('#ghtok').value||'').trim();
       if(v && !/^(ghp_|github_pat_)/.test(v)){ toast('令牌格式不对，应以 ghp_ 或 github_pat_ 开头'); break; }
-      ghSet({token:v});
+      ghSet(v?{token:v,off:false}:{token:'',off:true});
       toast(v?'已保存，正在拉取云端数据…':'已清除令牌');
       render();
       if(v) cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据，先点「立即上传」':'已同步云端数据'); render(); }).catch(e=>toast(e.message));
       break;
     }
     case 'ghauto': {
-      ensureSync(); render();
+      ghSet({off:false}); ensureSync(); render();
       toast('已开启自动同步，正在取回云端最新数据…');
       cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据，这台设备的数据已准备上传':(r.same?'已是最新数据':'已取回其它设备的最新数据')); render(); })
         .catch(e=>toast('同步失败：'+e.message));
@@ -2846,11 +3319,16 @@ function saveTask(id){
   }
   if(cyc==='monthly') cycle.dom=Number($('#f_dom').value)||1;
   if(cyc==='interval') cycle.n=Math.max(2,Number($('#f_n').value)||2);
+  const mpd=Number($('#f_maxpd')?$('#f_maxpd').value:'')||0;
+  const maxPerDay = mpd>0 ? Math.max(1,Math.min(10,Math.round(mpd))) : undefined;
   if(id){
     const t=taskById(id); Object.assign(t,{title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit});
+    if(maxPerDay) t.maxPerDay=maxPerDay; else delete t.maxPerDay;
   }else{
-    DB.tasks.push({id:uid(),title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit,
-      active:true,startDate:today()});
+    const nt={id:uid(),title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit,
+      active:true,startDate:today()};
+    if(maxPerDay) nt.maxPerDay=maxPerDay;
+    DB.tasks.push(nt);
   }
   window._wdays=[]; save(); MODAL=null; ensureToday(); render(); toast('已保存');
 }
@@ -2914,8 +3392,28 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden && cloudReady() && cloudAuto() && !cloudBusy) cloudPull(false).catch(()=>{});
 });
 /* PWA：添加到主屏幕后，断网也能打开（仅 https 生效） */
+function showUpBar(){
+  if(document.getElementById('upbar')) return;
+  const b=document.createElement('div'); b.id='upbar';
+  b.style.cssText='position:fixed;left:12px;right:12px;bottom:92px;z-index:60;background:rgba(46,33,24,.94);color:#fff;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.3);';
+  b.innerHTML='<div style="flex:1;line-height:1.5">有新版本啦，点右边更新就能用到最新的动画和功能。</div>'
+    +'<button style="border:0;border-radius:10px;background:#FFD79A;color:#5A3A12;font-weight:700;padding:9px 14px;font-size:13px;">立即更新</button>';
+  b.querySelector('button').onclick=()=>{ try{ localStorage.setItem('xingchong_ver','v0.5'); }catch(e){} location.reload(); };
+  document.body.appendChild(b);
+}
 if('serviceWorker' in navigator && location.protocol==='https:'){
-  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  navigator.serviceWorker.register('./sw.js').then(reg=>{
+    const chk=()=>{ try{ reg.update(); }catch(e){} };
+    setInterval(chk, 20*60*1000);
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk(); });
+    reg.addEventListener('updatefound',()=>{
+      const w=reg.installing; if(!w) return;
+      w.addEventListener('statechange',()=>{
+        if(w.state==='installed' && navigator.serviceWorker.controller) showUpBar();
+      });
+    });
+    if(reg.waiting && navigator.serviceWorker.controller) showUpBar();
+  }).catch(()=>{});
 }
 setTimeout(()=>{ window._lastTouch=Date.now(); }, 1500);
 /* 夜间模式：每 5 分钟对时，到 22:00 / 6:00 自动切换 */

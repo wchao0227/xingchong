@@ -112,7 +112,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .hero{position:relative;background:linear-gradient(180deg,#FFFFFF 0%,#FFF7EE 100%);
   border-radius:24px;box-shadow:0 12px 32px rgba(122,78,50,.11),inset 0 1px 0 #fff;
   padding:12px 14px 16px;text-align:center;overflow:hidden;}
-.stage{position:relative;height:302px;display:flex;align-items:center;justify-content:center;
+.stage{position:relative;contain:layout style;height:302px;display:flex;align-items:center;justify-content:center;
   border-radius:24px;overflow:hidden;
   background:
     radial-gradient(circle at 18% 18%,rgba(255,214,236,.26),transparent 52%),
@@ -146,14 +146,14 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   animation:petIdle 4.2s ease-in-out infinite;transition:width .45s,height .45s,filter .45s;
   filter:drop-shadow(0 0 3px rgba(255,255,255,.92)) drop-shadow(0 0 15px rgba(255,228,190,.75))
          drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.06) contrast(1.03);}
-.stage.lv1{--aura:226px;--aurac:rgba(255,222,186,.42);--p:188px;}
-.stage.lv2{--aura:240px;--aurac:rgba(255,190,206,.50);--p:196px;}
-.stage.lv3{--aura:254px;--aurac:rgba(160,230,200,.54);--p:204px;}
-.stage.lv4{--aura:268px;--aurac:rgba(150,200,255,.56);--p:214px;}
-.stage.lv5{--aura:284px;--aurac:rgba(180,160,255,.60);--p:224px;}
-.stage.lv6{--aura:300px;--aurac:rgba(255,206,120,.66);--p:234px;}
-.stage.lv7{--aura:316px;--aurac:rgba(255,170,200,.70);--p:244px;}
-.stage.lv8{--aura:334px;--aurac:rgba(255,235,160,.76);--p:254px;}
+.stage.lv1{--aura:226px;--aurac:rgba(255,222,186,.42);--p:min(188px,30vh);}
+.stage.lv2{--aura:240px;--aurac:rgba(255,190,206,.50);--p:min(196px,30vh);}
+.stage.lv3{--aura:254px;--aurac:rgba(160,230,200,.54);--p:min(204px,30vh);}
+.stage.lv4{--aura:268px;--aurac:rgba(150,200,255,.56);--p:min(214px,30vh);}
+.stage.lv5{--aura:284px;--aurac:rgba(180,160,255,.60);--p:min(224px,30vh);}
+.stage.lv6{--aura:300px;--aurac:rgba(255,206,120,.66);--p:min(234px,30vh);}
+.stage.lv7{--aura:316px;--aurac:rgba(255,170,200,.70);--p:min(244px,30vh);}
+.stage.lv8{--aura:334px;--aurac:rgba(255,235,160,.76);--p:min(254px,30vh);}
 .stage.lv5 .petimg{filter:drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(170,140,255,.75))
   drop-shadow(0 0 30px rgba(200,180,255,.45)) drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.06);}
 .stage.lv6 .petimg{filter:drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 0 18px rgba(255,205,120,.85))
@@ -198,7 +198,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .stage.justup .petimg{animation:justPop .95s cubic-bezier(.2,1.45,.4,1) both;}
 @keyframes justPop{0%{transform:scale(.72) translateY(16px);opacity:.55}
   55%{transform:scale(1.1) translateY(-6px);opacity:1}75%{transform:scale(.99)}100%{transform:scale(1)}}
-.acc.sparkle{left:16%;top:auto;bottom:20%;transform:none;font-size:15px;
+.acc.sparkle{left:calc(50% + var(--p,214px)*.17);top:calc(50% + var(--p,214px)*var(--brow,-.26));bottom:auto;transform:none;font-size:16px;
   opacity:.9;animation:sparkleTwinkle 2.6s ease-in-out infinite;}
 @keyframes sparkleTwinkle{0%,100%{opacity:.55;transform:scale(.92)}
   50%{opacity:1;transform:scale(1.06)}}
@@ -206,8 +206,18 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 5px 10px rgba(0,0,0,.2));}
 /* 图鉴「形态」入口与 8 级形态预览 */
 .sp{position:relative;}
-.sp-eye{position:absolute;right:6px;top:6px;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:9px;
-  background:rgba(255,255,255,.9);color:#A96A32;border:1px solid rgba(200,150,110,.45);z-index:3;}
+.sp-eye{position:absolute;right:2px;bottom:34px;top:auto;width:24px;height:24px;padding:0;
+  display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;border-radius:50%;
+  background:rgba(255,255,255,.94);color:#A96A32;border:1px solid rgba(200,150,110,.5);z-index:3;
+  box-shadow:0 2px 8px rgba(120,80,40,.16);}
+.atlasbar{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:12px;color:var(--ink2);}
+.atlasbar i{flex:1;height:7px;border-radius:6px;background:#EFE2D4;overflow:hidden;display:block;min-width:60px;}
+.atlasbar i b{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#FFC98A,#FFA9C4);}
+.atlasbar em{font-style:normal;font-weight:700;color:var(--accent-d);}
+.famchips{display:flex;gap:6px;overflow-x:auto;padding:0 2px 8px;-webkit-overflow-scrolling:touch;}
+.famchip{flex:none;font-size:12px;padding:6px 11px;border-radius:14px;border:1px solid var(--line);
+  background:#FFF8F1;color:var(--ink2);font-family:inherit;}
+.famchip.on{background:#FBE0E9;border-color:#F0BFD3;color:#9C4363;font-weight:700;}
 .formsgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0 4px;}
 .fcell{background:#fff;border-radius:12px;padding:6px 4px 5px;text-align:center;
   box-shadow:0 4px 12px rgba(120,80,40,.08);}
@@ -234,23 +244,23 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .fx{position:absolute;left:50%;pointer-events:none;transform:translate(-50%,-50%);
   animation:fxGlow 3.8s ease-in-out infinite;will-change:opacity;}
 @keyframes fxGlow{0%,100%{opacity:.9}50%{opacity:1}}
-.fx-scarf{z-index:4;top:calc(50% - var(--p,214px)*.02);width:calc(var(--p,214px)*.60);
+.fx-scarf{z-index:4;top:calc(50% + var(--p,214px)*var(--neck,-.13));width:calc(var(--p,214px)*.48);
   filter:drop-shadow(0 4px 8px rgba(90,60,40,.22));}
 .fx-cape{z-index:4;top:calc(50% + var(--p,214px)*.20);width:calc(var(--p,214px)*.58);
   mix-blend-mode:multiply;filter:drop-shadow(0 6px 10px rgba(30,20,60,.25)) saturate(1.25) contrast(1.15);}
-.fx-wing{z-index:2;top:calc(50% + var(--p,214px)*.00);width:calc(var(--p,214px)*1.10);
+.fx-wing{z-index:2;top:calc(50% + var(--p,214px)*.06);width:calc(var(--p,214px)*1.10);
   animation:wingGlow 2.8s ease-in-out infinite;}
 @keyframes wingGlow{0%,100%{opacity:.6;filter:brightness(.9) saturate(1.1)}50%{opacity:.82;filter:brightness(1.02) saturate(1.2)}}
-.fx-crown{z-index:5;top:calc(50% - var(--p,214px)*.40);width:calc(var(--p,214px)*.42);
+.fx-crown{z-index:5;top:calc(50% + var(--p,214px)*var(--crown,-.28));width:calc(var(--p,214px)*.36);
   filter:drop-shadow(0 0 12px rgba(255,205,110,.9));}
-.fx-ring{z-index:2;top:calc(50% + var(--p,214px)*.03);width:calc(var(--p,214px)*1.14);
+.fx-ring{z-index:2;top:calc(50% + var(--p,214px)*.03);width:calc(var(--p,214px)*1.02);
   mix-blend-mode:screen;animation:fxSpin 14s linear infinite;filter:brightness(1.25) contrast(1.2);}
 @keyframes fxSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
-.fx-rune{z-index:1;top:calc(50% + var(--p,214px)*.40);width:calc(var(--p,214px)*.94);
+.fx-rune{z-index:1;top:calc(50% + var(--p,214px)*.27);width:calc(var(--p,214px)*.64);
   opacity:.92;animation:fxSpin 20s linear infinite reverse;}
-.acc.neck{top:calc(50% - var(--p,214px)*.14);font-size:26px;}
-.acc.brow{top:calc(50% - var(--p,214px)*.37);font-size:18px;z-index:5;}
-.acc.brow.big{font-size:24px;top:calc(50% - var(--p,214px)*.38);filter:drop-shadow(0 0 10px rgba(255,210,120,.95));}
+.acc.neck{top:calc(50% + var(--p,214px)*var(--neck,-.13));font-size:26px;}
+.acc.brow{top:calc(50% + var(--p,214px)*var(--brow,-.20));font-size:18px;z-index:5;}
+.acc.brow.big{font-size:24px;top:calc(50% + var(--p,214px)*var(--brow,-.20));filter:drop-shadow(0 0 10px rgba(255,210,120,.95));}
 /* 升级瞬间：整屏光爆 */
 .stage.justup::before{animation:spin 16s linear infinite,burst .9s ease-out both;}
 @keyframes burst{0%{opacity:.35;filter:blur(20px)}45%{opacity:1;filter:blur(0)}
@@ -485,8 +495,8 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 @media (min-width:760px){
   .tabs{max-width:680px;}
   .stage{height:374px;}
-  .stage.lv1{--p:236px}.stage.lv2{--p:246px}.stage.lv3{--p:256px}.stage.lv4{--p:268px}
-  .stage.lv5{--p:280px}.stage.lv6{--p:292px}.stage.lv7{--p:304px}.stage.lv8{--p:318px}
+  .stage.lv1{--p:min(236px,30vh)}.stage.lv2{--p:min(246px,30vh)}.stage.lv3{--p:min(256px,30vh)}.stage.lv4{--p:min(268px,30vh)}
+  .stage.lv5{--p:min(280px,30vh)}.stage.lv6{--p:min(292px,30vh)}.stage.lv7{--p:min(304px,30vh)}.stage.lv8{--p:min(318px,30vh)}
   /* 光环/轨道/外发光随 --p 自动缩放 */
   .magicring{width:346px;height:118px;margin-left:-173px}
   .magicring2{width:238px;height:238px;margin-left:-119px}
@@ -504,8 +514,8 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   .tabs{max-width:900px;}
   main{padding:4px 34px 150px;}
   .stage{height:430px;}
-  .stage.lv1{--p:268px}.stage.lv2{--p:280px}.stage.lv3{--p:292px}.stage.lv4{--p:306px}
-  .stage.lv5{--p:320px}.stage.lv6{--p:334px}.stage.lv7{--p:348px}.stage.lv8{--p:364px}
+  .stage.lv1{--p:min(268px,30vh)}.stage.lv2{--p:min(280px,30vh)}.stage.lv3{--p:min(292px,30vh)}.stage.lv4{--p:min(306px,30vh)}
+  .stage.lv5{--p:min(320px,30vh)}.stage.lv6{--p:min(334px,30vh)}.stage.lv7{--p:min(348px,30vh)}.stage.lv8{--p:min(364px,30vh)}
   /* 以上尺寸随 --p 自动缩放 */
   .magicring{width:398px;height:134px;margin-left:-199px}
   .magicring2{width:272px;height:272px;margin-left:-136px}
@@ -838,6 +848,14 @@ body.lowfx .coinfly{display:none;}
 @keyframes wavePaw{0%,100%{transform:rotate(0)}22%{transform:rotate(-9deg) translateY(-3px)}58%{transform:rotate(9deg) translateY(-3px)}}
 .stage.purr .petimg{animation:purrBody .34s ease-in-out 4;}
 @keyframes purrBody{0%,100%{transform:translateX(0) scale(1)}50%{transform:translateX(1.6px) scale(1.014)}}
+/* ---- 升级形态过渡 / 图鉴徽章 ---- */
+.morphold{position:absolute;left:50%;top:50%;z-index:2;width:calc(var(--p,214px)*.92);height:calc(var(--p,214px)*.92);
+  object-fit:contain;pointer-events:none;transform:translate(-50%,-50%);
+  animation:morphFade 1.6s ease-out forwards;}
+@keyframes morphFade{
+  0%{opacity:.95;transform:translate(-50%,-50%) scale(.9)}
+  55%{opacity:.45;transform:translate(-50%,-50%) scale(1.05)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.12)}}
 /* ---- 本轮新增：全屏撒花 / 闪白 / 路线图所需分 ---- */
 .confetti2{position:fixed;top:-14vh;z-index:9998;pointer-events:none;border-radius:2px;
   animation-name:cfall;animation-timing-function:linear;animation-fill-mode:forwards;}
@@ -881,7 +899,9 @@ body.lowfx .coinfly{display:none;}
 /* ---- 性能模式（平板/手机默认开）：去掉最耗 GPU 的滤镜与粒子，动画只用 transform ---- */
 body.perf .stage .petimg{filter:none!important;}
 body.perf .stage::before{filter:none!important;opacity:.5;}
-body.perf .glow,body.perf .star,body.perf .glitter,body.perf .fallstar{display:none!important;}
+body.perf .glow,body.perf .star,body.perf .glitter,body.perf .fallstar,
+body.perf .stage .spark,body.perf .stage .stardrop,body.perf .stage .startrail,body.perf .stage .orbit,
+body.perf .stage .magicring2,body.perf .stage .aura2{display:none!important;}
 body.perf .mask{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(46,32,24,.42)!important;}
 body.perf .sheet{box-shadow:0 8px 22px rgba(80,52,30,.18)!important;}
 body.perf .fx,body.perf .acc{filter:none!important;}
@@ -1303,9 +1323,9 @@ const FX_BY_LV = [
   ['bell'],                                  // Lv2 幼崽：脖子上多一颗铃铛
   ['scarf'],                                 // Lv3 好奇：围上小围巾
   ['scarf','mark1','wingS'],                 // Lv4 活泼：围巾 + 额星 + 刚冒出来的小光翼
-  ['scarf','mark2','ringS'],                 // Lv5 成长：围巾 + 金色大星印 + 小星环
+  ['mark2','ringS'],                         // Lv5 成长：金色大星印 + 小星环（不再叠围巾，避免挤在胸口）
   ['cape','wing'],                           // Lv6 帅气：披风 + 光翼
-  ['scarf','ring','wing'],                   // Lv7 稀有：围巾 + 星环 + 光翼
+  ['ring','wing'],                   // Lv7 稀有：围巾 + 星环 + 光翼
   ['crown','wing','ring','rune']             // Lv8 传说：皇冠 + 光翼 + 星环 + 法阵
 ];
 /* 物种自带光色：给每只宠物一层属于自己家族颜色的柔光 */
@@ -1315,6 +1335,8 @@ const tintOf = sp => {
 };
 /* 配饰层：有独立形态图的物种不再叠铃铛/围巾/披风/皇冠（会和形态图重复），
    但仍叠光翼、星环、法阵，让高阶也一样华丽 */
+/* 家族小配饰：不同家族戴不同的东西，比一律铃铛更贴切 */
+const FAM_ACC={'猫科':'🔔','犬科':'🎀','兔类':'🥕','鸟类':'🪶','小型':'🌰','森林':'🍃','海洋':'🐚','幻想':'💠','神话':'✨','自然':'🌿'};
 function fxLayer(lv, sp){
   const items = FX_BY_LV[Math.min(8,Math.max(1,lv))-1] || [];
   const real = !!(sp && HAS_FORMS.has(sp.base));
@@ -1322,7 +1344,7 @@ function fxLayer(lv, sp){
   let out = '';
   items.forEach(k=>{
     if(skip.indexOf(k)>=0) return;
-    if(k==='bell'){ out += '<div class="acc neck">🔔</div>'; return; }
+    if(k==='bell'){ out += '<div class="acc neck">'+(FAM_ACC[(sp&&sp.fam)||'猫科']||'🔔')+'</div>'; return; }
     if(k==='mark1'){ out += '<div class="acc brow">✨</div>'; return; }
     if(k==='mark2'){ out += '<div class="acc brow big">🌟</div>'; return; }
     if(k==='wingS'){ out += `<img class="fx fx-wing fx-small" src="${IMG_URL['_fx_wing'] || 'pets/_fx_wing.png'}" alt="" draggable="false">`; return; }
@@ -2017,6 +2039,11 @@ function sfx(kind){
       [523,659,784,1047,1319,1568,1975].forEach((f,i)=>tone(f,f*1.04,.30,.05,i*.10));
       [0,.40,.80].forEach(d=>tone(220,110,.16,.05,d));
     }
+    else if(kind==='legend'){
+      [523,659,784].forEach((f,i)=>tone(f,f*1.02,.9,.032,i*.12));
+      [1047,1319,1568,1975,2349].forEach((f,i)=>tone(f,f*1.05,.5,.042,.55+i*.10));
+      [0,.5,1.0].forEach(d=>tone(330,66,.9,.038,d));
+    }
     else if(kind==='deny'){ tone(330,210,.18,.04,0); }
     else if(kind==='happy'){ [880,1180,1560].forEach((f,i)=>tone(f,f*1.25,.16,.045,i*.07)); }
     else if(kind==='purr'){
@@ -2061,7 +2088,8 @@ function evolve(){
   DB.diary.push({ts:Date.now(),pid:pet.id,name:petLabel(pet),lv:pet.level});
   if(DB.diary.length>300) DB.diary=DB.diary.slice(-300);
   save();
-  sfx('level'); setTimeout(()=>sfx('coin'),260);
+  window._morph={pid:pet.id,from:pet.level-1,at:Date.now()};
+  if(pet.level>=8){ sfx('legend'); } else { sfx('level'); setTimeout(()=>sfx('coin'),260); }
   try{ if(navigator.vibrate) navigator.vibrate([140,70,200,70,320]); }catch(e){}
   fxBurst(); fxConfetti(84);
   const st=$('.stage'); if(st){ st.classList.add('legend'); setTimeout(()=>st.classList.remove('legend'),3400); }
@@ -2344,11 +2372,13 @@ function askPin(next,title='需要家长验证',force){
 
 /* ================= 6. 视图 ================= */
 function petImg(sp, lv){
+  /* 只负责图片本身：配饰显隐交给 fxLayer 统一决定。
+     以前用 src 里有没有 "_l" 猜"这是形态图"，换成 blob 缓存地址后判断失效，
+     会出现 emoji 配饰和形态图重复叠放，所以整段隐藏逻辑已移除 */
   return `<img class="petimg" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
     data-base="${sp.base}" data-lv="${lv}"
     fetchpriority="high" decoding="async" loading="eager"
-    onload="var a=this.parentNode&&this.parentNode.querySelector('.acc');if(a&&this.getAttribute('src').indexOf('_l')>=0&&this.naturalWidth>0){a.style.display='none';}"
-    onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=this.dataset.fb;var a=this.parentNode&&this.parentNode.querySelector('.acc');if(a)a.style.display='block';}"
+    onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=this.dataset.fb;}"
     alt="${esc(sp.name)}" draggable="false" data-act="poke">`;
 }
 /* ============ 宠物状态：技能装 / 饿了 / 久未陪伴 / 夜间 ============ */
@@ -2386,6 +2416,26 @@ function idleLong(){
   return !!base && (Date.now()-base)>14*DAYMS;
 }
 
+/* 配饰落点：不同家族体型差别大（鸟站枝头高、猫狗坐姿头低），
+   用 CSS 变量按家族微调脖子/皇冠/额头的纵向位置，避免统一系数造成错位 */
+const STAGE_VARS={
+  '鸟类':{neck:'-.17',crown:'-.30',brow:'-.30'},
+  '神话':{neck:'-.16',crown:'-.29',brow:'-.28'},
+  '幻想':{neck:'-.15',crown:'-.28',brow:'-.27'},
+  '森林':{neck:'-.13',crown:'-.28',brow:'-.26'}
+};
+function stageVars(sp){
+  const v=STAGE_VARS[(sp&&sp.fam)]||{neck:'-.12',crown:'-.28',brow:'-.26'};
+  return '--neck:'+v.neck+';--crown:'+v.crown+';--brow:'+v.brow;
+}
+/* 升级瞬间：旧等级形态叠在下面淡出，看上去像"变身"而不是直接换图 */
+function morphOldHtml(pet, sp){
+  const m=window._morph;
+  if(!m || m.pid!==pet.id || Date.now()-m.at>9000) return '';
+  const from=Math.min(8,Math.max(1,m.from));
+  if(from>=pet.level) return '';
+  return `<img class="morphold" src="${lvImg(sp,from)}" alt="" draggable="false" tabindex="-1">`;
+}
 function petCard(){
   const pet=DB.pets.find(p=>p.id===DB.activePet);
   if(!pet) return `<div class="card"><div class="empty">还没有宠物，去图鉴领养一只吧</div>
@@ -2397,7 +2447,7 @@ function petCard(){
   const gTop=gk.length?(GEAR[gk[0]]||GEAR['其他']):null;
   return `
   <div class="hero">
-    <div class="stage lv${pet.level}${upCls}${hungry?' hungry':''}${(night||idle)?' sleeping':''}">
+    <div class="stage lv${pet.level}${upCls}${hungry?' hungry':''}${(night||idle)?' sleeping':''}" style="${stageVars(sp)}">
       ${upCls?'<div class="flash"></div>':''}
       <div class="spot"></div>
       <div class="bk b1"></div><div class="bk b2"></div><div class="bk b3"></div>
@@ -2418,6 +2468,7 @@ function petCard(){
       ${pet.level>=5?['✦','✧','⭐','✨','💫'].map((s,i)=>
         `<div class="stardrop" style="left:${8+i*19}%;animation-delay:${(i*1.3).toFixed(1)}s">${s}</div>`).join(''):''}
       ${pet.level>=7?'<div class="orbit"><span>✨</span><span>⭐</span><span>💫</span><span>🌟</span></div>':''}
+      ${morphOldHtml(pet, sp)}
       ${petImg(sp, pet.level)}
       <div class="glint g1"></div><div class="glint g2"></div>
       ${fxLayer(pet.level, sp)}
@@ -2556,24 +2607,36 @@ function viewPet(){
   </div>`;
 }
 
+const ATLAS_FAMS=['全部','已领养','猫科','犬科','兔类','鸟类','小型','森林','海洋','幻想','神话','自然'];
+function atlasList(){
+  const f=UI.atlasFam||'全部';
+  let arr=SPECIES.filter(sp=> f==='全部' ? true : (f==='已领养' ? DB.pets.some(p=>p.speciesId===sp.id) : sp.fam===f));
+  if(f==='全部' && !UI.atlasAll && arr.length>18) arr=arr.slice(0,18);
+  return arr;
+}
 function viewAtlas(){
-  const limit=DB.petLimit||3, full=DB.pets.length>=limit;
-  return `<h2>宠物图鉴 <span class="muted" style="font-size:13px">${DB.pets.length}/${limit}</span></h2>
+  const limit=DB.petLimit||3, full=DB.pets.length>=limit, owned=DB.pets.length;
+  const pct=Math.round(owned/SPECIES.length*100), f=UI.atlasFam||'全部', list=atlasList();
+  const more=(f==='全部' && !UI.atlasAll && SPECIES.length>18);
+  return `<h2>宠物图鉴 <span class="muted" style="font-size:13px">${owned}/${limit}</span></h2>
+  <div class="atlasbar"><span>图鉴完成度 ${owned}/${SPECIES.length}</span>
+    <i><b style="width:${pct}%"></b></i><em>${pct}%</em></div>
+  <div class="famchips">${ATLAS_FAMS.map(x=>`<button class="famchip${x===f?' on':''}" data-act="atlasfam" data-fam="${x}">${x}</button>`).join('')}</div>
   ${full?`<div class="tipbar">已领养 ${limit} 只（上限）。想多养，让家长在「设置 → 宠物领养上限」里调高。</div>`:''}
   <div class="atlas">
-    ${(UI.atlasAll?SPECIES:SPECIES.slice(0,18)).map((sp,idx)=>{
+    ${list.length?list.map((sp,idx)=>{
       const own=DB.pets.find(p=>p.speciesId===sp.id);
       return `<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
         <img class="ei" src="${lvImg(sp, own?own.level:1)}" data-fb="${sp.img}"
           onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async"
-          alt="${esc(sp.name)}" draggable="false" loading="lazy" decoding="async">
+          alt="${esc(sp.name)}" draggable="false">
         <div class="nm">${esc(own?petLabel(own):sp.name)}</div>
         <div class="lv">${own?'Lv'+own.level:'未领养'}</div>
-        <span class="sp-eye" data-act="forms" data-sp="${sp.id}">形态</span>
+        <span class="sp-eye" data-act="forms" data-sp="${sp.id}" title="看它 1~8 级的样子">▦</span>
       </div>`;
-    }).join('')}
+    }).join(''):`<div class="empty" style="grid-column:1/-1">这个分类下还没有宠物</div>`}
   </div>
-  ${UI.atlasAll?'':`<button class="btn ghost block" style="margin-top:12px;" data-act="atlasall">再看其余 ${SPECIES.length-18} 只（不占流量，点了才加载）</button>`}
+  ${more?`<button class="btn ghost block" style="margin-top:12px;" data-act="atlasall">再看其余 ${SPECIES.length-18} 只（不占流量，点了才加载）</button>`:''}
   <div class="row" style="gap:8px;margin-top:12px;">
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet/wall">收藏墙 & 徽章</button>
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet">回到宠物</button>
@@ -4015,6 +4078,7 @@ document.addEventListener('click', e=>{
       break;
     }
     case 'devclear': { DB.devices=[]; save(); render(); toast('设备记录已清空'); break; }
+    case 'atlasfam': { UI.atlasFam=el.dataset.fam||'全部'; render(); break; }
     case 'atlasall': { UI.atlasAll=true; render(); break; }
     case 'snapnow': { cloudSnapshot().then(()=>toast('今天的云端快照已保存')).catch(()=>toast('快照没成功，检查网络或令牌')); break; }
     case 'ghclear': {
@@ -4278,7 +4342,7 @@ function startAutoSync(){
 startAutoSync();
 syncPaint();
 /* 本机已有宠物图缓存就直接用（不再请求网络） */
-try{ if('caches' in window) setTimeout(()=>{ initImgCache(); }, 260); }catch(e){}
+try{ if('caches' in window) setTimeout(()=>{ initImgCache(); }, 1200); }catch(e){}   /* 先让首屏出字，再转本地图 */
 /* 从后台切回前台时立刻问一次云端 */
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden && cloudReady() && cloudAuto() && !cloudBusy) cloudPull(false).catch(()=>{});

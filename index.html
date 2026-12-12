@@ -831,7 +831,7 @@ function seed(){
   led(t0.getTime()-86400000*2,'evolve',-50,'p0','橘猫升级至 Lv2');
   led(t0.getTime()-86400000,'feed',-20,'p1','柯基投入 20 分');
   return {
-    v:1, family:'local', pin:'258096', autoEvolve:false,
+    v:1, family:'local', pin:'258096', autoEvolve:false, swapCost:30,
     child:{id:'c1',name:'小雨',avatar:'🐣',age:7},
     tasks, instances:inst, ledger,
     pets:[
@@ -865,6 +865,7 @@ function seed(){
   if(!DB.activePet && DB.pets.length) DB.activePet=DB.pets[0].id;
   if(DB._lastUp===undefined) DB._lastUp=0;
   if(!DB.petLimit || DB.petLimit<1) DB.petLimit=3;
+  if(DB.swapCost===undefined||DB.swapCost===null||isNaN(Number(DB.swapCost))) DB.swapCost=30;
   if(!DB.lastBackupAt) DB.lastBackupAt=0;
 })();
 
@@ -1121,7 +1122,38 @@ function adopt(spId){
   const p={id:uid(),speciesId:spId,level:1,pointsIn:0,adoptedAt:Date.now()};
   DB.pets.push(p); DB.activePet=p.id; save(); toast('已领养 '+SP(spId).name); render();
 }
-function switchPet(pid){ DB.activePet=pid; save(); render(); }
+function switchPet(pid){
+  if(pid===DB.activePet) return;
+  const pet=DB.pets.find(p=>p.id===pid); if(!pet) return;
+  const cost=Math.max(0,Number(DB.swapCost)||0);
+  if(cost<=0){ DB.activePet=pid; save(); render(); toast('已切换到 '+petLabel(pet)); return; }
+  if(balance()<cost){ toast('更换宠物要 '+cost+' 分，现在只有 '+balance()+' 分'); sfx('deny'); return; }
+  MODAL={type:'confirm',title:'更换宠物',
+    desc:'换到「'+petLabel(pet)+'」要花 '+cost+' 分（家长设定的换宠费用），确认吗？',
+    okText:'花 '+cost+' 分更换',
+    next:()=>{ addLed('swap',-cost,pid,'更换宠物：'+petLabel(pet));
+      DB.activePet=pid; save(); render(); toast('已更换到 '+petLabel(pet)); sfx('level'); }};
+  render();
+}
+/* 一键重来：mode='soft' 只清宠物与积分（保留任务/奖励/名字）；mode='hard' 回到出厂状态 */
+function wipeAll(mode){
+  const hard = mode==='hard';
+  const keepPin=DB.pin, keepLimit=DB.petLimit||3, keepCost=Number(DB.swapCost)||0, keepAuto=!!DB.autoEvolve;
+  if(hard){
+    const fresh=seed();
+    fresh.pin=keepPin; fresh.petLimit=keepLimit; fresh.swapCost=keepCost; fresh.autoEvolve=keepAuto;
+    fresh.tasks=[]; fresh.instances=[]; fresh.ledger=[]; fresh.pets=[]; fresh.activePet=null;
+    fresh.rewards=[]; fresh.redemptions=[]; fresh.touches=[]; fresh.lastBackupAt=0;
+    Object.keys(DB).forEach(k=>{ delete DB[k]; });
+    Object.assign(DB, fresh);
+  }else{
+    DB.pets=[]; DB.ledger=[]; DB.instances=[]; DB.redemptions=[]; DB.touches=[]; DB.activePet=null;
+    DB.lastBackupAt=0;
+  }
+  save(); MODAL=null; location.hash='#parent/home'; render();
+  toast(hard?'已清空全部数据，回到出厂状态':'宠物与积分已清空，任务保留');
+  if(cloudReady()) cloudPush().then(()=>toast('云端已同步为清空后的数据')).catch(()=>{});
+}
 function adjustPoints(delta,note){
   if(balance()+delta<0){ toast('调整后余额为负，已阻止'); return; }
   addLed('adjust',delta,'manual',note||'家长手动调整'); save(); render(); toast('已调整');
@@ -1247,6 +1279,7 @@ function viewPet(){
   <h2>宠物中心</h2>
   ${petCard()}
   <h3>我的宠物 (${DB.pets.length})</h3>
+  <div class="tipbar">想换着养：点下面另一只就是更换宠物${Number(DB.swapCost)>0?'，每次花 '+Number(DB.swapCost)+' 分（家长可改）':'，不花积分'}。</div>
   <div class="atlas">
     ${DB.pets.map(p=>{const sp=SP(p.speciesId);const s=54+LEVEL_SCALE[p.level-1]*12;
       return `<div class="sp ${p.id===DB.activePet?'cur':''}" data-act="usepet" data-id="${p.id}">
@@ -1341,7 +1374,7 @@ function viewWall(){
 
 function viewPoints(){
   const rows=[...DB.ledger].sort((a,b)=>b.ts-a.ts);
-  const types={task:'任务得分',feed:'投入宠物',evolve:'宠物升级',adjust:'家长调整',clear:'积分清零',bonus:'奖励',redeem:'兑换奖励',refund:'兑换退回'};
+  const types={task:'任务得分',feed:'投入宠物',evolve:'宠物升级',adjust:'家长调整',clear:'积分清零',bonus:'奖励',redeem:'兑换奖励',refund:'兑换退回',swap:'更换宠物'};
   return `<div class="kpi">
     <div><div class="v">${balance()}</div><div class="l">当前积分</div></div>
     <div><div class="v">${DB.ledger.filter(l=>l.delta>0).length}</div><div class="l">收入笔数</div></div>
@@ -1613,7 +1646,24 @@ function viewParentMore(){
       <button class="btn sm ${DB.autoEvolve?'mint':'ghost'}" data-act="toggleauto">${DB.autoEvolve?'已开启':'关闭'}</button></div>
     <div class="muted" style="margin-top:8px;">默认由孩子手动点升级；开启后积分够即自动进化。</div>
     <div class="hr"></div>
+    <div class="between"><span>更换宠物消耗</span>
+      <span class="row" style="gap:6px">
+        <button class="btn sm ghost" data-act="swapcost" data-d="-10">－</button>
+        <b style="min-width:56px;text-align:center">${Number(DB.swapCost)||0} 分</b>
+        <button class="btn sm ghost" data-act="swapcost" data-d="10">＋</button>
+      </span></div>
+    <div class="muted" style="margin-top:6px;">0 = 免费换；默认 30 分。孩子每次从一只换到另一只就扣一次，会记进积分明细（更换宠物）。</div>
+    <div class="hr"></div>
     <button class="btn danger block" data-act="resetpet">重置当前宠物进度</button>
+  </div>
+  <h3>一键重来</h3>
+  <div class="card" style="padding:14px 16px;">
+    <button class="btn ghost block" data-act="wipe" data-mode="soft">重置宠物与积分（保留任务和奖励）</button>
+    <div class="muted" style="margin-top:6px;">清空全部宠物、积分、打卡与兑换记录，任务和家长设的奖励保留。适合"孩子重新养一只"。</div>
+    <div class="hr"></div>
+    <button class="btn danger block" data-act="wipe" data-mode="hard">清空全部数据（含任务、奖励、昵称）</button>
+    <div class="muted" style="margin-top:6px;">回到刚装好的样子：名字恢复默认、任务与奖励清空、宠物全部退回图鉴。验证码、领养上限、换宠费用保留。</div>
+    <div class="muted" style="margin-top:6px;">两者都会把云端 data.json 一起清空（其它设备下次打开也是空的），清空前建议先「导出备份」。</div>
   </div>
   <h3>危险操作</h3>
   <button class="btn danger block" data-act="clearpts" style="margin-bottom:10px;">清零全部积分</button>
@@ -1681,16 +1731,17 @@ function weekStat(){
   const gain=led.filter(l=>l.delta>0&&l.type!=='feed').reduce((a,b)=>a+b.delta,0);
   const feed=led.filter(l=>l.type==='feed').reduce((a,b)=>a+b.delta,0);
   const redeem=led.filter(l=>l.type==='redeem').reduce((a,b)=>a+b.delta,0);
+  const swap=led.filter(l=>l.type==='swap').reduce((a,b)=>a+b.delta,0);
   const byDate=dates.map(d=>insts.filter(i=>i.date===d&&i.state==='approved').length);
   const tMap={}; (DB.touches||[]).forEach(t=>{ tMap[t.d]=t.n; });
   const tByDate=dates.map(d=>tMap[d]||0);
-  return {dates,done,sub,pend,gain,feed,redeem,byDate,tByDate,
+  return {dates,done,sub,pend,gain,feed,redeem,swap,byDate,tByDate,
     comboDays:tByDate.filter(n=>n>=5).length};
 }
 function viewReport(){
   const s=weekStat(), maxDone=Math.max(1,...s.byDate), wk=['一','二','三','四','五','六','日'];
   const total=s.done+s.sub+s.pend, rate=total?Math.round(s.done/total*100):0;
-  const net=s.gain+s.feed+s.redeem;
+  const net=s.gain+s.feed+s.redeem+s.swap;
   return `<h2>本周学习报告</h2>
   <div class="muted" style="margin-bottom:10px;">${s.dates[0]} ~ ${s.dates[6]}</div>
   <div class="rep3">
@@ -1711,6 +1762,7 @@ function viewReport(){
     <div class="between" style="padding:6px 0;"><span>任务与奖励得分</span><b style="color:var(--money)">+${s.gain}</b></div>
     <div class="between" style="padding:6px 0;"><span>投入宠物（已花）</span><b style="color:#C2643F">${s.feed}</b></div>
     <div class="between" style="padding:6px 0;"><span>兑换奖励</span><b style="color:#8A6BB5">${s.redeem}</b></div>
+    ${s.swap?`<div class="between" style="padding:6px 0;"><span>更换宠物</span><b style="color:#6B8AA5">${s.swap}</b></div>`:''}
     <div class="hr"></div>
     <div class="between"><span>本周结余</span><b>${net>=0?'+':''}${net}</b></div>
   </div>
@@ -1742,7 +1794,7 @@ function parseSyncCode(str){
 
 function viewParentLedger(){
   const rows=[...DB.ledger].sort((a,b)=>b.ts-a.ts);
-  const types={task:'任务得分',feed:'投入宠物',evolve:'宠物升级',adjust:'家长调整',clear:'积分清零',bonus:'奖励',redeem:'兑换奖励',refund:'兑换退回'};
+  const types={task:'任务得分',feed:'投入宠物',evolve:'宠物升级',adjust:'家长调整',clear:'积分清零',bonus:'奖励',redeem:'兑换奖励',refund:'兑换退回',swap:'更换宠物'};
   return `<h2>全部明细</h2><div class="card" style="padding:4px 16px;">
   ${rows.map(l=>`<div class="led"><div class="d1"><div class="nm">${types[l.type]||l.type}${l.note?' · '+esc(l.note):''}</div>
     <div class="tm">${new Date(l.ts).toLocaleString('zh-CN')} · ${l.operator==='parent'?'家长':'孩子'}</div></div>
@@ -2133,6 +2185,23 @@ document.addEventListener('click', e=>{
         danger:true, okText:'确认清零', next:()=>clearPoints()}; render();
     },'清零积分需要验证'); break;
     case 'confirmok': { const n=MODAL.next; MODAL=null; render(); if(n) n(); break; }
+    case 'swapcost': {
+      const d=parseInt(el.dataset.d||'0',10);
+      DB.swapCost=Math.max(0,Math.min(500,(Number(DB.swapCost)||0)+d));
+      save(); render();
+      toast('更换宠物消耗 '+DB.swapCost+' 分'+(DB.swapCost?'':'（免费）'));
+      break;
+    }
+    case 'wipe': {
+      const mode=el.dataset.mode==='hard'?'hard':'soft';
+      const desc = mode==='hard'
+        ? '将清空全部任务、奖励、宠物、积分、打卡记录，孩子名字恢复默认，并同步清空云端。不可恢复！'
+        : '将清空全部宠物、积分、打卡与兑换记录（任务与奖励保留），并同步清空云端。不可恢复！';
+      const go=()=>{ MODAL={type:'confirm',title:mode==='hard'?'清空全部数据':'重置宠物与积分',
+        desc, danger:true, okText:'确认清空', next:()=>wipeAll(mode)}; render(); };
+      if(mode==='hard') askPin(go,'清空全部数据需要验证',true); else askPin(go,'确认清空');
+      break;
+    }
     case 'setpin': MODAL={type:'newpin'}; render(); break;
     case 'savenewpin': {
       const norm=v=>String(v||'')

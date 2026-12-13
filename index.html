@@ -2306,10 +2306,19 @@ const FORMS_WEBP = (function(){
   try{ const c=document.createElement('canvas'); c.width=c.height=1;
     return String(c.toDataURL('image/webp')).indexOf('data:image/webp')===0; }catch(e){ return false; }
 })();
+let AVIF_OK = false;
+(function probeAvif(){
+  try{
+    const im=new Image();
+    im.onload=function(){ if(im.width>1){ AVIF_OK=true; try{ render(); }catch(e){} } };
+    im.onerror=function(){ AVIF_OK=false; };
+    im.src=cdnify('pets/nature_cloud_l1.avif');
+  }catch(e){}
+})();
 const lvImg = (sp,lv) => {
   const n = Math.min(8,Math.max(1,Math.round(lv||1)));
   const k = sp.base + '_l' + n;
-  if(FORMS_WEBP && n>=1 && HAS_FORMS.has(sp.base)) return cdnify('pets/'+k+'.webp');
+  if(FORMS_WEBP && n>=1 && HAS_FORMS.has(sp.base)) return cdnify('pets/'+k+(AVIF_OK?'.avif':'.webp'));
   return cdnify(IMG_URL[k] || IMG_URL[sp.base] || IMG_REMOTE[k] || IMG_REMOTE[sp.base] || ('pets/'+sp.base+'.png'));
 };
 

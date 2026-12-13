@@ -1083,7 +1083,7 @@ body.lowfx .stage.justup .hero,body.lowfx .stage.justup .flash,body.lowfx .stage
 body.lowfx .stage.lv8 .petimg,body.lowfx .stage.lv8::after,body.lowfx .lvchip.lv8{animation:none !important}
 
 /* ===== v5 增补：徽章进度条 / 快升级闪烁 / 传说角标（编号 20,29,32） ===== */
-.lvchip{position:relative;overflow:hidden}
+.lvchip{position:relative}
 .lvchip .lvprog{position:absolute;left:4px;bottom:2px;height:3px;border-radius:2px;
   background:rgba(255,255,255,.95);box-shadow:0 0 5px rgba(255,232,180,.95);pointer-events:none}
 .bar.hot i{animation:barhot .9s ease-in-out infinite}
@@ -3845,7 +3845,7 @@ function petCard(){
       <div class="bub" style="left:79%;top:68%;animation-delay:3.1s">🍀</div>
       ${pet.level>=6?`<button class="viewbtn" data-act="shiftview" title="调整取景：让脚下的法阵完整入镜">${DB.petShift?'⬇':'⬆'}</button>`:''}
     </div>
-    <div class="nametag">🐾 ${esc(petLabel(pet))} <span class="lvchip lv${pet.level}">Lv${pet.level}·${LEVEL_NAME[pet.level-1]}<i class="lvprog" style="width:${pct}%"></i></span> <span class="fam">${sp.fam}</span>${pet.level>=8?'<span class="legendtag">传说</span>':''}</div>
+    <div class="nametag">🐾 ${esc(petLabel(pet))} <span class="lvchip lv${pet.level}">Lv${pet.level}·${LEVEL_NAME[pet.level-1]}</span> <span class="fam">${sp.fam}</span>${pet.level>=8?'<span class="legendtag">传说</span>':''}</div>
     ${anniv?`<div class="tipbar" style="background:linear-gradient(110deg,#fff4d6,#ffe6b8);">🎉 今天是和${esc(petLabel(pet))}在一起 ${anniv} 周年</div>`:''}
     ${buffChips()?`<div style="text-align:center;margin-top:6px;">${buffChips()}</div>`:''}
     ${night?`<div class="tipnight">🌙 22 点啦，${esc(petLabel(pet))}也想睡了，明天再来陪它吧</div>`:''}

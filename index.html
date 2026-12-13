@@ -1100,6 +1100,12 @@ body.lowfx .bar.hot i,body.lowfx .legendtag{animation:none !important}
 .lvstrip img{width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;
   box-shadow:0 1px 3px rgba(40,60,80,.10)}
 .lvstrip-tip{text-align:center;font-size:12px;color:#8a7a66;margin-bottom:8px}
+
+/* 27 Lv6-8 呼吸光效（编号 8）：只改缩放不改尺寸，低配/省流关闭 */
+@keyframes xcBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.013)}}
+.stage.lv6 .petimg,.stage.lv7 .petimg,.stage.lv8 .petimg{animation:xcBreathe 2.4s ease-in-out infinite}
+body.lowfx .stage .petimg{animation:none !important}
+@media (prefers-reduced-motion:reduce){.stage .petimg{animation:none !important}}
 </style>
 </head>
 <body>
@@ -2302,6 +2308,7 @@ const ANCHOR={
 /* 每级一个独立形态图：pets/xxx_l1.png … _l8.png；某级图还没做时自动回退基础图 */
 /* 有 8 级图的物种用分级图；没有的直接用基础图，绝不去请求一个不存在的路径 */
 /* 建议2：分级立绘同时发布 webp 与 png 双格式，支持 webp 的浏览器优先用 webp（再省约 40% 流量） */
+const HAS_HD = new Set([]);  /* 已升级 512 高清的宠物 base，确认后填入 */
 const FORMS_WEBP = (function(){
   try{ const c=document.createElement('canvas'); c.width=c.height=1;
     return String(c.toDataURL('image/webp')).indexOf('data:image/webp')===0; }catch(e){ return false; }

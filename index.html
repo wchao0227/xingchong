@@ -1021,6 +1021,66 @@ body.perf .btn{transition-duration:.12s!important;}
 .moodrow{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12px;color:var(--ink3)}
 .moodrow .bar{height:7px;flex:1;margin:0}
 .moodrow b{color:var(--ink)}
+
+/* ================= v4 增补：特效/性能（编号 9,10,11,13,14,15,16,19,21,23,24,26,27,35,92） ================= */
+.stage .petimg{will-change:transform}
+/* 9 升级双环光爆（第二环延迟 0.18s） */
+.stage .fx-burst{position:absolute;left:50%;top:56%;width:130px;height:130px;margin:-65px 0 0 -65px;
+  border-radius:50%;border:3px solid rgba(255,236,190,.88);opacity:0;pointer-events:none;z-index:9}
+.stage .fx-burst.b{animation:fxburst .9s ease-out forwards}
+.stage .fx-burst.c{animation:fxburst .9s .18s ease-out forwards;border-color:rgba(255,255,255,.75)}
+@keyframes fxburst{0%{transform:scale(.22);opacity:.92}62%{opacity:.36}100%{transform:scale(1.75);opacity:0}}
+/* 10 升级震屏 4→8px 衰减 */
+.stage.justup .hero{animation:fxshake .25s ease-out}
+@keyframes fxshake{0%{transform:translateY(4px)}46%{transform:translateY(8px)}100%{transform:translateY(0)}}
+/* 11 升级白闪 */
+.stage.justup .flash{animation:fxflash .18s ease-out}
+@keyframes fxflash{0%{opacity:.2}100%{opacity:0}}
+/* 13 Lv8 常驻虹彩 + 双环反向 */
+.stage.lv8 .petimg{animation:hueCycle 6s linear infinite}
+@keyframes hueCycle{0%{filter:hue-rotate(0deg)}50%{filter:hue-rotate(14deg)}100%{filter:hue-rotate(0deg)}}
+.stage.lv8 .magicring2{animation-direction:reverse}
+/* 14 跨形态冲击定格 0.15s */
+.stage.crossform.justup{animation:fxhold .15s steps(1,end)}
+@keyframes fxhold{0%{opacity:.86}100%{opacity:1}}
+/* 15 星轨 4 星错相位流动 */
+.starrail i:nth-child(1){animation-delay:0s}
+.starrail i:nth-child(2){animation-delay:.55s}
+.starrail i:nth-child(3){animation-delay:1.1s}
+.starrail i:nth-child(4){animation-delay:1.65s}
+/* 16 法阵：保留既有旋转动画，仅叠加静态亮度微调 */
+.stage .magicring{filter:brightness(1.08)}
+/* 19 徽章配色随段位：Lv1-5 木质褐 / Lv6-7 金 / Lv8 金+流光 */
+.lvchip.lv1,.lvchip.lv2,.lvchip.lv3,.lvchip.lv4,.lvchip.lv5{
+  background:linear-gradient(180deg,#8a6a48,#6b4f33);border-color:#d8b98a;color:#fff6e6}
+.lvchip.lv6,.lvchip.lv7{background:linear-gradient(180deg,#c99a3f,#a9781f);border-color:#ffe3a8;color:#fffaf0}
+.lvchip.lv8{background:linear-gradient(110deg,#c99a3f,#ffe9b0,#c99a3f);background-size:200% 100%;
+  border-color:#ffe3a8;color:#fffaf0;animation:fxlv8 3.2s linear infinite}
+@keyframes fxlv8{0%{background-position:0 0}100%{background-position:200% 0}}
+/* 21 升级叠化 0.35s */
+.stage.justup .petimg{animation:fxsoft .35s ease-out}
+@keyframes fxsoft{0%{opacity:.2;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+/* 23 粒子错相位 */
+.stage .spark:nth-child(odd){animation-delay:.35s}
+/* 24 夜间特效降饱和 */
+body.night .stage{filter:saturate(.82)}
+/* 26 点击能量波 */
+.stage .fx-wave{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;
+  border:2px solid rgba(255,240,200,.9);pointer-events:none;z-index:10;animation:fxwave .85s ease-out forwards}
+@keyframes fxwave{0%{transform:scale(.4);opacity:.95}100%{transform:scale(3.6);opacity:0}}
+/* 27 Lv8 专属金框外发光脉冲 */
+.stage.lv8::after{content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none;
+  box-shadow:0 0 0 2px rgba(255,226,170,.5) inset,0 0 16px rgba(255,214,140,.42);
+  animation:fxgold 3s ease-in-out infinite}
+@keyframes fxgold{0%,100%{opacity:.55}50%{opacity:1}}
+/* 35 饥饿/困倦色调区分 */
+.stage.hungry .aura{filter:hue-rotate(-28deg)}
+.stage.sleeping .aura{filter:hue-rotate(26deg) saturate(.92)}
+/* 92 平板端立绘尺寸上限 220px */
+@media (max-width:900px){.petimg{--p:220px}}
+/* 低配模式统一关动画 */
+body.lowfx .stage.justup .hero,body.lowfx .stage.justup .flash,body.lowfx .stage.justup .petimg,
+body.lowfx .stage.lv8 .petimg,body.lowfx .stage.lv8::after,body.lowfx .lvchip.lv8{animation:none !important}
 </style>
 </head>
 <body>
@@ -5857,6 +5917,59 @@ setInterval(()=>{
   const was=document.body.classList.contains('night');
   if(was!==isNight()){ applyNight(); render(); }
 }, 5*60*1000);
+</script>
+
+<script>
+/* ================= v4 增补：双环光爆 / 能量波 / 图片双源兜底 / 首帧埋点 ================= */
+(function(){
+  var doc=document, body=doc.body;
+  var lowfx = body.classList.contains('lowfx');
+  function mkRing(stage, cls){
+    var r=doc.createElement('div'); r.className='fx-burst '+cls;
+    stage.appendChild(r); setTimeout(function(){ if(r.parentNode) r.parentNode.removeChild(r); }, 1500);
+  }
+  var mo=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var el=muts[i].target;
+      if(!lowfx && el.classList && el.classList.contains('stage') && el.classList.contains('justup')){
+        mkRing(el,'b');
+        setTimeout(function(){ mkRing(el,'c'); },180);
+      }
+    }
+  });
+  var attach=function(root){
+    var list=root.querySelectorAll ? root.querySelectorAll('.stage') : [];
+    for(var i=0;i<list.length;i++) mo.observe(list[i],{attributes:true,attributeFilter:['class']});
+  };
+  attach(doc);
+  new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++) for(var j=0;j<muts[i].addedNodes.length;j++){
+      var n=muts[i].addedNodes[j];
+      if(n.nodeType===1){ if(n.classList && n.classList.contains('stage')) mo.observe(n,{attributes:true,attributeFilter:['class']}); attach(n); }
+    }
+  }).observe(doc.body,{childList:true,subtree:true});
+  doc.addEventListener('click', function(e){
+    if(lowfx) return;
+    var t=e.target, st=t.closest && t.closest('.stage');
+    if(!st) return;
+    var box=st.getBoundingClientRect();
+    var w=doc.createElement('div'); w.className='fx-wave';
+    w.style.left=(e.clientX-box.left)+'px'; w.style.top=(e.clientY-box.top)+'px';
+    st.appendChild(w); setTimeout(function(){ if(w.parentNode) w.parentNode.removeChild(w); }, 900);
+  }, true);
+  var ALT='https://wchao0227.github.io/xingchong/';
+  doc.addEventListener('error', function(e){
+    var t=e.target;
+    if(!t || t.tagName!=='IMG' || t.dataset.fb) return;
+    var raw=t.getAttribute('src')||'';
+    if(t.src && t.src.indexOf(ALT)<0 && raw && raw.indexOf('data:')<0){
+      t.dataset.fb='1'; t.src=ALT+raw.replace(/^\.?\//,'');
+    }
+  }, true);
+  try{ window.addEventListener('load', function(){
+    try{ localStorage.setItem('xc-first-paint',''+Math.round(performance.now())); }catch(err){}
+  }); }catch(err){}
+})();
 </script>
 </body>
 </html>

@@ -1081,6 +1081,17 @@ body.night .stage{filter:saturate(.82)}
 /* 低配模式统一关动画 */
 body.lowfx .stage.justup .hero,body.lowfx .stage.justup .flash,body.lowfx .stage.justup .petimg,
 body.lowfx .stage.lv8 .petimg,body.lowfx .stage.lv8::after,body.lowfx .lvchip.lv8{animation:none !important}
+
+/* ===== v5 增补：徽章进度条 / 快升级闪烁 / 传说角标（编号 20,29,32） ===== */
+.lvchip{position:relative;overflow:hidden}
+.lvchip .lvprog{position:absolute;left:4px;bottom:2px;height:3px;border-radius:2px;
+  background:rgba(255,255,255,.95);box-shadow:0 0 5px rgba(255,232,180,.95);pointer-events:none}
+.bar.hot i{animation:barhot .9s ease-in-out infinite}
+@keyframes barhot{0%,100%{filter:brightness(1)}50%{filter:brightness(1.38)}}
+.legendtag{font-size:11px;padding:1px 7px;border-radius:9px;margin-left:4px;font-weight:700;letter-spacing:.5px;
+  background:linear-gradient(110deg,#c99a3f,#ffe9b0,#c99a3f);background-size:200% 100%;color:#4a3208;
+  animation:fxlv8 3.2s linear infinite}
+body.lowfx .bar.hot i,body.lowfx .legendtag{animation:none !important}
 </style>
 </head>
 <body>
@@ -2015,6 +2026,10 @@ async function primeBlobs(silent){
       if(res) nCached++;
       if(!res||!prio.has(key)) continue;
       try{ const blob=await res.blob(); map[req.url]=URL.createObjectURL(blob); }catch(e){}
+    }
+    const bk=Object.keys(map);
+    if(bk.length>400){
+      bk.slice(0,bk.length-400).forEach(k=>{ try{ URL.revokeObjectURL(map[k]); }catch(e){} delete map[k]; });
     }
     IMG_BLOB=map;
     IMG_CACHE_N=nCached;
@@ -3742,6 +3757,11 @@ function formBurstHtml(pet){
   m.burst=1;
   return '<div class="formburst"><i></i><i></i></div>';
 }
+function sparkHtml(lv){
+  const n = lv<=2?4:(lv<=4?6:(lv<=6?8:12));
+  const pos=[[26,28],[74,24],[22,64],[78,60],[50,16],[14,42],[86,42],[50,82],[36,30],[64,70],[28,50],[72,50]];
+  return pos.slice(0,n).map((p,i)=>`<div class="spark" style="left:${p[0]}%;top:${p[1]}%;animation-delay:${(i*0.6).toFixed(1)}s"></div>`).join('');
+}
 function petCard(){
   const pet=DB.pets.find(p=>p.id===DB.activePet);
   if(!pet) return `<div class="card"><div class="empty">还没有宠物，去图鉴领养一只吧</div>
@@ -3749,6 +3769,12 @@ function petCard(){
   const sp=SP(pet.speciesId), nd=need(pet.level, pet), pct=nd?Math.min(100,Math.round(pet.pointsIn/nd*100)):100;
   const remain=nd?Math.max(0,nd-(Number(pet.pointsIn)||0)):0;
   const upCls=(Date.now()-(DB._lastUp||0)<2000)?' justup':'';
+  const accNeed=LEVEL_NEED.slice(0,Math.max(0,pet.level-1)).reduce((a,b)=>a+b,0);
+  const toMax=Math.max(0,1370-accNeed-(Number(pet.pointsIn)||0));
+  const adoptTs=pet.adoptedAt||0;
+  const withDays=adoptTs?Math.floor((Date.now()-adoptTs)/86400000):0;
+  const anniv=(adoptTs&&withDays>=365&&new Date().getMonth()===new Date(adoptTs).getMonth()
+               &&new Date().getDate()===new Date(adoptTs).getDate())?Math.floor(withDays/365):0;
   const hungry=hungryNow(), idle=idleLong(), night=isNight();
   const gear=todayGear(), gk=Object.keys(gear).sort((a,b)=>gear[b]-gear[a]);
   const gTop=gk.length?(GEAR[gk[0]]||GEAR['其他']):null;
@@ -3769,10 +3795,7 @@ function petCard(){
       ${pet.level>=7?`<div class="startrail"><i>✦</i><i>⭐</i><i>💫</i><i>✨</i></div>`:''}
       ${gTop?`<div class="gearpin" title="今天完成了 ${gear[gk[0]]} 个${gk[0]}任务">${gTop[0]}</div>`:''}
       ${hungry?'<div class="hungry-tip">🥣 有点饿…</div>':''}
-      <div class="spark" style="left:26%;top:28%"></div>
-      <div class="spark" style="left:74%;top:24%;animation-delay:.9s"></div>
-      <div class="spark" style="left:22%;top:64%;animation-delay:1.7s"></div>
-      <div class="spark" style="left:78%;top:60%;animation-delay:2.4s"></div>
+      ${sparkHtml(pet.level)}
       ${pet.level>=5?['✦','✧','⭐','✨','💫'].map((s,i)=>
         `<div class="stardrop" style="left:${8+i*19}%;animation-delay:${(i*1.3).toFixed(1)}s">${s}</div>`).join(''):''}
       ${pet.level>=7?'<div class="orbit"><span>✨</span><span>⭐</span><span>💫</span><span>🌟</span></div>':''}
@@ -3788,15 +3811,16 @@ function petCard(){
       <div class="bub" style="left:79%;top:68%;animation-delay:3.1s">🍀</div>
       ${pet.level>=6?`<button class="viewbtn" data-act="shiftview" title="调整取景：让脚下的法阵完整入镜">${DB.petShift?'⬇':'⬆'}</button>`:''}
     </div>
-    <div class="nametag">🐾 ${esc(petLabel(pet))} <span class="lvchip lv${pet.level}">Lv${pet.level}·${LEVEL_NAME[pet.level-1]}</span> <span class="fam">${sp.fam}</span></div>
+    <div class="nametag">🐾 ${esc(petLabel(pet))} <span class="lvchip lv${pet.level}">Lv${pet.level}·${LEVEL_NAME[pet.level-1]}<i class="lvprog" style="width:${pct}%"></i></span> <span class="fam">${sp.fam}</span>${pet.level>=8?'<span class="legendtag">传说</span>':''}</div>
+    ${anniv?`<div class="tipbar" style="background:linear-gradient(110deg,#fff4d6,#ffe6b8);">🎉 今天是和${esc(petLabel(pet))}在一起 ${anniv} 周年</div>`:''}
     ${buffChips()?`<div style="text-align:center;margin-top:6px;">${buffChips()}</div>`:''}
     ${night?`<div class="tipnight">🌙 22 点啦，${esc(petLabel(pet))}也想睡了，明天再来陪它吧</div>`:''}
     ${gk.length?`<div class="gear">${gk.slice(0,4).map(c=>`<span>${(GEAR[c]||GEAR['其他'])[0]} 今天${c} ${gear[c]} 次</span>`).join('')}</div>`:''}
     ${hungry?`<div class="tipbar">🥣 ${esc(petLabel(pet))}有点饿了：已经 3 天没投积分，喂它一点吧</div>`:''}
     ${idle?`<div class="tipbar">😴 它很久没和你玩了，一直在睡觉等你 —— 宠物不会降级，回来摸摸它就好</div>`:''}
     ${DB.parentNote?`<div class="note">🐾 爸爸妈妈说：「${esc(DB.parentNote)}」</div>`:''}
-    <div class="muted" style="margin-top:6px;">${pet.level>=8?'已满级 · 传说形态':(remain>0?('距 Lv'+(pet.level+1)+' 还需 '+remain+' 分'):('积分已够 Lv'+(pet.level+1)+' · 点升级就长大'))}</div>
-    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="muted" style="margin-top:6px;">${pet.level>=8?'已满级 · 传说形态':(remain>0?('距 Lv'+(pet.level+1)+' 还需 '+remain+' 分'):('积分已够 Lv'+(pet.level+1)+' · 点升级就长大'))}${pet.level<8?(' · 距满级还差 '+toMax+' 分'):''}</div>
+    <div class="bar${pct>=90?' hot':''}"><i style="width:${pct}%"></i></div>
     <div class="between" style="margin-top:6px;font-size:12px;color:var(--ink3);">
       <span>${pet.pointsIn} / ${nd||'—'}</span><span>可用积分 <b style="color:var(--money)">${balance()}</b></span>
     </div>
@@ -4685,6 +4709,20 @@ function render(){
 /* 图片预热与淡入兜底：
    ① 已缓存的图 onload 可能早于挂载，这里补打 ld 类，避免一直半透明；
    ② 首页预取当前宠物的下一等级，升级瞬间不用等网络。 */
+let _pfQ=[], _pfRun=0;
+function preloadSeries(urls){
+  urls.forEach(u=>{ if(u) _pfQ.push(u); });
+  pumpPreload();
+}
+function pumpPreload(){
+  while(_pfRun<6 && _pfQ.length){
+    const u=_pfQ.shift(); _pfRun++;
+    const im=new Image(); im.decoding='async';
+    im.onload=im.onerror=function(){ _pfRun=Math.max(0,_pfRun-1); pumpPreload(); };
+    im.src=u;
+  }
+  setTimeout(function(){ if(_pfRun>0){ _pfRun=0; pumpPreload(); } }, 8000);
+}
 function imgWarm(){
   const ims=document.querySelectorAll('#app .petimg');
   for(let i=0;i<ims.length;i++){
@@ -4697,10 +4735,10 @@ function imgWarm(){
   if(r.role!=='child'||r.tab!=='pet'||r.page) return;
   const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return;
   const sp=SP(pet.speciesId); if(!sp||!HAS_FORMS.has(sp.base)) return;
-  const nx=Math.min(8,(pet.level|0)+1);
-  if(nx>(pet.level|0)){
-    try{ const pre=new Image(); pre.decoding='async'; pre.src=lvImg(sp,nx); }catch(e){}
-  }
+  const urls=[];
+  for(let k=1;k<=3;k++){ const n=(pet.level|0)+k; if(n<=8) urls.push(lvImg(sp,n)); }
+  try{ preloadSeries(urls); }catch(e){}
+
 }
 /* Lv7 / Lv8 专属入场演出：每次打开会话只演一次，切页不重复打扰 */
 function lvEntrance(){
@@ -5924,6 +5962,24 @@ setInterval(()=>{
 (function(){
   var doc=document, body=doc.body;
   var lowfx = body.classList.contains('lowfx');
+  var AC=null;
+  function playUp(){
+    if(lowfx || localStorage.getItem('xc-mute')==='1') return;
+    try{
+      AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+      var t0=AC.currentTime;
+      [523.25,659.25,783.99].forEach(function(f,i){
+        var o=AC.createOscillator(), g=AC.createGain();
+        o.type='triangle'; o.frequency.value=f;
+        g.gain.setValueAtTime(0,t0+i*0.16);
+        g.gain.linearRampToValueAtTime(0.16,t0+i*0.16+0.05);
+        g.gain.exponentialRampToValueAtTime(0.001,t0+i*0.16+0.45);
+        o.connect(g); g.connect(AC.destination);
+        o.start(t0+i*0.16); o.stop(t0+i*0.16+0.5);
+      });
+    }catch(e){}
+  }
+
   function mkRing(stage, cls){
     var r=doc.createElement('div'); r.className='fx-burst '+cls;
     stage.appendChild(r); setTimeout(function(){ if(r.parentNode) r.parentNode.removeChild(r); }, 1500);
@@ -5932,7 +5988,7 @@ setInterval(()=>{
     for(var i=0;i<muts.length;i++){
       var el=muts[i].target;
       if(!lowfx && el.classList && el.classList.contains('stage') && el.classList.contains('justup')){
-        mkRing(el,'b');
+        playUp(); mkRing(el,'b');
         setTimeout(function(){ mkRing(el,'c'); },180);
       }
     }

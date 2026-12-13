@@ -3,8 +3,8 @@
          下次打开就是最新版，版本切换靠 CACHE 名整体换桶，不会卡旧页面。
    宠物图：先出本机缓存（秒开），同时后台确认；有新版本就替换。
    外部图片（CDN）与 GitHub API 不拦截。 */
-const CACHE = 'xingchong-page-v31';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
-const IMGC  = 'xingchong-imgs-v4';         /* 宠物图缓存：跨版本保留，避免每次发版都重下 400+ 张立绘 */
+const CACHE = 'xingchong-page-v32';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
+const IMGC  = 'xingchong-imgs-v5';         /* 宠物图缓存：跨版本保留，避免每次发版都重下 400+ 张立绘 */
 const LOCAL = ['./', './index.html', './install.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

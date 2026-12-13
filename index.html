@@ -2308,10 +2308,23 @@ const FORMS_WEBP = (function(){
 })();
 let AVIF_OK = false;
 (function probeAvif(){
+  function win(v){ try{ window.__xcAvif=v; }catch(e){} }
   try{
     const im=new Image();
-    im.onload=function(){ if(im.width>1){ AVIF_OK=true; try{ render(); }catch(e){} } };
-    im.onerror=function(){ AVIF_OK=false; };
+    im.onload=function(){
+      if(im.width>1){
+        AVIF_OK=true; win(1);
+        try{ render(); }catch(e){}
+        try{
+          const nodes=document.querySelectorAll('.petimg');
+          for (let i=0;i<nodes.length;i++){
+            const el=nodes[i], s=el.getAttribute('src')||'';
+            if (s && s.indexOf('.webp')>0) el.setAttribute('src', s.replace('.webp','.avif'));
+          }
+        }catch(e){}
+      }
+    };
+    im.onerror=function(){ AVIF_OK=false; win(0); };
     im.src=cdnify('pets/nature_cloud_l1.avif');
   }catch(e){}
 })();

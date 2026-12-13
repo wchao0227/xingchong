@@ -5336,10 +5336,8 @@ document.addEventListener('click', e=>{
       MODAL={type:'sync',mode:'show',pair:true,code:code}; render(); break;
     }
     case 'syncsetup': {
-      MODAL={type:'confirm',title:'把这台设备接上云端',
-        desc:'需要一段「设备对接码」：在已经能同步的设备上（家长端 设置 → 云同步）点「生成设备对接码」，复制后回到这里粘一次即可。也可以直接粘 GitHub 令牌。',
-        okText:'去粘贴',next:()=>{ location.hash='#parent/more'; setTimeout(()=>{ const t=$('#ghtok'); if(t){ t.focus(); } }, 300); }};
-      render(); break;
+      /* 直接弹「粘贴设备对接码」：不再绕到令牌输入框，避免把 XC2 粘错地方 */
+      MODAL={type:'sync',mode:'input',code:'',pair:true}; render(); break;
     }
     case 'syncload': {
       const d=parseSyncCode($('#syncTxt')?$('#syncTxt').value:'');

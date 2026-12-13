@@ -897,6 +897,21 @@ body.lowfx .coinfly{display:none;}
   0%{opacity:.95;transform:translate(-50%,-50%) scale(.9)}
   55%{opacity:.45;transform:translate(-50%,-50%) scale(1.05)}
   100%{opacity:0;transform:translate(-50%,-50%) scale(1.12)}}
+/* 跨形态升级（Lv3→4、Lv6→7）：0.3 秒白光冲击环 + 本体脉冲，一眼看出"换形态了" */
+.formburst{position:absolute;inset:0;z-index:6;pointer-events:none;}
+.formburst i{position:absolute;left:50%;top:47%;width:12px;height:12px;border-radius:50%;
+  transform:translate(-50%,-50%);background:rgba(255,255,255,.9);
+  animation:formBurst .3s ease-out forwards;}
+.formburst i:nth-child(2){background:rgba(210,240,255,.85);animation-delay:.05s;}
+@keyframes formBurst{
+  0%{box-shadow:0 0 0 0 rgba(255,255,255,.95),0 0 26px 6px rgba(255,240,200,.7);opacity:1}
+  70%{box-shadow:0 0 0 120px rgba(255,255,255,0),0 0 40px 10px rgba(255,238,190,.25);opacity:.8}
+  100%{box-shadow:0 0 0 150px rgba(255,255,255,0);opacity:0}}
+.stage.crossform .petimg{animation:crossPulse .3s ease-out;}
+@keyframes crossPulse{
+  0%{transform:scale(.86);filter:brightness(1.05)}
+  50%{transform:scale(1.07);filter:brightness(1.5)}
+  100%{transform:scale(1);filter:brightness(1)}}
 /* ---- 本轮新增：全屏撒花 / 闪白 / 路线图所需分 ---- */
 .confetti2{position:fixed;top:-14vh;z-index:9998;pointer-events:none;border-radius:2px;
   animation-name:cfall;animation-timing-function:linear;animation-fill-mode:forwards;}
@@ -3637,6 +3652,20 @@ function morphOldHtml(pet, sp){
   m.used=1;
   return `<img class="morphold" src="${lvImg(sp,from)}" alt="" draggable="false" tabindex="-1">`;
 }
+/* 跨形态过场：只在 Lv3→4、Lv6→7 触发，0.3 秒一次 */
+const CROSS_FORMS=[[3,4],[6,7]];
+function isCrossForm(pet){
+  const m=window._morph;
+  if(!m || m.pid!==pet.id || Date.now()-m.at>2600) return false;
+  return CROSS_FORMS.some(function(p){ return m.from===p[0] && pet.level===p[1]; });
+}
+function formBurstHtml(pet){
+  if(!isCrossForm(pet)) return '';
+  const m=window._morph;
+  if(m.burst) return '';
+  m.burst=1;
+  return '<div class="formburst"><i></i><i></i></div>';
+}
 function petCard(){
   const pet=DB.pets.find(p=>p.id===DB.activePet);
   if(!pet) return `<div class="card"><div class="empty">还没有宠物，去图鉴领养一只吧</div>
@@ -3650,7 +3679,7 @@ function petCard(){
   const moodNow=pet.mood===undefined?50:Math.max(0,Math.min(100,Number(pet.mood)||0));
   return `
   <div class="hero">
-    <div class="stage lv${pet.level}${upCls}${hungry?' hungry':''}${(night||idle)?' sleeping':''}" style="${stageVars(sp)};--shift:${DB.petShift||0}px">
+    <div class="stage lv${pet.level}${upCls}${isCrossForm(pet)?' crossform':''}${hungry?' hungry':''}${(night||idle)?' sleeping':''}" style="${stageVars(sp)};--shift:${DB.petShift||0}px">
       ${upCls?'<div class="flash"></div><div class="freeze"></div>':''}
       <div class="spot"></div>
       <div class="bk b1"></div><div class="bk b2"></div><div class="bk b3"></div>
@@ -3673,6 +3702,7 @@ function petCard(){
       ${pet.level>=7?'<div class="orbit"><span>✨</span><span>⭐</span><span>💫</span><span>🌟</span></div>':''}
       ${morphOldHtml(pet, sp)}
       ${petImg(sp, pet.level)}
+      ${formBurstHtml(pet)}
       ${HAS_FORMS.has(sp.base)?'':'<div class="grow"></div>'}
       <div class="glint g1"></div><div class="glint g2"></div>
       ${fxLayer(pet.level, sp)}

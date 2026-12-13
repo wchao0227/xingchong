@@ -1092,6 +1092,14 @@ body.lowfx .stage.lv8 .petimg,body.lowfx .stage.lv8::after,body.lowfx .lvchip.lv
   background:linear-gradient(110deg,#c99a3f,#ffe9b0,#c99a3f);background-size:200% 100%;color:#4a3208;
   animation:fxlv8 3.2s linear infinite}
 body.lowfx .bar.hot i,body.lowfx .legendtag{animation:none !important}
+
+/* ===== v6：高 DPI 出图（编号 108/109）与领养预览条（编号 135） ===== */
+@media (min-resolution: 2dppx){ .petimg{--p:240px} }
+@media (max-width:900px) and (min-resolution: 2dppx){ .petimg{--p:214px} }
+.lvstrip{display:flex;gap:4px;justify-content:center;margin:10px 0 4px}
+.lvstrip img{width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;
+  box-shadow:0 1px 3px rgba(40,60,80,.10)}
+.lvstrip-tip{text-align:center;font-size:12px;color:#8a7a66;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -3380,6 +3388,10 @@ function adopt(spId){
   MODAL={type:'confirm', title:'确认领养「'+sp.name+'」？',
     html:'<div style="text-align:center"><img class="cpetimg" src="'+lvImg(sp,1)+'" alt="" '
       +'onerror="this.onerror=null;this.src=\''+sp.img+'\'"></div>'
+      +'<div class="lvstrip">'+[1,2,3,4,5,6,7,8].map(function(n){
+          return '<img src="'+lvImg(sp,n)+'" alt="Lv'+n+'" title="Lv'+n+' '+LEVEL_NAME[n-1]+'" loading="lazy" decoding="async">';
+        }).join('')+'</div>'
+      +'<div class="lvstrip-tip">从左到右 Lv1→Lv8，领养后从 Lv1 开始养</div>'
       +'<div style="text-align:center;font-weight:600;margin-bottom:8px">'+esc(sp.name)+' · '+esc(sp.fam||'小宠物')+'</div>'
       +'<div style="line-height:1.75">领养后它就是你的正式宠物：积分、等级都单独记在它身上，不能随手换掉或删掉（要家长验证码才能删除）。<br>'
       +'现在已有 <b>'+DB.pets.length+' / '+limit+'</b> 只。</div>',
@@ -4735,6 +4747,7 @@ function imgWarm(){
   if(r.role!=='child'||r.tab!=='pet'||r.page) return;
   const pet=DB.pets.find(p=>p.id===DB.activePet); if(!pet) return;
   const sp=SP(pet.speciesId); if(!sp||!HAS_FORMS.has(sp.base)) return;
+  try{ const c=navigator.connection; if(c && c.saveData) return; }catch(e){}
   const urls=[];
   for(let k=1;k<=3;k++){ const n=(pet.level|0)+k; if(n<=8) urls.push(lvImg(sp,n)); }
   try{ preloadSeries(urls); }catch(e){}
@@ -5542,8 +5555,20 @@ document.addEventListener('click', e=>{
       if(v && v===String(DB.pin)){
         window._pinFail=0; const next=m.next; MODAL=null; render(); if(next) next();
       } else {
+        let lockEnd=0; try{ lockEnd=Number(localStorage.getItem('xc_pinLock')||0); }catch(e){}
+        if(lockEnd && Date.now()<lockEnd){
+          toast('输错太多，请等 '+Math.ceil((lockEnd-Date.now())/60000)+' 分钟再试');
+          break;
+        }
         window._pinFail=(window._pinFail||0)+1;
-        toast('验证码不对，请再试一次');
+        if(window._pinFail>=5){
+          const until=Date.now()+10*60*1000;
+          try{ localStorage.setItem('xc_pinLock',String(until)); }catch(e){}
+          window._pinFail=0; MODAL=null; render();
+          toast('验证码连续输错 5 次，已锁 10 分钟');
+          break;
+        }
+        toast('验证码不对，还可以试 '+(5-window._pinFail)+' 次');
         if(inp){ inp.value=''; inp.focus(); }
       }
       break;

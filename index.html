@@ -15,6 +15,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-startup-image" href="splash-1170x2532.png" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)">
+<link rel="apple-touch-startup-image" href="splash-1290x2796.png" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)">
+<link rel="apple-touch-startup-image" href="splash-1668x2388.png" media="(device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2)">
+<link rel="apple-touch-startup-image" href="splash-2048x2732.png" media="(device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2)">
 <link rel="icon" href="icon-192.png">
 <title>星宠成长记</title>
 <style>
@@ -1505,6 +1509,24 @@ const today = () => fmt(new Date());
 const ymd = s => new Date(s+'T00:00:00');
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on');
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
+/* ===== 装到桌面 / 主屏幕（PWA 安装入口） ===== */
+let INST_EV=null;
+try{
+  window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); INST_EV=e; });
+  window.addEventListener('appinstalled', ()=>{ INST_EV=null; toast('装好了，之后点桌面图标就能直接进'); });
+}catch(e){}
+function isStandalone(){
+  try{ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }catch(e){ return false; }
+}
+function isAppleTouch(){
+  try{ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); }catch(e){ return false; }
+}
+function doInstall(){
+  if(isStandalone()){ toast('已经装好了，点桌面图标就能直接进'); return; }
+  if(INST_EV){ try{ INST_EV.prompt(); INST_EV=null; return; }catch(e){} }
+  if(isAppleTouch()){ toast('苹果：点底部「分享」→ 找「添加到主屏幕」→ 添加'); return; }
+  toast('点浏览器右上角菜单 →「安装应用 / 添加到主屏幕」');
+}
 function save(){
   try{ if(DB) DB.updatedAt=Date.now(); localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){ memoryOnly=true; }
   try{ cloudSchedule(); }catch(e){}
@@ -1946,9 +1968,10 @@ function petFilesForCache(){
   const out = rels.map(r=>({ r:r, u:(pm[r] || ('https://wchao0227.github.io/xingchong/'+r)) }));
   return out;
 }
-async function precachePets(){
-  if(!('caches' in window)){ toast('这台设备/浏览器不支持离线缓存'); return; }
-  if(PC_BUSY){ toast('正在存，进度看按钮下面的小字'); return; }
+async function precachePets(opts){
+  const silent=!!(opts&&opts.silent);
+  if(!('caches' in window)){ if(!silent) toast('这台设备/浏览器不支持离线缓存'); return; }
+  if(PC_BUSY){ if(!silent) toast('正在存，进度看按钮下面的小字'); return; }
   const items=petFilesForCache();
   const total=items.length;
   if(!total){ toast('没有需要存的图'); return; }
@@ -1956,7 +1979,7 @@ async function precachePets(){
   const st={done:0,total:total,ok:0,skip:0,fail:0,fails:[],errs:[]};
   PC_LAST=st;
   pcPaint(st);
-  toast('开始存 '+total+' 张宠物图，边用边存（可以切页面）');
+  if(!silent) toast('开始存 '+total+' 张宠物图，边用边存（可以切页面）');
   let c=null;
   try{ c=await caches.open(IMG_CACHE); }
   catch(e){ PC_BUSY=false; toast('打不开本机缓存：'+String(e).slice(0,40)); return; }
@@ -2018,13 +2041,27 @@ async function precachePets(){
   try{ localStorage.setItem('xingchong_imgcache', JSON.stringify(pk)); }catch(e){}
   try{ localStorage.setItem('xingchong_imgerr', JSON.stringify({at:Date.now(),errs:st.errs,fails:st.fails.slice(0,60)})); }catch(e){}
   PC_BUSY=false;
-  try{ render(); }catch(e){}
+  if(!silent){ try{ render(); }catch(e){} }
   pcPaint(PC_LAST,true);
+  if(silent) return;
   if(probeN && probeHit<2){
     toast('图已下载，但这台设备不允许写入离线缓存（浏览器限制），下次打开仍会请求一部分。');
   }else{
     toast('宠物图存好了：'+good+'/'+total+(st.fail?('，'+st.fail+' 张没成功（再点一次会接着补）'):'')+'。以后打开基本不用再下载。');
   }
+}
+function autoWarm(){
+  try{
+    if(!('caches' in window) || PC_BUSY) return;
+    if(window.__pcAuto) return;
+    const o=JSON.parse(localStorage.getItem('xingchong_imgcache')||'null');
+    if(o && (o.ok||0)>=400) return;
+    if(sessionStorage.getItem('xingchong_warm_tried')) return;
+    sessionStorage.setItem('xingchong_warm_tried','1');
+    window.__pcAuto=1;
+    const go=()=>{ try{ precachePets({silent:true}); }catch(e){} };
+    if('requestIdleCallback' in window) requestIdleCallback(go,{timeout:5000}); else setTimeout(go,2500);
+  }catch(e){}
 }
 function pcPaint(st,finished){
   try{
@@ -4261,6 +4298,7 @@ function viewParentMore(){
     <div class="muted" style="margin-top:6px;">平板、手机自动开启：去掉最耗性能的发光、模糊与粒子，动画只动位置，滑动和切换更顺更省电。桌面电脑想全特效就点成「已关闭」。</div>
   </div>
   <h3>本机与图标</h3>
+  ${isStandalone()?'':'<button class="btn pri block" data-act="install" style="margin-bottom:10px;">📲 装到桌面 / 主屏幕（点图标直接进）</button>'}
   <button class="btn ghost block" id="pcBtn" data-act="cachepets" style="margin-bottom:6px;">📥 一键把宠物图存到本机（打开更快）</button>
   <div class="muted" id="pcStat" style="text-align:center;margin:0 0 12px;font-size:12px;">${imgCacheInfo()}　·　存过一次以后打开 0 请求；换宠物图会自动按新版本重下。</div>
   <button class="btn ghost block" data-act="newicon" style="margin-bottom:6px;">🔄 让桌面图标换成第一只宠物</button>
@@ -5070,6 +5108,7 @@ document.addEventListener('click', e=>{
     case 'close': { const wasUp = MODAL && MODAL.type==='evolve'; closeModal();
       if(wasUp) setTimeout(()=>petVoice('level'),420); break; }
     case 'maskclose': if(e.target===el) closeModal(); break;
+    case 'install': doInstall(); break;
     case 'cachepets': precachePets().catch(()=>toast('缓存失败，检查一下网络')); break;
     case 'pickphoto': { const f=$('#f_photo'); if(f) f.click(); break; }
     case 'clearphoto': if(MODAL&&MODAL.type==='submit'){ MODAL.note=($('#f_note')&&$('#f_note').value||''); MODAL.photo=''; render(); } break;
@@ -5700,7 +5739,8 @@ function startAutoSync(){
 startAutoSync();
 syncPaint();
 /* 本机已有宠物图缓存就直接用（不再请求网络） */
-try{ if('caches' in window) setTimeout(()=>{ syncImgVer().then(()=>initImgCache()).catch(()=>initImgCache()); }, 1200); }catch(e){}   /* 先让首屏出字，再转本地图 */
+try{ if('caches' in window) setTimeout(()=>{ syncImgVer().then(()=>initImgCache()).catch(()=>initImgCache()); }, 1200); }catch(e){}
+try{ setTimeout(autoWarm, 3000); }catch(e){}   /* 先让首屏出字，再转本地图 */
 /* 从后台切回前台时立刻问一次云端 */
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden && cloudReady() && cloudAuto() && !cloudBusy) cloudPull(false).catch(()=>{});

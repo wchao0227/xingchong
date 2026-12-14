@@ -1141,10 +1141,32 @@ body.lowfx .stage .petimg{animation:none !important}
 .uppct{font-size:11px;color:var(--ink3);min-width:32px;text-align:right}
 .updone{margin-top:10px;font-size:12px;color:var(--mint-t);background:var(--mint);border-radius:10px;padding:7px 10px}
 .uperr{margin-top:10px;font-size:12px;color:var(--red-t);background:var(--red);border-radius:10px;padding:8px 10px;line-height:1.6}
+.upmore{margin-top:8px}
+.upmorebtn{border:0;background:none;color:var(--accent-d);font-size:12px;font-weight:600;padding:4px 2px;cursor:pointer}
+.upmorebox{margin-top:6px;background:#FAF5EF;border:1px solid var(--line);border-radius:var(--r-s,12px);padding:8px 10px;font-size:12px;color:var(--ink2);line-height:1.7;max-height:170px;overflow:auto}
+.upmorebox ul{margin:0;padding-left:16px}
+.upmuted{color:var(--ink3);margin-top:6px}
+.upchip{border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex:none;line-height:1}
+.upchip .updotmini{width:6px;height:6px;border-radius:50%;background:#E0D2C2}
+.upchip[data-new="1"]{border-color:#F0C98A;background:var(--yellow);color:var(--yellow-t)}
+.upchip[data-new="1"] .updotmini{background:#C2410C;animation:upPulse 1.4s ease-in-out infinite}
 .upbtns{display:flex;gap:10px;margin-top:14px}
 .upbtns .btn{flex:1;min-height:40px}
 .uppill{position:fixed;right:12px;bottom:96px;z-index:75;border:1px solid var(--line);background:var(--card);color:var(--accent-d);font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;box-shadow:var(--shadow);cursor:pointer;animation:upFade .2s ease}
 @media (max-width:420px){.uppanel{padding:16px 14px 12px}.upbtns{flex-wrap:wrap}}
+/* v3.10：觉醒形态与升级动效增强；心情条移除后的卡片留白微调 */
+.stage.lv8 .halo{animation:xcHalo 7s ease-in-out infinite}
+@keyframes xcHalo{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.92;transform:scale(1.07)}}
+.stage.lv8 .magicring2{animation-duration:16s;opacity:.92}
+.stage.lv8 .aura2{animation-duration:8s}
+.stage.justup .petimg{animation:xcUpPop .8s cubic-bezier(.2,.8,.3,1)}
+@keyframes xcUpPop{0%{transform:scale(.84);filter:brightness(1.35)}52%{transform:scale(1.07)}100%{transform:scale(1)}}
+.stage.arrive .magicring{animation:xCRingIn 1.5s cubic-bezier(.2,.7,.3,1) both}
+@keyframes xCRingIn{0%{opacity:.2;transform:scale(.6) rotate(0)}60%{opacity:.95;transform:scale(1.08) rotate(12deg)}100%{opacity:.8;transform:scale(1) rotate(0)}}
+body.lowfx .stage.lv8 .halo,body.perf .stage.lv8 .halo{animation:none}
+.hero .feed{margin-bottom:2px}
+.hero .btn.pri.block{margin-top:14px !important}
+.hero .statsbar{margin-top:10px}
 </style>
 </head>
 <body>
@@ -2042,7 +2064,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '17';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '62';
+const PAGE_V = '63';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -2766,6 +2788,24 @@ function seed(){
   if(DB.maxPerDayDefault===undefined) DB.maxPerDayDefault=1;
   if(DB.lowFx===undefined) DB.lowFx=false;
   if(DB.familyCodeOn===undefined) DB.familyCodeOn=false;
+  /* 建议5：心情字段一次性剥离 —— 先在本机留整库备份，再删字段（历史数据可回滚） */
+  try{
+    if(localStorage.getItem('xc_mood_strip')!=='1'){
+      const rawBak=localStorage.getItem(KEY);
+      let hit=0;
+      DB.pets.forEach(p=>{
+        if(Object.prototype.hasOwnProperty.call(p,'mood')||Object.prototype.hasOwnProperty.call(p,'moodAt')){
+          hit++; delete p.mood; delete p.moodAt;
+        }
+      });
+      if(Object.prototype.hasOwnProperty.call(DB,'careLog')){ delete DB.careLog; hit++; }
+      if(rawBak){
+        try{ localStorage.setItem('xingchong_bak_before_moodstrip', rawBak); }catch(e){}
+      }
+      localStorage.setItem('xc_mood_strip','1');
+      if(hit){ DB.rev=(Number(DB.rev)||0)+1; try{ save(); }catch(e){} }
+    }
+  }catch(e){}
   ensureSync(); applyBig(); applyNight(); applyLowFx(); applyPerf();
   initFsGate();
   try{
@@ -4688,14 +4728,23 @@ function viewParentMore(){
   </div>`;
 }
 /* ---------- 本周学习报告 ---------- */
+let _touchT=0;
 function logTouch(){
   const d=today();
   if(!Array.isArray(DB.touches)) DB.touches=[];
   const last=DB.touches[DB.touches.length-1];
   if(last && last.d===d) last.n++; else DB.touches.push({d,n:1});
   if(DB.touches.length>90) DB.touches.shift();
-  save();
+  /* 建议9：连点 20 次只写一次盘（2.5 秒内的抚摸合并成一次 save） */
+  if(_touchT) return;
+  _touchT=setTimeout(()=>{ _touchT=0; try{ save(); }catch(e){} },2500);
 }
+function flushTouch(){
+  if(!_touchT) return; clearTimeout(_touchT); _touchT=0;
+  try{ save(); }catch(e){}
+}
+window.addEventListener('pagehide',flushTouch);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushTouch(); });
 function weekStat(){
   const now=new Date(); const dow=(now.getDay()+6)%7;
   const dates=[];
@@ -6926,7 +6975,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 
   /* ================= 1. 版本号规则 =================
      3.0 起递增；版本号任何一位都不许出现数字 4：3.3 → 3.5；3.13 → 3.15 */
-  var APP_VER='3.9';
+  var APP_VER='3.10';
   function vNum(v){ var m=/^(\d+)\.(\d+)$/.exec(String(v||'').trim()); return m? [Number(m[1]),Number(m[2])] : null; }
   function vNext(v){
     var p=vNum(v); if(!p) return '3.1';
@@ -7290,6 +7339,13 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     ver.innerHTML='<span>当前 <b>v'+E(APP_VER)+'</b></span><i>→</i><span>最新 <b class="upnew">v'+E(CLOUD_VER||'?')+'</b></span>';
     var note=upBox('upnote','upNote');
     note.textContent='更新要点：'+(CLOUD_NOTE||'宠物形象与体验改进');
+    /* 建议2：折叠区——摘要一行，点开才看完整清单 */
+    var more=upBox('upmore');
+    var lines=String(CLOUD_NOTE||'').split(/[；;]/).map(function(s){ return s.trim(); }).filter(Boolean);
+    more.innerHTML='<button type="button" class="upmorebtn" id="upMoreBtn">展开更新说明 ▾</button>'
+      +'<div class="upmorebox" id="upMore" hidden>'
+      + (lines.length? '<ul>'+lines.map(function(s){ return '<li>'+E(s)+'</li>'; }).join('')+'</ul>' : '<div class="muted">这次主要是修细节和体验优化。</div>')
+      + '<div class="upmuted">更新只换页面文件，不动任务、积分、宠物等级、登录态。</div></div>';
     var steps=upBox('upsteps','upSteps');
     steps.innerHTML=UP_STEPS.map(function(s){
       return '<div class="upstep" data-s="'+s[0]+'" data-state="wait"><span class="updot"></span><span class="uplbl">'+s[1]+'</span><span class="upst">等待</span></div>';
@@ -7302,8 +7358,14 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     var later=document.createElement('button'); later.className='btn ghost'; later.id='upLater'; later.textContent='稍后再说';
     var go=document.createElement('button'); go.className='btn pri'; go.id='upGo'; go.textContent='立即更新';
     btns.appendChild(later); btns.appendChild(go);
-    [head,ver,note,steps,bar,tip,err,btns].forEach(function(x){ pan.appendChild(x); });
+    [head,ver,note,more,steps,bar,tip,err,btns].forEach(function(x){ pan.appendChild(x); });
     mask.appendChild(pan); document.body.appendChild(mask);
+    var mBtn=document.getElementById('upMoreBtn'), mBox=document.getElementById('upMore');
+    if(mBtn&&mBox){ mBtn.onclick=function(){
+      var open=mBox.hasAttribute('hidden');
+      if(open){ mBox.removeAttribute('hidden'); mBtn.textContent='收起更新说明 ▴'; }
+      else{ mBox.setAttribute('hidden',''); mBtn.textContent='展开更新说明 ▾'; }
+    }; }
     later.onclick=function(){ upClose(); };
     go.onclick=function(){ upRunUpdate(); };
     mask.addEventListener('click',function(ev){ if(ev.target===mask) upClose(); });
@@ -7340,6 +7402,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   function checkUpdPrompt(){
     if(document.getElementById('upModal')) return;
     fetchCloudVer().then(function(){
+      try{ upChip(); }catch(e){}
       if(!CLOUD_VER || vCmp(CLOUD_VER,APP_VER)<=0) return;
       var seen=''; try{ seen=sessionStorage.getItem('xc_upd_prompted_v'+CLOUD_VER)||''; }catch(e){}
       if(seen==='1'){ upMarker(); return; }
@@ -7348,6 +7411,33 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   }
   setTimeout(checkUpdPrompt, 1200);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) checkUpdPrompt(); });
+  /* 建议3：孩子端首页顶部放一个「检查更新」小胶囊，有新版本时带一个呼吸点 */
+  function upChip(){
+    var old=document.getElementById('upChip');
+    var h=location.hash||'';
+    if(h.indexOf('#child/home')!==0){ if(old) old.remove(); return; }
+    var bar=document.querySelector('.topbar'); if(!bar) return;
+    var fresh = CLOUD_VER && vCmp(CLOUD_VER,APP_VER)>0;
+    if(old && old.parentNode===bar){ old.setAttribute('data-new',fresh?'1':'0'); return; }
+    if(old) old.remove();
+    var chip=document.createElement('button');
+    chip.id='upChip'; chip.type='button'; chip.className='upchip'; chip.setAttribute('data-new',fresh?'1':'0');
+    chip.innerHTML='<span class="updotmini"></span>更新';
+    chip.onclick=function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      if(CLOUD_VER && vCmp(CLOUD_VER,APP_VER)>0){ window.showUpModal(true); return; }
+      fetchCloudVer().then(function(){
+        upChip();
+        try{ toast(CLOUD_VER && vCmp(CLOUD_VER,APP_VER)>0 ? ('发现新版本 v'+CLOUD_VER) : ('已是最新 v'+APP_VER)); }catch(e){}
+        if(CLOUD_VER && vCmp(CLOUD_VER,APP_VER)>0) window.showUpModal(true);
+      });
+    };
+    var sw=bar.querySelector('.switch-btn');
+    if(sw) bar.insertBefore(chip, sw); else bar.appendChild(chip);
+  }
+  setTimeout(upChip, 600);
+  document.addEventListener('hashchange', function(){ setTimeout(upChip, 260); });
+  (function(){ var _r=window.render; window.render=function(){ var x=_r.apply(this,arguments); setTimeout(upChip,0); return x; }; })();
   /* 升级成功后的那一次提示，显示完自动消失 */
   (function(){
     var ok=''; try{ ok=sessionStorage.getItem('xc_upd_ok')||''; }catch(e){}

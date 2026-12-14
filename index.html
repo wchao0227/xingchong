@@ -2042,7 +2042,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '17';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '61';
+const PAGE_V = '62';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -3244,7 +3244,7 @@ function feedFx(n){
   setTimeout(()=>st.classList.remove('eating','full'), 980);
 }
 
-/* ---------- 宠物反馈：说话气泡 / 抚摸分区 / 连击 / 心情 ---------- */
+/* ---------- 宠物反馈：说话气泡 / 抚摸分区 / 连击 ---------- */
 const SAY={
   nose:['阿嚏！别戳鼻子～','鼻子痒痒的','嘿嘿，好痒'],
   tail:['别拽尾巴～','尾巴会炸毛哦','甩给你看！'],
@@ -3453,7 +3453,7 @@ function playSpecialAct(){
 }
 /* 放着不管也会自己玩：每 26 秒来一次专属动作（页面在后台不跑） */
 setInterval(()=>{ if(!document.hidden) playSpecialAct(); },26000);
-/* 每只宠物一句专属台词（喂食/遛弯已随心情功能一起下线） */
+/* 每只宠物一句专属台词（升级时用） */
 const DEFAULT_LINE={level:'我长大啦，快看看我！'};
 const PET_LINES={
   'cat_orange':'小鱼干的味道，我最懂啦',
@@ -6926,7 +6926,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 
   /* ================= 1. 版本号规则 =================
      3.0 起递增；版本号任何一位都不许出现数字 4：3.3 → 3.5；3.13 → 3.15 */
-  var APP_VER='3.8';
+  var APP_VER='3.9';
   function vNum(v){ var m=/^(\d+)\.(\d+)$/.exec(String(v||'').trim()); return m? [Number(m[1]),Number(m[2])] : null; }
   function vNext(v){
     var p=vNum(v); if(!p) return '3.1';

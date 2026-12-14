@@ -2213,6 +2213,38 @@ function imgCacheInfo(){
     return '已缓存 '+(o.ok||0)+' 张 · '+new Date(o.at).toLocaleDateString('zh-CN')+(o.fail?('（'+o.fail+' 张失败'+extra+'）'):'');
   }catch(e){ return '还没缓存过'; }
 }
+/* 一键重建：注销旧离线内核 + 清空全部缓存桶 + 重新载入最新页面。
+   只动缓存，不碰孩子的宠物/积分/记录（那些在 localStorage），所以不用重装。
+   __xc_no_nav 让新一代离线内核知道「这次是用户主动重建」，别再多刷一次。 */
+async function hardRebuild(){
+  try{ toast('正在注销旧离线内核…'); }catch(e){}
+  try{ localStorage.setItem('__xc_no_nav','1'); }catch(e){}
+  try{
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
+      const rs=await navigator.serviceWorker.getRegistrations();
+      await Promise.all(rs.map(r=>{ try{ return r.unregister(); }catch(e){ return null; } }));
+    }
+  }catch(e){}
+  try{
+    if('caches' in window){
+      const ks=await caches.keys();
+      await Promise.all(ks.map(k=>{ try{ return caches.delete(k); }catch(e){ return null; } }));
+    }
+  }catch(e){}
+  try{
+    localStorage.removeItem('xingchong_imgcache');
+    localStorage.removeItem('xingchong_imgerr');
+    sessionStorage.removeItem('xingchong_warm_tried');
+  }catch(e){}
+  try{ toast('缓存已清空，正在载入最新素材…'); }catch(e){}
+  setTimeout(()=>{
+    try{
+      const u=new URL(location.href);
+      u.searchParams.set('fresh', String(Date.now()));
+      location.replace(u.toString());
+    }catch(e){ location.reload(); }
+  }, 800);
+}
 async function initImgCache(){
   await imgCacheClean();
   const n=await primeBlobs(true);
@@ -4501,8 +4533,8 @@ function viewParentMore(){
     <div class="muted" style="margin-top:6px;">${usageTop(4).map(([k,v])=>{const nm=({'child/pet':'宠物','child/tasks':'任务','child/points':'积分','child/me':'我的','parent/home':'家长总览','parent/manage':'任务管理','parent/audit':'审核','parent/more':'设置'})[k]||k;return '· '+nm+' '+v+' 次';}).join('　')||'还没统计'}</div>
     <div class="hr"></div>
     <div class="between"><span>宠物素材版本</span><b style="font-size:12px;color:var(--mint-t)">v${IMG_VER}</b></div>
-    <div class="muted" style="margin-top:4px;">云端当前素材版本号。改图后版本号 +1，本机只重下变化的图；换设备或图不对时，用下面的按钮清一次图片缓存。</div>
-    <button class="btn ghost block" data-act="imgcache" style="margin-top:8px;">清图片缓存并重新加载</button>
+    <div class="muted" style="margin-top:4px;">云端当前的素材版本号。如果看到的是旧图（比如图上还烧着等级徽章、宠物戴着口罩），点下面这个按钮重建一次即可，不用重装应用，也不影响孩子的宠物和积分。</div>
+    <button class="btn pri block" data-act="imgcache" style="margin-top:8px;">🔄 一键更新到最新版（重建缓存）</button>
     <div class="hr"></div>
     <button class="btn ghost block" data-act="devclear">清空设备记录</button>
   </div>
@@ -5655,18 +5687,12 @@ document.addEventListener('click', e=>{
     }
     case 'devclear': { DB.devices=[]; save(); render(); toast('设备记录已清空'); break; }
     case 'imgcache': {
-      (async()=>{
-        try{
-          if('caches' in window){
-            const ks=await caches.keys();
-            await Promise.all(ks.filter(k=>k.indexOf('xingchong-pets-')===0||k.indexOf('xingchong-imgs-')===0).map(k=>caches.delete(k)));
-          }
-          await imgCacheClean();
-        }catch(e){}
-        toast('图片缓存已清空，正在重新加载…');
-        setTimeout(()=>location.reload(),900);
-      })();
-      break;
+      MODAL={type:'confirm',title:'重建本机缓存',
+        desc:'会注销旧离线内核、清空全部缓存桶，然后重新下载最新页面与立绘（约 13–27 MB）。'
+            +'孩子的宠物、积分、打卡与记录都在本机数据里，不受影响，也不用重装应用。',
+        okText:'立即重建',
+        next:()=>{ hardRebuild(); }};
+      render(); break;
     }
     case 'atlasfam': { UI.atlasFam=el.dataset.fam||'全部'; render(); break; }
     case 'atlassort': { UI.atlasSort=el.dataset.s||''; render(); break; }

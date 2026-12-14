@@ -2017,7 +2017,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '17';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '52';
+const PAGE_V = '53';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -2166,7 +2166,8 @@ async function precachePets(opts){
   const total=items.length;
   if(!total){ toast('没有需要存的图'); return; }
   PC_BUSY=true;
-  const st={done:0,total:total,ok:0,skip:0,fail:0,fails:[],errs:[]};
+  const T0=Date.now();
+  const st={done:0,total:total,ok:0,skip:0,fail:0,fails:[],errs:[],ms:0};
   PC_LAST=st;
   pcPaint(st);
   if(!silent) toast('开始存 '+total+' 张宠物图，边用边存（可以切页面）');
@@ -2189,7 +2190,7 @@ async function precachePets(opts){
     try{ const hit2=await c.match(abs); if(!hit2) await c.put(abs,r.clone()); return {ok:true}; }
     catch(e2){ return {ok:true, putWarn:String(e2.name||e2).slice(0,24)}; }
   };
-  const CONC=4, GAP=150;
+  const CONC=6, GAP=0;   /* 并发 6、去掉每条之间的固定等待：原来 4 并发 + 150ms 间隔是主要耗时 */
   let idx=0, consec=0;
   const worker=async()=>{
     while(idx<total){
@@ -2216,7 +2217,25 @@ async function precachePets(opts){
       await pcSleep(GAP);
     }
   };
-  await Promise.all([worker(),worker(),worker(),worker()]);
+  await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+  /* 失败项再补一轮（只补缺的，不重复下载），网络抖一下就基本能干完 */
+  if(st.fail && st.fails.length){
+    const retryList=st.fails.slice(0,400).map(r=>items.filter(x=>x.r===r)[0]).filter(Boolean);
+    let ridx=0; st.fail=0; st.fails=[];
+    const rw=async()=>{
+      while(ridx<retryList.length){
+        const it=retryList[ridx++];
+        const r=await grab(it);
+        if(r.hit) st.skip++;
+        else if(r.ok) st.ok=(st.ok||0)+1;
+        else { st.fail++; if(st.fails.length<200) st.fails.push(it.r); if(st.errs.length<4){ let why=r.status?('HTTP '+r.status):(r.err||'?'); st.errs.push(it.r+' -> '+why); } }
+        st.done=Math.min(st.total,st.done+1);
+        if(st.done%10===0||st.done===st.total) pcPaint(st);
+        await pcSleep(GAP);
+      }
+    };
+    await Promise.all([rw(),rw()]);
+  }
   let probeN=0, probeHit=0;
   try{
     const step=Math.max(1,Math.floor(total/10));
@@ -2230,14 +2249,16 @@ async function precachePets(opts){
   const pk={ver:IMG_VER,ok:good,fail:st.fail,total:total,at:Date.now(),probeHit:probeHit,probeN:probeN};
   try{ localStorage.setItem('xingchong_imgcache', JSON.stringify(pk)); }catch(e){}
   try{ localStorage.setItem('xingchong_imgerr', JSON.stringify({at:Date.now(),errs:st.errs,fails:st.fails.slice(0,60)})); }catch(e){}
+  st.ms=Date.now()-T0; PC_LAST=st;
   PC_BUSY=false;
   if(!silent){ try{ render(); }catch(e){} }
   pcPaint(PC_LAST,true);
   if(silent) return;
+  const secs=Math.max(1,Math.round(((PC_LAST&&PC_LAST.ms)||1)/1000));
   if(probeN && probeHit<2){
     toast('图已下载，但这台设备不允许写入离线缓存（浏览器限制），下次打开仍会请求一部分。');
   }else{
-    toast('宠物图存好了：'+good+'/'+total+(st.fail?('，'+st.fail+' 张没成功（再点一次会接着补）'):'')+'。以后打开基本不用再下载。');
+    toast('宠物图存好了：'+good+'/'+total+'，用时 '+secs+' 秒'+(st.fail?('，'+st.fail+' 张没成功（再点一次只补缺的）'):'')+'\n存在这台设备的浏览器离线缓存里（设置 → 本机与图标 可查看桶名），不占相册。');
   }
 }
 function autoWarm(){
@@ -2259,7 +2280,7 @@ function pcPaint(st,finished){
     const el=document.getElementById('pcStat');
     if(b){
       b.textContent = (PC_BUSY && st && !finished)
-        ? ('⏳ 正在存 '+st.done+'/'+st.total+'（'+Math.round(st.done*100/(st.total||1))+'%）· 还在跑')
+        ? ('⏳ 正在存 '+st.done+'/'+st.total+'（'+Math.round(st.done*100/(st.total||1))+'%）· 可切页面')
         : '📥 一键把宠物图存到本机（打开更快）';
     }
     if(el && st){
@@ -4782,7 +4803,7 @@ function parseHash(){
   return {role:role||'child', tab:tab||'pet', page};
 }
 const CHILD_TABS=[['pet','宠物','🐾'],['tasks','任务','📝'],['points','积分','🪙'],['me','我的','🙂']];
-const PARENT_TABS=[['home','总览','🏠'],['manage','任务','📋'],['audit','审核','✅'],['more','设置','⚙️']];
+const PARENT_TABS=[['home','总览','🏠'],['more','设置','⚙️']];
 
 function shell(body){
   const r=parseHash();
@@ -4819,9 +4840,7 @@ function render(){
       : r.tab==='me'?(r.page==='calendar'?viewCalendar():r.page==='rewards'?viewRewards():viewMe())
       : viewTasks();
   }else{
-    body = r.tab==='home'?viewParentHome()
-      : r.tab==='manage'?viewTaskManage()
-      : r.tab==='audit'?viewAudit()
+    body = (r.tab==='home'||r.tab==='manage'||r.tab==='audit')?viewParentHome()
       : r.tab==='more'?(r.page==='ledger'?viewParentLedger():r.page==='rewards'?viewRewardManage():r.page==='report'?viewReport():viewParentMore())
       : viewParentHome();
   }
@@ -6526,7 +6545,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     else if(h.indexOf('#child/points')===0) pointsPage();
     else if(h.indexOf('#child/tasks')===0) tasksPage();
     else if(h.indexOf('#child/me')===0) mePage();
-    else if(h.indexOf('#parent')===0) parentPage();
+    else if(h.indexOf('#parent/more')===0) parentPage();
     try{ prefetchAtlas(); }catch(e){}
   }
 
@@ -6672,8 +6691,9 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
       +'<button class="btn sm ghost" data-nact="devkeep3">只留最近 3 台</button>'
       +'<button class="btn sm ghost" data-nact="arch"'+(big?'':' disabled')+'>归档旧明细</button></div>'
       +'<div class="v4muted sm" style="margin-top:8px;">规则：rev 版本号优先、时间只兜底；没有基线时先问「本机 / 云端」，不再静默覆盖。</div>';
-    var first=qa('#app h3')[0];
-    if(first&&first.parentNode) first.parentNode.insertBefore(card,first); else q('#app').appendChild(card);
+    var first=qa('#app h3')[0], slot=q('#v4syncSlot');
+    if(slot) slot.appendChild(card);
+    else if(first&&first.parentNode) first.parentNode.insertBefore(card,first); else q('#app').appendChild(card);
 
     var log=mk('div','card v4log');
     var items=(DB.syncLog||[]).slice(-12).reverse();
@@ -6683,7 +6703,8 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
         var c=k.indexOf('conflict')>=0?'red':(k.indexOf('cloud')===0?'blue':(k.indexOf('local')===0?'amber':'mint'));
         return '<div class="v4tlrow"><i class="dot '+c+'"></i><span class="t">'+new Date(x.ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+'</span><span class="d">'+esc(x.detail||k)+'</span></div>';
       }).join(''):'<div class="v4muted sm">还没有同步事件</div>')+'</div>';
-    if(first&&first.parentNode) first.parentNode.insertBefore(log,first.nextSibling); else q('#app').appendChild(log);
+    if(slot) slot.appendChild(log);
+    else if(first&&first.parentNode) first.parentNode.insertBefore(log,first.nextSibling); else q('#app').appendChild(log);
 
     var dev=(DB.devices||[]).slice().sort(function(a,b){ return (b.lastAt||0)-(a.lastAt||0); });
     if(dev.length){
@@ -6694,7 +6715,8 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
             +(d.lastAt?new Date(d.lastAt).toLocaleDateString('zh-CN'):'—')
             +' <button class="btn sm ghost" data-nact="devdel" data-id="'+esc(String(d.id||''))+'">删</button></b></div>';
         }).join('');
-      if(first&&first.parentNode) first.parentNode.insertBefore(dc,first.nextSibling.nextSibling||null); else q('#app').appendChild(dc);
+      if(slot) slot.appendChild(dc);
+      else if(first&&first.parentNode) first.parentNode.insertBefore(dc,first.nextSibling.nextSibling||null); else q('#app').appendChild(dc);
     }
   }
 
@@ -6862,6 +6884,230 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   try{ window.addEventListener('load',function(){ try{ after(); }catch(e){} }); }catch(e){}
   /* 切页用的是 hashchange 监听（监听器里抓的是原始 render，包装层被绕过），这里补挂一层 */
   try{ window.addEventListener('hashchange',function(){ setTimeout(function(){ try{ after(); }catch(e){} },60); }); }catch(e){}
+})();
+</script>
+<style id="v4bcss">
+#app h3[id^="p-sec"]{scroll-margin-top:70px;}
+.v4ov{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:var(--head);border-radius:20px;padding:14px 16px;}
+.v4ov .k{font-size:12px;color:var(--ink3);}
+.v4ov .v{font-size:23px;font-weight:800;line-height:1.2;}
+.v4quick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;}
+.v4quick .btn{flex:1;min-width:132px;}
+.v4sec{margin-bottom:6px;}
+.v4cols{display:block;}
+@media (min-width:900px){
+  .v4cols{display:grid;grid-template-columns:1.12fr .88fr;gap:18px;align-items:start;}
+  .v4colB{padding-left:16px;border-left:1px solid var(--line);}
+}
+.v4hist .led{padding:8px 0;}
+.v4grp{margin:22px 0 8px;font-size:15px;color:var(--ink3);letter-spacing:.5px;}
+.v4ver{margin-top:6px;}
+.v4ver .row2{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;}
+.v4ver .badge{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--head);color:var(--ink3);}
+.v4ver .badge.ok{background:#E8F6EE;color:#1F7A4D;}
+.v4ver .badge.new{background:#FFF2D8;color:#8A5A00;}
+.v4updbar{margin-top:10px;padding:10px 12px;border-radius:14px;background:#FFF7E6;border:1px dashed #E9C46A;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;}
+.v4updbar .btn{flex:none;}
+.v4anchor{display:flex;gap:8px;margin:2px 0 8px;}
+.v4anchor a{font-size:12px;color:var(--ink3);text-decoration:none;border-bottom:1px dashed var(--line);}
+</style>
+<script id="v4bjs">
+(function(){
+  if(window.__V4B__) return;
+  window.__V4B__=1;
+  var Q=function(s,r){ return (r||document).querySelector(s); };
+  var QA=function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+  var CE=function(t,c,h){ var e=document.createElement(t); if(c) e.className=c; if(h!=null) e.innerHTML=h; return e; };
+  var E=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+
+  /* ================= 1. 版本号规则 =================
+     3.0 起递增；版本号任何一位都不许出现数字 4：3.3 → 3.5；3.13 → 3.15 */
+  var APP_VER='3.1';
+  function vNum(v){ var m=/^(\d+)\.(\d+)$/.exec(String(v||'').trim()); return m? [Number(m[1]),Number(m[2])] : null; }
+  function vNext(v){
+    var p=vNum(v); if(!p) return '3.1';
+    var a=p[0], b=p[1]+1;
+    while(String(b).indexOf('4')>=0) b++;
+    if(String(a).indexOf('4')>=0){ a++; }
+    return a+'.'+b;
+  }
+  function vCmp(a,b){ var x=vNum(a), y=vNum(b); if(!x||!y) return 0;
+    if(x[0]!==y[0]) return x[0]-y[0]; return x[1]-y[1]; }
+
+  var CLOUD_VER=null, CLOUD_ERR='';
+  function fetchCloudVer(){
+    return fetch('version.json?t='+Date.now(),{cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(j){ CLOUD_VER=String((j&&j.v)||'').trim()||null; CLOUD_ERR=''; })
+      .catch(function(e){ CLOUD_ERR=String((e&&e.message)||e).slice(0,40); });
+  }
+  function hardReload(){
+    var h=location.hash||'#parent/more';
+    try{ location.replace(location.pathname+'?u='+Date.now()+h); }catch(e){ location.reload(); }
+  }
+  function doUpdate(){
+    /* 只清「页面桶」和 SW 注册，不动 xingchong-pets-*（素材）与本机数据，登录态与进度全部保留 */
+    var done=hardReload;
+    try{
+      if('caches' in window){
+        caches.keys().then(function(ks){
+          return Promise.all(ks.map(function(k){ return k.indexOf('xingchong-page')===0 ? caches.delete(k) : null; }));
+        }).then(function(){
+          if('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations){
+            return navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(r){ try{ return r.unregister(); }catch(e){} })); });
+          }
+        }).then(done).catch(done);
+        return;
+      }
+    }catch(e){}
+    done();
+  }
+  function verCard(){
+    var cmp = CLOUD_VER ? vCmp(CLOUD_VER,APP_VER) : 0;
+    var badge, note;
+    if(!CLOUD_VER){ badge='<span class="badge">云端未知</span>'; note='拿不到云端版本号（离线或还没发版），联网后再进这一页会自动复核。'; }
+    else if(cmp>0){ badge='<span class="badge new">有新版本</span>'; note='云端已经是 v'+E(CLOUD_VER)+'，本机会自动拉取并安装，装完刷新就是新版本，数据与登录态不受影响。'; }
+    else if(cmp<0){ badge='<span class="badge">云端待更新</span>'; note='本机 v'+APP_VER+' 比云端新（发版前会这样），云端更新后这里会自动对上。'; }
+    else { badge='<span class="badge ok">已是最新</span>'; note='本机与云端一致，不用更新。'; }
+    return '<div class="v4ver" id="v4ver">'
+      +'<div class="row2"><span>本机版本</span><b>v'+APP_VER+'</b></div>'
+      +'<div class="row2"><span>云端版本</span><b id="v4verCloud">'+(CLOUD_VER?('v'+E(CLOUD_VER)):'—')+' '+badge+'</b></div>'
+      +'<div class="muted" style="margin-top:6px;">'+note+'</div>'
+      +(cmp>0?('<div class="v4updbar"><span>正在自动更新到 v'+E(CLOUD_VER)+'…</span><button class="btn sm pri" data-v4b="updnow">马上更新</button></div>'):'')
+      +'</div>';
+  }
+
+  /* ================= 2. 总览：合并 任务 / 审核 ================= */
+  var _vh=window.viewParentHome, _vm=window.viewParentMore, _vman=window.viewTaskManage, _vau=window.viewAudit;
+  function stripH2(s){ return String(s||'').replace(/^\s*<h2[\s\S]*?<\/h2>/,''); }
+  function num(n){ return (n==null||isNaN(n))?'0':String(n); }
+  function histHTML(){
+    var out=[];
+    try{
+      var ap=(DB.instances||[]).filter(function(i){ return i.state==='approved'; }).sort(function(a,b){ return (b.reviewedAt||0)-(a.reviewedAt||0); }).slice(0,6);
+      ap.forEach(function(i){ var t=null; try{ t=taskById(i.taskId); }catch(e){} out.push({d:(i.date||''),n:(t?t.title:'（任务已删除）'),v:(t?t.points:0)}); });
+    }catch(e){}
+    var rows=out.map(function(x){ return '<div class="led"><div class="d1"><div class="nm">'+E(x.n)+'</div><div class="tm">'+E(x.d)+' · 已完成</div></div><div class="v p">+'+x.v+'</div></div>'; }).join('');
+    var led=[];
+    try{ led=(DB.ledger||[]).slice(-6).reverse(); }catch(e){}
+    var types={task:'任务得分',feed:'投入宠物',evolve:'宠物升级',adjust:'家长调整',clear:'清零',bonus:'奖励',redeem:'兑换',refund:'退回',swap:'更换宠物'};
+    var lrows=led.map(function(l){ return '<div class="led"><div class="d1"><div class="nm">'+E(types[l.type]||l.type)+(l.note?' · '+E(l.note):'')+'</div><div class="tm">'+new Date(l.ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div><div class="v '+(l.delta>0?'p':'m')+'">'+(l.delta>0?'+':'')+l.delta+'</div></div>'; }).join('');
+    return '<div class="card v4hist" style="padding:4px 16px 8px;"><div class="between" style="padding:8px 0 4px;"><b style="font-size:14px;">最近完成</b><span class="muted" style="font-size:12px;">近 6 条</span></div>'
+      +(rows||'<div class="empty">还没有完成记录</div>')
+      +'<div class="hr"></div><div class="between" style="padding:8px 0 4px;"><b style="font-size:14px;">积分发放明细</b><button class="btn sm ghost" data-act="go" data-to="#parent/more/ledger">全部</button></div>'
+      +(lrows||'<div class="empty">还没有积分记录</div>')+'</div>';
+  }
+  function mergedHome(){
+    var list=[], done=0, wait=0;
+    try{ list=todayList(); done=list.filter(function(x){ return x.i.state==='approved'; }).length; }catch(e){}
+    try{ wait=(DB.instances||[]).filter(function(i){ return i.state==='submitted'; }).length; }catch(e){}
+    var bal=0; try{ bal=balance(); }catch(e){}
+    var tcount=(DB.tasks||[]).length;
+    var head='<div class="v4ov"><div><div class="k">今日完成</div><div class="v">'+done+'/'+list.length+'</div></div>'
+      +'<div><div class="k">待审核</div><div class="v">'+wait+'</div></div>'
+      +'<div><div class="k">积分余额</div><div class="v">'+bal+'</div></div>'
+      +'<div><div class="k">任务数</div><div class="v">'+tcount+'</div></div></div>';
+    var quick='<div class="v4quick">'
+      +'<button class="btn pri" data-act="newtask">＋ 新建任务</button>'
+      +'<button class="btn" data-v4b="jump" data-t="p-sec-audit"'+(wait?'':' disabled')+'>✅ 快速审核'+(wait?('（'+wait+'）'):'')+'</button>'
+      +'<button class="btn ghost" data-act="catmanage">🏷 分类管理</button>'
+      +'<button class="btn ghost" data-act="bonus">🎁 临时奖励</button></div>';
+    var taskSec='<h3 id="p-sec-task">任务列表 <span class="muted" style="font-size:13px">全部 '+tcount+' 项 · 进行中</span></h3>'
+      +'<div class="v4sec">'+stripH2(_vman?_vman():'').replace(/<div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap;">[\s\S]*?<\/div>\s*(?=<div class="task")/,'')+'</div>';   /* 分类管理/临时奖励 已在快捷操作，这里不再重复 */
+    var auditSec='<h3 id="p-sec-audit">待审核 <span class="muted" style="font-size:13px">'+(wait?wait+' 条待处理':'暂无')+'</span></h3>'
+      +'<div class="v4sec">'+stripH2(_vau?_vau():'')+'</div>';
+    var histSec='<h3>历史记录</h3>'+histHTML();
+    /* 老总览的「孩子」卡并到顶部概览下面，避免三处各说一套状态 */
+    var kid='';
+    try{ kid='<div class="card" style="margin-top:10px;"><div class="row"><div class="avatar">'+DB.child.avatar+'</div><div style="flex:1"><div style="font-weight:600">'+E(DB.child.name)+'</div><div class="muted">本周完成 '+weekDone()+' 次</div></div><span class="chip mint">正常</span></div></div>'; }catch(e){}
+    return head+kid+quick
+      +'<div class="v4cols"><div class="v4colA">'+taskSec+'</div><div class="v4colB">'+auditSec+histSec+'</div></div>';
+  }
+
+  /* ================= 3. 设置：按 6 组重排 + 去重 ================= */
+  function sectionsOf(html){
+    var out={}, s=String(html||'');
+    var parts=s.split('<h3>');
+    out['__head']=parts.shift()||'';
+    parts.forEach(function(c){ var i=c.indexOf('</h3>'); if(i<0) return; var k=c.slice(0,i).trim(); out[k]='<h3>'+c; });
+    return out;
+  }
+  function pick(o,k){ return String(o[k]||'').replace(/^<h3>[\s\S]*?<\/h3>/,''); }   /* 组标题统一由 .v4grp 出，块内旧标题去掉，避免同名两行 */
+  function groupedMore(){
+    var o=sectionsOf(_vm?_vm():'');
+    /* 去重：设备列表、请求次数这些「同步状态」已并入设置顶部的同步体检卡，这里移除 */
+    var dev=pick(o,'设备与使用');
+    dev=dev.replace(/<div class="between"><span>在用设备[\s\S]*?<\/div>\s*<\/div>/,'<div class="between"><span>在用设备</span><b class="muted" style="font-size:12px">见上方「同步体检」</b></div>')
+             .replace(/<div class="muted" style="margin-top:8px;">三端共用一个云端数据[\s\S]*?<\/div>/,'');
+    var cloud=pick(o,'云同步（全自动）')
+      .replace(/<div class="muted" style="margin-top:8px;">本次打开已发请求[\s\S]*?<\/div>/,'<div class="muted" style="margin-top:8px;">请求次数、上次同步、云端与本机对比都在上方「同步体检」里，这里不再重复显示。</div>');
+    var file=pick(o,'家庭配对码（加一层锁）');
+    var data=pick(o,'数据');
+    var wipe=pick(o,'一键重来').replace(/v0\.9/g,'v'+APP_VER);
+    var help='<div class="card" style="padding:14px 16px;">'
+      +'<div class="between"><span>版本</span><b style="font-size:12px;color:var(--mint-t)">v'+APP_VER+'</b></div>'
+      +'<div class="muted" style="margin-top:6px;">拿到新版本会自动提示并安装，不影响孩子的宠物、积分与登录态。</div>'
+      +'<div class="hr"></div><div class="between"><span>素材 / 页面</span><b style="font-size:12px;color:var(--mint-t)">素材 v'+IMG_V+' · 页面 v'+PAGE_V+'</b></div>'
+      +'<div class="between" style="margin-top:6px;"><span>本机图片桶</span><b style="font-size:12px;color:var(--mint-t)">'+IMG_CACHE+'</b></div>'
+      +'<div class="muted" style="margin-top:6px;">这两行是技术标记，用来排查「某台设备还是旧图」，平时不用管。</div>'
+      +'</div>';
+    var verGroup='<h3>版本信息</h3><div class="card" style="padding:14px 16px;">'+verCard()+'</div>';
+
+    return (o['__head']||'')
+      +'<div class="v4grp">账号与权限</div>'+pick(o,'名称')+pick(o,'安全')+file
+      +'<div class="v4grp">同步与数据</div><div id="v4syncSlot"></div>'+cloud+data+dev
+      +'<div class="v4grp">显示与配色</div>'+pick(o,'显示')+pick(o,'鼓励与陪伴')+pick(o,'宠物')
+      +'<div class="v4grp">审核与任务</div>'+pick(o,'积分')+pick(o,'奖励')+pick(o,'任务')
+      +'<div class="v4grp">本机与图标</div>'+pick(o,'本机与图标')+verGroup
+      +'<div class="v4grp">帮助与关于</div>'+help+wipe;
+  }
+
+  window.viewParentHome=function(){ try{ return mergedHome(); }catch(e){ return _vh?_vh():''; } };
+  window.viewParentMore=function(){ try{ return groupedMore(); }catch(e){ try{ var d=document.getElementById('v4err'); if(!d){ d=document.createElement('div'); d.id='v4err'; d.style.display='none'; document.body.appendChild(d); } d.textContent+='MORE:'+(e&&e.message)+' | '; }catch(x){} return _vm?_vm():''; } };
+
+  /* ================= 4. 交互：锚点跳转 / 更新 / 版本复查 ================= */
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-v4b]'):null; if(!t) return;
+    var k=t.getAttribute('data-v4b');
+    if(k==='jump'){
+      e.preventDefault(); e.stopPropagation();
+      var id=t.getAttribute('data-t'); var el=document.getElementById(id);
+      if(el){ el.scrollIntoView({behavior:'smooth',block:'start'}); }
+      try{ var p=document.querySelector('[data-nact="qa"]'); }catch(err){}
+      return;
+    }
+    if(k==='updnow'){ e.preventDefault(); e.stopPropagation(); doUpdate(); return; }
+  },true);
+
+  /* 新版自动安装：进设置页发现云端更新，4 秒后自动装（可用「稍后」打断） */
+  var updTimer=null;
+  function checkUpdateOnMore(){
+    if((location.hash||'').indexOf('#parent/more')!==0) return;
+    fetchCloudVer().then(function(){
+      var box=Q('#v4ver'); if(!box) return;
+      var fresh=CE('div',null,verCard()); box.parentNode.replaceChild(fresh,box);
+      if(Q('#v4verCloud')) Q('#v4verCloud').textContent = CLOUD_VER?('v'+CLOUD_VER):'—';
+      if(CLOUD_VER && vCmp(CLOUD_VER,APP_VER)>0){
+        if(updTimer) clearTimeout(updTimer);
+        var skip=''; try{ skip=sessionStorage.getItem('v4updSkip')||''; }catch(e){}
+        if(skip!==CLOUD_VER) updTimer=setTimeout(doUpdate,4000);
+      }
+    });
+  }
+  var _render2=window.render;
+  window.render=function(){
+    var r=_render2.apply(this,arguments);
+    try{
+      /* 旧路由 #parent/manage、#parent/audit 一并落到总览对应区块 */
+      var h=location.hash||'';
+      if(h.indexOf('#parent/manage')===0 || h.indexOf('#parent/audit')===0){
+        var target = h.indexOf('#parent/audit')===0 ? 'p-sec-audit' : 'p-sec-task';
+        setTimeout(function(){ var el=document.getElementById(target); if(el) el.scrollIntoView({block:'start'}); },30);
+      }
+      if(h.indexOf('#parent/more')===0) checkUpdateOnMore();
+    }catch(e){}
+    return r;
+  };
 })();
 </script>
 </body>

@@ -2017,7 +2017,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '17';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '56';
+const PAGE_V = '57';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -6934,6 +6934,8 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 /* 审核弹层进度预演 */
 .qaPrev{margin:8px 0 2px;padding:9px 12px;border-radius:12px;background:var(--head);font-size:13px;color:var(--ink2);display:flex;justify-content:space-between;gap:8px;}
 .qaPrev b{color:#1F7A4D;}
+/* 待审核选择条：原样式是全局悬浮（fixed + left:50% + translateX），放到区块里会横向压到左栏 */
+#p-sec-audit .pickbar,.v4sec .pickbar{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;width:auto!important;max-width:none!important;margin:0 0 10px!important;box-shadow:none!important;}
 </style>
 <script id="v4bjs">
 (function(){

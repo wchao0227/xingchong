@@ -2048,6 +2048,8 @@ async function syncImgVer(){
 function paintVerBadge(){
   const el=document.getElementById('verBadge');
   if(el) el.textContent='素材 v'+IMG_V+' · 页面 v'+PAGE_V;
+  const bk=document.getElementById('bucketBadge');
+  if(bk) bk.textContent='xingchong-pets-v'+IMG_VER;
   const btn=document.querySelector('[data-act="imgcache"]');
   if(btn) btn.textContent='🔄 更新素材到 v'+IMG_V+'（重建缓存）';
 }
@@ -4569,6 +4571,8 @@ function viewParentMore(){
     <div class="hr"></div>
     <div class="between"><span>素材 / 页面版本</span><b id="verBadge" style="font-size:12px;color:var(--mint-t)">素材 v${IMG_V} · 页面 v${PAGE_V}</b></div>
     <div class="muted" style="margin-top:4px;">左边是云端素材版本（manifest 的 imgVer），右边是本页代码版本。三端显示对不上号，说明那台设备还在吃旧缓存：点下面按钮重建一次即可，不用重装，也不影响孩子的宠物和积分。</div>
+    <div class="between" style="margin-top:8px;"><span>本机图片缓存桶</span><b id="bucketBadge" style="font-size:12px;color:var(--mint-t)">${IMG_CACHE}</b></div>
+    <div class="muted" style="margin-top:4px;">这台设备实际在用的缓存桶名，跟着 manifest 的 imgVer 走。它比上面低（比如还是 v1 而上头是 v17），就是这台的同步没到，重开一次或点下面按钮。</div>
     <button class="btn pri block" data-act="imgcache" style="margin-top:8px;">🔄 更新素材到 v${IMG_V}（重建缓存）</button>
     <div class="hr"></div>
     <button class="btn ghost block" data-act="devclear">清空设备记录</button>

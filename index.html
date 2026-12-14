@@ -2017,7 +2017,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '17';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '53';
+const PAGE_V = '55';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -2147,14 +2147,11 @@ function petFilesForCache(){
     }
   }
   const hasPm = Object.keys(pm).length > 120;
-  let rels = list;
-  if(hasPm){
-    const f = list.filter(r=>pm[r]);
-    if(f.length >= 300) rels = f;
-  }
+  let rels = list;   /* 保留全量（含 _t.webp 缩略与 thumb），列表页命中即 0 请求；命中打包清单的走云端 URL */
   const out = rels.map(r=>{
-    const u=(pm[r] || ('https://wchao0227.github.io/xingchong/'+r));
-    return { r:r, u: pm[r] ? u : (u + (u.indexOf('?')>=0?'&':'?') + 'v=' + IMG_V) };
+    const rel=r+(r.indexOf('?')>=0?'&':'?')+'v='+IMG_V;   /* 同源相对地址优先：本地/云端都走自己的服务器，最快 */
+    const alt=pm[r] || ('https://wchao0227.github.io/xingchong/'+rel);   /* 同源拿不到时回落到打包清单 URL */
+    return { r:r, u:rel, alt:alt };
   });
   return out;
 }
@@ -2180,15 +2177,26 @@ async function precachePets(opts){
   const grab=async(it)=>{
     const abs=absOf(it.u);
     try{ const hit=await c.match(abs); if(hit) return {hit:true}; }catch(e){}
-    const ctrl=new AbortController();
-    const tm=setTimeout(()=>{ try{ctrl.abort();}catch(e){} },12000);
-    let r=null;
-    try{ r=await fetch(abs,{signal:ctrl.signal}); }
-    catch(e){ clearTimeout(tm); return {err:String((e&&e.name)||e).slice(0,24)}; }
-    clearTimeout(tm);
-    if(!(r.status>=200 && r.status<300) && r.status!==0) return {status:r.status};
-    try{ const hit2=await c.match(abs); if(!hit2) await c.put(abs,r.clone()); return {ok:true}; }
-    catch(e2){ return {ok:true, putWarn:String(e2.name||e2).slice(0,24)}; }
+    const once=async(u)=>{
+      const ctrl=new AbortController();
+      const tm=setTimeout(()=>{ try{ctrl.abort();}catch(e){} },12000);
+      let r=null;
+      try{ r=await fetch(u,{signal:ctrl.signal}); }
+      catch(e){ clearTimeout(tm); return {err:String((e&&e.name)||e).slice(0,24)}; }
+      clearTimeout(tm);
+      if(!(r.status>=200 && r.status<300) && r.status!==0) return {status:r.status};
+      try{ await c.put(u,r.clone()); return {ok:true}; }
+      catch(e2){ return {ok:true, putWarn:String(e2.name||e2).slice(0,24)}; }
+    };
+    let r1=await once(abs);
+    if(r1.ok || r1.hit) return r1;
+    if(it.alt){   /* 同源失败（旧部署没这个文件 / 离线）再试打包清单地址，命中后仍按同源键缓存 */
+      const altAbs=absOf(it.alt);
+      const r2=await once(altAbs);
+      if(r2.ok){ try{ const r=await c.match(altAbs); if(r){ const b=await r.blob(); await c.put(abs,new Response(b,{headers:{'Content-Type':r.headers.get('Content-Type')||'image/webp'}})); } }catch(e){} return {ok:true, viaAlt:true}; }
+      return r1;
+    }
+    return r1;
   };
   const CONC=6, GAP=0;   /* 并发 6、去掉每条之间的固定等待：原来 4 并发 + 150ms 间隔是主要耗时 */
   let idx=0, consec=0;
@@ -5116,6 +5124,7 @@ function modalView(){
           <input id="f_qpin" class="pin-in" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••" value="">
           ${m.err?'<div style="color:#c0392b;margin-top:6px">验证码不对，这单还没通过，重新输一次</div>':''}
         </div>
+        <div class="qaPrev" id="qaPrev"><span class="muted">正在算通过后的余额…</span></div>
         <div class="actions"><button class="btn ghost" data-act="maskclose">先不审</button>
           <button class="btn pri" data-act="qago">验证并通过选中的</button></div>`
       : `<p class="muted">现在没有待审核的提交，孩子提交任务后会出现在这里。</p>
@@ -6910,6 +6919,19 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 .v4updbar .btn{flex:none;}
 .v4anchor{display:flex;gap:8px;margin:2px 0 8px;}
 .v4anchor a{font-size:12px;color:var(--ink3);text-decoration:none;border-bottom:1px dashed var(--line);}
+/* 待审核呼吸点 */
+.v4ov .k{display:flex;align-items:center;gap:6px;}
+.v4dot{width:7px;height:7px;border-radius:50%;background:#F5A524;box-shadow:0 0 0 0 rgba(245,165,36,.6);animation:v4pulse 1.8s ease-out infinite;display:inline-block;}
+@keyframes v4pulse{0%{box-shadow:0 0 0 0 rgba(245,165,36,.55);}70%{box-shadow:0 0 0 9px rgba(245,165,36,0);}100%{box-shadow:0 0 0 0 rgba(245,165,36,0);}}
+/* 版本卡：上次检查 + 手动检查 */
+.v4ver .chk{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3);}
+.v4ver .chk .btn{flex:none;}
+/* 同步体检一键复测 */
+.v4probe{display:flex;gap:8px;margin:8px 0 2px;flex-wrap:wrap;}
+.v4probe .btn{flex:1;min-width:120px;}
+/* 审核弹层进度预演 */
+.qaPrev{margin:8px 0 2px;padding:9px 12px;border-radius:12px;background:var(--head);font-size:13px;color:var(--ink2);display:flex;justify-content:space-between;gap:8px;}
+.qaPrev b{color:#1F7A4D;}
 </style>
 <script id="v4bjs">
 (function(){
@@ -6922,7 +6944,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 
   /* ================= 1. 版本号规则 =================
      3.0 起递增；版本号任何一位都不许出现数字 4：3.3 → 3.5；3.13 → 3.15 */
-  var APP_VER='3.1';
+  var APP_VER='3.2';
   function vNum(v){ var m=/^(\d+)\.(\d+)$/.exec(String(v||'').trim()); return m? [Number(m[1]),Number(m[2])] : null; }
   function vNext(v){
     var p=vNum(v); if(!p) return '3.1';
@@ -6935,10 +6957,16 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     if(x[0]!==y[0]) return x[0]-y[0]; return x[1]-y[1]; }
 
   var CLOUD_VER=null, CLOUD_ERR='';
+  function verChkTxt(){
+    var ts=0; try{ ts=Number(localStorage.getItem('xingchong_verchk')||0); }catch(e){}
+    if(!ts) return '还没查过';
+    var d=new Date(ts), pad=function(n){ return (n<10?'0':'')+n; };
+    return pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  }
   function fetchCloudVer(){
     return fetch('version.json?t='+Date.now(),{cache:'no-store'})
       .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-      .then(function(j){ CLOUD_VER=String((j&&j.v)||'').trim()||null; CLOUD_ERR=''; })
+      .then(function(j){ CLOUD_VER=String((j&&j.v)||'').trim()||null; CLOUD_ERR=''; try{ localStorage.setItem('xingchong_verchk',String(Date.now())); }catch(e){} })
       .catch(function(e){ CLOUD_ERR=String((e&&e.message)||e).slice(0,40); });
   }
   function hardReload(){
@@ -6947,6 +6975,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   }
   function doUpdate(){
     /* 只清「页面桶」和 SW 注册，不动 xingchong-pets-*（素材）与本机数据，登录态与进度全部保留 */
+    try{ if(CLOUD_VER) sessionStorage.setItem('v4updTry',CLOUD_VER); }catch(e){}
     var done=hardReload;
     try{
       if('caches' in window){
@@ -6964,16 +6993,28 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   }
   function verCard(){
     var cmp = CLOUD_VER ? vCmp(CLOUD_VER,APP_VER) : 0;
-    var badge, note;
+    var badge, note, bar='';
+    var tried=''; try{ tried=sessionStorage.getItem('v4updTry')||''; }catch(e){}
     if(!CLOUD_VER){ badge='<span class="badge">云端未知</span>'; note='拿不到云端版本号（离线或还没发版），联网后再进这一页会自动复核。'; }
-    else if(cmp>0){ badge='<span class="badge new">有新版本</span>'; note='云端已经是 v'+E(CLOUD_VER)+'，本机会自动拉取并安装，装完刷新就是新版本，数据与登录态不受影响。'; }
+    else if(cmp>0){
+      badge='<span class="badge new">有新版本</span>';
+      if(tried===CLOUD_VER){
+        note='本机这次已经自动更新过一次；如果界面还是旧版，多半是云端版本号先更新、页面稍后发版，等发版后这里会自动对上。';
+        bar='<div class="v4updbar"><span>已自动更新过 v'+E(CLOUD_VER)+'，需要再拉一次可手动点</span><button class="btn sm pri" data-v4b="updnow">再更新一次</button></div>';
+      }else{
+        note='云端已经是 v'+E(CLOUD_VER)+'，本机会自动拉取并安装，装完刷新就是新版本，数据与登录态不受影响。';
+        bar='<div class="v4updbar"><span>正在自动更新到 v'+E(CLOUD_VER)+'…</span><button class="btn sm pri" data-v4b="updnow">马上更新</button></div>';
+      }
+    }
     else if(cmp<0){ badge='<span class="badge">云端待更新</span>'; note='本机 v'+APP_VER+' 比云端新（发版前会这样），云端更新后这里会自动对上。'; }
     else { badge='<span class="badge ok">已是最新</span>'; note='本机与云端一致，不用更新。'; }
     return '<div class="v4ver" id="v4ver">'
       +'<div class="row2"><span>本机版本</span><b>v'+APP_VER+'</b></div>'
       +'<div class="row2"><span>云端版本</span><b id="v4verCloud">'+(CLOUD_VER?('v'+E(CLOUD_VER)):'—')+' '+badge+'</b></div>'
       +'<div class="muted" style="margin-top:6px;">'+note+'</div>'
-      +(cmp>0?('<div class="v4updbar"><span>正在自动更新到 v'+E(CLOUD_VER)+'…</span><button class="btn sm pri" data-v4b="updnow">马上更新</button></div>'):'')
+      +bar
+      +'<div class="chk"><span>上次检查 '+verChkTxt()+(CLOUD_ERR?'（失败：'+E(CLOUD_ERR)+'）':'')+'</span>'
+      +'<button class="btn sm ghost" data-v4b="recheck" id="v4rechk">🔄 检查更新</button></div>'
       +'</div>';
   }
 
@@ -7004,9 +7045,17 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     var bal=0; try{ bal=balance(); }catch(e){}
     var tcount=(DB.tasks||[]).length;
     var head='<div class="v4ov"><div><div class="k">今日完成</div><div class="v">'+done+'/'+list.length+'</div></div>'
-      +'<div><div class="k">待审核</div><div class="v">'+wait+'</div></div>'
+      +'<div><div class="k">'+(wait?'<i class="v4dot"></i>':'')+'待审核</div><div class="v">'+wait+'</div></div>'
       +'<div><div class="k">积分余额</div><div class="v">'+bal+'</div></div>'
       +'<div><div class="k">任务数</div><div class="v">'+tcount+'</div></div></div>';
+    /* 待审核数变多时提示一次（只在总览页，避免刷屏） */
+    try{
+      var prev=window.__v4wait;
+      if(typeof prev==='number' && wait>prev && (location.hash||'').indexOf('#parent/home')===0){
+        setTimeout(function(){ try{ toast('有 '+(wait-prev)+' 条新提交待审核，点「快速审核」一起发分'); }catch(e){} },0);
+      }
+      window.__v4wait=wait;
+    }catch(e){}
     var quick='<div class="v4quick">'
       +'<button class="btn pri" data-act="newtask">＋ 新建任务</button>'
       +'<button class="btn" data-v4b="jump" data-t="p-sec-audit"'+(wait?'':' disabled')+'>✅ 快速审核'+(wait?('（'+wait+'）'):'')+'</button>'
@@ -7055,7 +7104,8 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 
     return (o['__head']||'')
       +'<div class="v4grp">账号与权限</div>'+pick(o,'名称')+pick(o,'安全')+file
-      +'<div class="v4grp">同步与数据</div><div id="v4syncSlot"></div>'+cloud+data+dev
+      +'<div class="v4grp">同步与数据</div><div id="v4syncSlot"></div>'
+      +'<div class="v4probe"><button class="btn sm" data-v4b="syncprobe" id="v4probe">🔄 一键复测同步体检</button></div>'+cloud+data+dev
       +'<div class="v4grp">显示与配色</div>'+pick(o,'显示')+pick(o,'鼓励与陪伴')+pick(o,'宠物')
       +'<div class="v4grp">审核与任务</div>'+pick(o,'积分')+pick(o,'奖励')+pick(o,'任务')
       +'<div class="v4grp">本机与图标</div>'+pick(o,'本机与图标')+verGroup
@@ -7077,20 +7127,45 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
       return;
     }
     if(k==='updnow'){ e.preventDefault(); e.stopPropagation(); doUpdate(); return; }
+    if(k==='recheck'){
+      e.preventDefault(); e.stopPropagation();
+      var btn=t; btn.disabled=true; btn.textContent='检查中…';
+      fetchCloudVer().then(function(){
+        var box=Q('#v4ver');
+        if(box) box.parentNode.replaceChild(CE('div',null,verCard()),box);
+        var m='已是最新 v'+APP_VER; try{ if(CLOUD_VER && vCmp(CLOUD_VER,APP_VER)>0) m='发现新版本 v'+CLOUD_VER+'，正在自动更新'; else if(CLOUD_ERR) m='检查失败：'+CLOUD_ERR; }catch(err){}
+        try{ toast(m); }catch(err){}
+        if(CLOUD_VER && vCmp(CLOUD_VER,APP_VER)>0){ if(updTimer) clearTimeout(updTimer); updTimer=setTimeout(doUpdate,4000); }
+      });
+      return;
+    }
+    if(k==='syncprobe'){
+      e.preventDefault(); e.stopPropagation();
+      var b2=t; b2.disabled=true; b2.textContent='复测中…';
+      try{ QA('#app .v4sync,#app .v4log,#app .v4dev').forEach(function(x){ x.remove(); }); }catch(err){}
+      try{ window.render(); }catch(err){}
+      setTimeout(function(){ try{ var sb=Q('#app [data-nact="synctest"]'); if(sb) sb.click(); }catch(err){}
+        try{ toast('复测完成：请求数、首屏、缓存命中已刷新'); }catch(err){}
+      },350);
+      return;
+    }
   },true);
 
   /* 新版自动安装：进设置页发现云端更新，4 秒后自动装（可用「稍后」打断） */
-  var updTimer=null;
+  var updTimer=null, lastChk=0;
   function checkUpdateOnMore(){
     if((location.hash||'').indexOf('#parent/more')!==0) return;
+    if(Date.now()-lastChk<1200) return;
+    lastChk=Date.now();
     fetchCloudVer().then(function(){
       var box=Q('#v4ver'); if(!box) return;
       var fresh=CE('div',null,verCard()); box.parentNode.replaceChild(fresh,box);
       if(Q('#v4verCloud')) Q('#v4verCloud').textContent = CLOUD_VER?('v'+CLOUD_VER):'—';
       if(CLOUD_VER && vCmp(CLOUD_VER,APP_VER)>0){
         if(updTimer) clearTimeout(updTimer);
-        var skip=''; try{ skip=sessionStorage.getItem('v4updSkip')||''; }catch(e){}
-        if(skip!==CLOUD_VER) updTimer=setTimeout(doUpdate,4000);
+        var skip='', tried=''; try{ skip=sessionStorage.getItem('v4updSkip')||''; tried=sessionStorage.getItem('v4updTry')||''; }catch(e){}
+        /* 同一版本自动更新过一次就不再自动重来，避免版本文件先更新、页面还没跟上时反复刷新 */
+        if(skip!==CLOUD_VER && tried!==CLOUD_VER) updTimer=setTimeout(doUpdate,4000);
       }
     });
   }
@@ -7105,9 +7180,55 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
         setTimeout(function(){ var el=document.getElementById(target); if(el) el.scrollIntoView({block:'start'}); },30);
       }
       if(h.indexOf('#parent/more')===0) checkUpdateOnMore();
+      qaPrev();
     }catch(e){}
     return r;
   };
+
+  /* 审核弹层：通过后余额预演（勾选变化实时重算） */
+  function qaPrev(){
+    var box=Q('#qaPrev'); if(!box) return;
+    var base=0; try{ base=balance(); }catch(e){}
+    var sum=0, n=0;
+    QA('.qa-chk').forEach(function(c){
+      if(!c.checked) return;
+      var id=c.getAttribute('data-id'), it=null;
+      try{ it=(DB.instances||[]).filter(function(x){ return String(x.id)===String(id); })[0]; }catch(e){}
+      if(!it) return;
+      var t=null; try{ t=taskById(it.taskId); }catch(e){}
+      if(!t) return;
+      sum+=Number(t.points)||0; n++;
+    });
+    box.innerHTML='<span>通过后余额 <b>'+base+' → '+(base+sum)+'</b></span><span class="muted">本次 +'+sum+' 分 · 已选 '+n+' 条</span>';
+  }
+  document.addEventListener('change',function(e){
+    var t=e.target;
+    if(t && t.classList && t.classList.contains('qa-chk')) qaPrev();
+  },true);
+  /* 弹层是独立渲染的，进 DOM 后 400ms 内补算一次 */
+  setInterval(function(){ if(Q('#qaPrev') && !Q('#qaPrev').getAttribute('data-done')){ Q('#qaPrev').setAttribute('data-done','1'); qaPrev(); } },400);
+
+  /* 设置页挂载后兜底复查云端版本：hashchange 未必经过本层包装，靠轮询补上 */
+  setInterval(function(){
+    if((location.hash||'').indexOf('#parent/more')!==0) return;
+    if(CLOUD_VER) return;
+    if(!Q('#v4ver')) return;
+    checkUpdateOnMore();
+  },1500);
+  window.addEventListener('hashchange',function(){
+    if((location.hash||'').indexOf('#parent/more')===0) setTimeout(checkUpdateOnMore,300);
+  });
+
+  /* 首屏是页面自己先渲染的，本脚本在 body 末尾才执行：家长端要补一次重渲染，否则会停在旧版界面 */
+  function bootRerender(){
+    try{
+      if((location.hash||'').indexOf('#parent')!==0) return;
+      setTimeout(function(){ try{ window.render(); }catch(e){} },0);
+      setTimeout(function(){ try{ window.render(); }catch(e){} },260);
+    }catch(e){}
+  }
+  bootRerender();
+  window.addEventListener('load',bootRerender);
 })();
 </script>
 </body>

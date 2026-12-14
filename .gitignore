@@ -12,3 +12,8 @@ _tools/
 # 客户端云同步偶尔写出的脏文件名（历史遗留，防再生）
 data.jsonicon-*
 data.jsonsplash-*
+
+# 本地脚本产生的中间产物（_tools 已被整体忽略，这里显式再写一遍，防止以后放宽 _tools 规则时漏掉）
+_tools/_chk/
+*.tmp
+*.log

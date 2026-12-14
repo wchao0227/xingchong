@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星宠成长记 · 刷新素材</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+       background:#e0f7fa;font:16px/1.7 "PingFang SC","Microsoft YaHei",sans-serif;color:#2f2a26}
+  .card{width:min(90vw,520px);background:#fff;border-radius:22px;padding:28px 26px;
+        box-shadow:0 12px 40px rgba(60,90,110,.16);text-align:center}
+  h1{font-size:20px;margin:0 0 14px}
+  p{margin:8px 0;color:#5a534d;font-size:14px}
+  .big{font-size:15px;color:#1f7a6a;font-weight:700;margin:16px 0}
+  button{margin-top:18px;width:100%;padding:14px;border:0;border-radius:16px;
+         background:#1f9e8a;color:#fff;font-size:16px;font-weight:700;letter-spacing:1px}
+  button:active{transform:scale(.98)}
+  .log{text-align:left;font-size:12px;color:#8a827a;margin-top:14px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🧹 清理旧缓存</h1>
+  <p>这一步会注销离线缓存并清掉所有旧立绘，然后重新进入首页。</p>
+  <p class="big" id="stat">正在清理…</p>
+  <div class="log" id="log"></div>
+  <button id="go">重新进入星宠成长记</button>
+</div>
+<script>
+const log = m => { document.getElementById('log').textContent += m + '\n'; };
+const stat = t => { document.getElementById('stat').textContent = t; };
+(async () => {
+  try {
+    const regs = await navigator.serviceWorker.getRegistrations?.() || [];
+    for (const r of regs) { await r.unregister(); log('已注销 Service Worker'); }
+  } catch (e) { log('注销 SW 失败：' + e.message); }
+  try {
+    const keys = await caches.keys();
+    log('发现缓存桶 ' + keys.length + ' 个：' + (keys.join(', ') || '无'));
+    for (const k of keys) { await caches.delete(k); }
+    log('已清空全部缓存桶');
+  } catch (e) { log('清缓存失败：' + e.message); }
+  try {
+    localStorage.setItem('xc_boot', String(Date.now()));
+  } catch (e) {}
+  stat('清理完成，可以重新进入');
+  document.getElementById('go').textContent = '重新进入星宠成长记';
+})();
+document.getElementById('go').addEventListener('click', () => {
+  location.replace('./?fresh=' + Date.now());
+});
+setTimeout(() => { location.replace('./?fresh=' + Date.now()); }, 3000);
+</script>
+</body>
+</html>

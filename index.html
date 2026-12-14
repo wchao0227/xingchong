@@ -4601,7 +4601,7 @@ function viewParentMore(){
 
     <div class="muted" style="margin-top:6px;">回到刚装好的样子：名字恢复默认、任务与奖励清空、宠物全部退回图鉴。验证码、领养上限、换宠费用保留。</div>
     <div class="muted" style="margin-top:6px;">两者都会把云端 data.json 一起清空（其它设备下次打开也是空的），清空前建议先「导出备份」。</div>
-    <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v0.9 · 2026-12-13 更新<br>三端同一份数据，一端改动其余自动更新 · 桌面图标点开即进</div>
+    <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v0.9 · 2026-12-14 更新<br>三端同一份数据，一端改动其余自动更新 · 桌面图标点开即进</div>
   </div>`;
 }
 /* ---------- 本周学习报告 ---------- */
@@ -5379,11 +5379,13 @@ document.addEventListener('dblclick', e=>{
     const sp=(e.target && e.target.closest) ? e.target.closest('.sp[data-spdrag]') : null;
     if(!sp) return;
     if(e.target.closest('button,a,input,select,textarea')) return;
-    st={el:sp, id:sp.dataset.id, x0:e.clientX, y0:e.clientY, active:false, t:0};
+    st={el:sp, id:sp.dataset.id, x0:e.clientX, y0:e.clientY, pid:e.pointerId, active:false, t:0};
     st.t=setTimeout(function(){
       if(!st || !st.el) return;
       st.active=true;
       st.el.classList.add('drag');
+      /* 抓住指针 + 锁住触摸滚动：平板上长按后往下拖，页面不会跟着滚 */
+      try{ if(st.el.setPointerCapture && st.pid!=null) st.el.setPointerCapture(st.pid); }catch(err){}
       const at=document.getElementById('petAtlas'); if(at) at.classList.add('dragging');
       try{ if(navigator.vibrate) navigator.vibrate(18); }catch(err){}
     },350);
@@ -5402,6 +5404,10 @@ document.addEventListener('dblclick', e=>{
       const after=e.clientX > rect.left + rect.width/2;
       over.parentNode.insertBefore(st.el, after ? over.nextSibling : over);
     }
+  }, {passive:false});
+  /* 拖动中锁死触摸滚动（部分浏览器 touch-action 动态切 ineffective，用 touchmove 兜底） */
+  document.addEventListener('touchmove', function(e){
+    if(st && st.active){ if(e.cancelable) e.preventDefault(); }
   }, {passive:false});
   document.addEventListener('pointerup', endDrag, {passive:true});
   document.addEventListener('pointercancel', endDrag, {passive:true});

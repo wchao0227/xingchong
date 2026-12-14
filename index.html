@@ -433,6 +433,11 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .sp.lock .e{filter:grayscale(1);}
 .sp.lock .ei{filter:grayscale(1) brightness(1.1) opacity(.42);}
 .sp.cur{outline:2px solid var(--accent);}
+/* 长按拖动排序（v14）：卡片可按住拖动换位；拖动中放大浮起，父容器禁用滚动 */
+.sp{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
+.sp.drag{position:relative;z-index:9;transform:scale(1.06);box-shadow:0 12px 26px rgba(80,60,40,.22);opacity:.95;}
+.atlas.dragging{touch-action:none;}
+.atlas.dragging .sp{transition:transform .16s ease;}
 
 /* ---------- 日历 ---------- */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px;}
@@ -2623,7 +2628,7 @@ function seed(){
   DB.pin=String(DB.pin);
   if(!DB.child || !DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
   ['tasks','instances','ledger','pets','touches'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
-  if(!DB.activePet && DB.pets.length) DB.activePet=DB.pets[0].id;
+  if((!DB.activePet || !DB.pets.some(p=>p.id===DB.activePet)) && DB.pets.length) DB.activePet=DB.pets[0].id;
   if(DB._lastUp===undefined) DB._lastUp=0;
   if(!DB.petLimit || DB.petLimit<1) DB.petLimit=3;
   if(DB.swapCost===undefined||DB.swapCost===null||isNaN(Number(DB.swapCost))) DB.swapCost=30;
@@ -3973,20 +3978,14 @@ function viewPet(){
   </div>
   <div class="colR">
   <h3>我的宠物 (${DB.pets.length})</h3>
-  <div class="tipbar">想换着养：点下面另一只就是更换宠物${Number(DB.swapCost)>0?'，每次花 '+Number(DB.swapCost)+' 分（家长可改）':'，不花积分'}。</div>
-  <div class="atlas">
+  <div class="tipbar">想换着养：点下面另一只就是更换宠物${Number(DB.swapCost)>0?'，每次花 '+Number(DB.swapCost)+' 分（家长可改）':'，不花积分'}。按住任意一只拖到别的位置，可以调整前后顺序，排第一的那只就是默认展示的。</div>
+  <div class="atlas" id="petAtlas">
     ${DB.pets.map(p=>{const sp=SP(p.speciesId);const s=54+LEVEL_SCALE[p.level-1]*12;
-      return `<div class="sp ${p.id===DB.activePet?'cur':''}" data-act="usepet" data-id="${p.id}">
+      return `<div class="sp ${p.id===DB.activePet?'cur':''}" data-act="usepet" data-id="${p.id}" data-spdrag="1"${DB.pets.length>1?' title="按住可拖动排序"':''}>
       <img class="ei" src="${lvImg(sp,p.level)}" data-fb="${sp.img}"
         onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async"
         alt="${esc(sp.name)}" style="width:${s}px;height:${s}px" draggable="false">
       <div class="nm">${esc(petLabel(p))}</div><div class="lv">Lv${p.level} · ${LEVEL_NAME[p.level-1]}</div>
-      <div style="text-align:center;margin-top:2px"><button type="button" class="mini del" data-act="delpet" data-id="${p.id}" title="删除这只（要家长验证码）">✕</button></div>
-      ${DB.pets.length>1?`<div class="spord">
-        <button type="button" class="mini" data-act="movepet" data-id="${p.id}" data-d="-1" title="上移">↑</button>
-        <button type="button" class="mini" data-act="movepet" data-id="${p.id}" data-d="1" title="下移">↓</button>
-        <button type="button" class="mini" data-act="firstpet" data-id="${p.id}" title="设为首只">★</button>
-      </div>`:''}
     </div>`;}).join('')}
     <div class="sp" data-act="go" data-to="#child/pet/atlas" style="display:flex;flex-direction:column;justify-content:center;">
       <div class="e" style="color:var(--ink3)">＋</div><div class="nm">去领养</div>
@@ -5342,6 +5341,76 @@ document.addEventListener('dblclick', e=>{
   petSay('转圈给你看～'); sfx('happy'); logTouch();
 });
 
+/* ============ 宠物卡片：长按拖动排序 ============
+   点一下＝切换宠物；按住 0.35 秒进入拖动，拖到别的位置即换序。
+   松手后按 DOM 实际顺序重排 DB.pets，并把第一只设为默认展示（不扣换宠分）。
+   卡片上不再放 ↑ ↓ ★ ✕ 按钮，删除移到家长端设置里。 */
+(function(){
+  let st=null;
+  const clearT=()=>{ if(st&&st.t){ clearTimeout(st.t); st.t=0; } };
+  const endDrag=()=>{
+    if(!st) return;
+    clearT();
+    if(st.active){
+      const atlas=document.getElementById('petAtlas');
+      if(atlas){
+        atlas.classList.remove('dragging');
+        const ids=Array.from(atlas.querySelectorAll('.sp[data-spdrag]')).map(e=>e.dataset.id);
+        const oldIds=(DB.pets||[]).map(p=>p.id);
+        if(ids.length && ids.join(',')!==oldIds.join(',')){
+          const byId={}; (DB.pets||[]).forEach(p=>{ byId[p.id]=p; });
+          const next=ids.map(i=>byId[i]).filter(Boolean);
+          if(next.length===oldIds.length){
+            DB.pets=next;
+            if(DB.pets[0]) DB.activePet=DB.pets[0].id;   /* 第一只＝默认展示 */
+            save();
+          }
+        }
+      }
+      if(st.el) st.el.classList.remove('drag');
+      window._spNoClick=1;
+      try{ toast('顺序已保存，第一只就是默认展示'); }catch(e){}
+      render();
+    }
+    st=null;
+  };
+  document.addEventListener('pointerdown', function(e){
+    if(e.button!==0 && e.button!==undefined) return;
+    const sp=(e.target && e.target.closest) ? e.target.closest('.sp[data-spdrag]') : null;
+    if(!sp) return;
+    if(e.target.closest('button,a,input,select,textarea')) return;
+    st={el:sp, id:sp.dataset.id, x0:e.clientX, y0:e.clientY, active:false, t:0};
+    st.t=setTimeout(function(){
+      if(!st || !st.el) return;
+      st.active=true;
+      st.el.classList.add('drag');
+      const at=document.getElementById('petAtlas'); if(at) at.classList.add('dragging');
+      try{ if(navigator.vibrate) navigator.vibrate(18); }catch(err){}
+    },350);
+  }, {passive:true});
+  document.addEventListener('pointermove', function(e){
+    if(!st) return;
+    if(!st.active){
+      if(Math.abs(e.clientX-st.x0)>12 || Math.abs(e.clientY-st.y0)>12){ clearT(); st=null; }
+      return;
+    }
+    e.preventDefault();
+    const el=document.elementFromPoint(e.clientX, e.clientY);
+    const over=(el && el.closest) ? el.closest('.sp[data-spdrag]') : null;
+    if(over && over!==st.el && over.parentNode===st.el.parentNode){
+      const rect=over.getBoundingClientRect();
+      const after=e.clientX > rect.left + rect.width/2;
+      over.parentNode.insertBefore(st.el, after ? over.nextSibling : over);
+    }
+  }, {passive:false});
+  document.addEventListener('pointerup', endDrag, {passive:true});
+  document.addEventListener('pointercancel', endDrag, {passive:true});
+  window.addEventListener('blur', endDrag);
+  /* 拖动结束后吞掉紧随其后的 click，避免误以为点了一下要换宠物 */
+  document.addEventListener('click', function(e){
+    if(window._spNoClick){ window._spNoClick=0; e.preventDefault(); e.stopPropagation(); }
+  }, true);
+})();
 document.addEventListener('click', e=>{
   const el=e.target.closest('[data-act]'); if(!el) return;
   const act=el.dataset.act, id=el.dataset.id, to=el.dataset.to;

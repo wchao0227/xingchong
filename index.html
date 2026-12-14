@@ -433,6 +433,12 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .sp.lock .e{filter:grayscale(1);}
 .sp.lock .ei{filter:grayscale(1) brightness(1.1) opacity(.42);}
 .sp.cur{outline:2px solid var(--accent);}
+/* 家长端「已领养的宠物」：同样的长按拖动排序 */
+.sprows{display:block;}
+.sprow{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:12px;}
+.sprow.drag{position:relative;z-index:9;transform:scale(1.01);box-shadow:0 8px 20px rgba(80,60,40,.18);background:rgba(255,255,255,.86);}
+.sprows.dragging{touch-action:none;}
+.sprows.dragging .sprow{transition:transform .16s ease, box-shadow .16s ease;}
 /* 长按拖动排序（v14）：卡片可按住拖动换位；拖动中放大浮起，父容器禁用滚动 */
 .sp{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
 .sp.drag{position:relative;z-index:9;transform:scale(1.06);box-shadow:0 12px 26px rgba(80,60,40,.22);opacity:.95;}
@@ -3979,11 +3985,11 @@ function viewPet(){
   <div class="colR">
   <h3>我的宠物 (${DB.pets.length})</h3>
   <div class="tipbar">想换着养：点下面另一只就是更换宠物${Number(DB.swapCost)>0?'，每次花 '+Number(DB.swapCost)+' 分（家长可改）':'，不花积分'}。按住任意一只拖到别的位置，可以调整前后顺序，排第一的那只就是默认展示的。</div>
-  <div class="atlas" id="petAtlas">
+  <div class="atlas" id="petAtlas" data-ordergroup="1">
     ${DB.pets.map(p=>{const sp=SP(p.speciesId);const s=54+LEVEL_SCALE[p.level-1]*12;
       return `<div class="sp ${p.id===DB.activePet?'cur':''}" data-act="usepet" data-id="${p.id}" data-spdrag="1"${DB.pets.length>1?' title="按住可拖动排序"':''}>
       <img class="ei" src="${lvImg(sp,p.level)}" data-fb="${sp.img}"
-        onerror="this.onerror=null;this.src=this.dataset.fb" loading="lazy" decoding="async"
+        onerror="this.onerror=null;this.src=this.dataset.fb" decoding="async" fetchpriority="high"
         alt="${esc(sp.name)}" style="width:${s}px;height:${s}px" draggable="false">
       <div class="nm">${esc(petLabel(p))}</div><div class="lv">Lv${p.level} · ${LEVEL_NAME[p.level-1]}</div>
     </div>`;}).join('')}
@@ -4442,16 +4448,15 @@ function viewParentMore(){
       </span></div>
     <div class="muted" style="margin-top:6px;">当前已领养 ${DB.pets.length} 只。默认 3 只，1~50 可调；调低不会收走已领养的宠物，只是不许再新增。</div>
     <div class="hr"></div>
-    <div class="between"><span>已领养的宠物</span><span class="muted" style="font-size:12px">★ 设为首只 · ✕ 删除</span></div>
-    ${(DB.pets||[]).map((p,idx)=>`<div class="between" style="margin-top:10px;gap:8px;">
-      <span style="flex:1;min-width:0;font-size:14px;">${idx===0?'📌 ':''}${esc(petLabel(p))} <span class="muted">Lv${p.level}</span></span>
+    <div class="between"><span>已领养的宠物</span><span class="muted" style="font-size:12px">按住拖动排序 · ✕ 删除</span></div>
+    <div class="sprows" data-ordergroup="1">
+    ${(DB.pets||[]).map((p,idx)=>`<div class="sprow between" data-spdrag="1" data-id="${p.id}" style="margin-top:10px;gap:8px;">
+      <span style="flex:1;min-width:0;font-size:14px;"><span class="muted" style="display:inline-block;width:22px;">${idx===0?'📌':'⠿'}</span>${esc(petLabel(p))} <span class="muted">Lv${p.level}</span></span>
       <span style="display:flex;gap:6px;">
-        <button class="btn sm ghost" data-act="movepet" data-id="${p.id}" data-d="-1" title="上移">↑</button>
-        <button class="btn sm ghost" data-act="movepet" data-id="${p.id}" data-d="1" title="下移">↓</button>
-        <button class="btn sm ghost" data-act="firstpet" data-id="${p.id}" title="设为首只">★</button>
         <button class="btn sm ghost" data-act="delpet" data-id="${p.id}" title="删除" style="color:#C0392B">✕</button>
       </span></div>`).join('') || '<div class="muted" style="margin-top:8px;">还没有领养宠物</div>'}
-    <div class="muted" style="margin-top:10px;">第一只（📌）就是桌面图标用的那只。删除需要家长验证码，它已投入的积分不退回，别的宠物不受影响。</div>
+    </div>
+    <div class="muted" style="margin-top:10px;">按住任意一只拖到别的位置就能调顺序，排第一（📌）的就是桌面图标用的那只。删除需要家长验证码，它已投入的积分不退回，别的宠物不受影响。</div>
     <div class="between"><span>形象</span>
       <span class="row" style="gap:6px">
         <button class="btn sm ghost" data-act="petwall">🖼 立绘预览墙</button>
@@ -5341,21 +5346,22 @@ document.addEventListener('dblclick', e=>{
   petSay('转圈给你看～'); sfx('happy'); logTouch();
 });
 
-/* ============ 宠物卡片：长按拖动排序 ============
+/* ============ 长按拖动排序（孩子端宠物卡 / 家长端宠物列表通用） ============
    点一下＝切换宠物；按住 0.35 秒进入拖动，拖到别的位置即换序。
-   松手后按 DOM 实际顺序重排 DB.pets，并把第一只设为默认展示（不扣换宠分）。
-   卡片上不再放 ↑ ↓ ★ ✕ 按钮，删除移到家长端设置里。 */
+   带 data-spdrag 的元素都可拖，顺序以最近的 [data-ordergroup] 容器为准。
+   松手后卡片先回弹 150ms，再按 DOM 实际顺序重排 DB.pets，第一只设为默认展示（不扣换宠分）。 */
 (function(){
   let st=null;
   const clearT=()=>{ if(st&&st.t){ clearTimeout(st.t); st.t=0; } };
+  const grpOf=el=> (el && el.closest) ? el.closest('[data-ordergroup]') : null;
   const endDrag=()=>{
     if(!st) return;
     clearT();
     if(st.active){
-      const atlas=document.getElementById('petAtlas');
-      if(atlas){
-        atlas.classList.remove('dragging');
-        const ids=Array.from(atlas.querySelectorAll('.sp[data-spdrag]')).map(e=>e.dataset.id);
+      const g=grpOf(st.el);
+      let changed=false;
+      if(g){
+        const ids=Array.from(g.querySelectorAll('[data-spdrag]')).map(e=>e.dataset.id);
         const oldIds=(DB.pets||[]).map(p=>p.id);
         if(ids.length && ids.join(',')!==oldIds.join(',')){
           const byId={}; (DB.pets||[]).forEach(p=>{ byId[p.id]=p; });
@@ -5363,20 +5369,23 @@ document.addEventListener('dblclick', e=>{
           if(next.length===oldIds.length){
             DB.pets=next;
             if(DB.pets[0]) DB.activePet=DB.pets[0].id;   /* 第一只＝默认展示 */
-            save();
+            save(); changed=true;
           }
         }
       }
-      if(st.el) st.el.classList.remove('drag');
+      if(st.el) st.el.classList.remove('drag');        /* 先缩回原位，150ms 回弹 */
       window._spNoClick=1;
-      try{ toast('顺序已保存，第一只就是默认展示'); }catch(e){}
-      render();
+      setTimeout(function(){
+        Array.from(document.querySelectorAll('[data-ordergroup]')).forEach(x=>x.classList.remove('dragging'));
+        if(changed){ try{ toast('顺序已保存，第一只就是默认展示'); }catch(e){} }
+        render();
+      }, 165);
     }
     st=null;
   };
   document.addEventListener('pointerdown', function(e){
     if(e.button!==0 && e.button!==undefined) return;
-    const sp=(e.target && e.target.closest) ? e.target.closest('.sp[data-spdrag]') : null;
+    const sp=(e.target && e.target.closest) ? e.target.closest('[data-spdrag]') : null;
     if(!sp) return;
     if(e.target.closest('button,a,input,select,textarea')) return;
     st={el:sp, id:sp.dataset.id, x0:e.clientX, y0:e.clientY, pid:e.pointerId, active:false, t:0};
@@ -5386,7 +5395,7 @@ document.addEventListener('dblclick', e=>{
       st.el.classList.add('drag');
       /* 抓住指针 + 锁住触摸滚动：平板上长按后往下拖，页面不会跟着滚 */
       try{ if(st.el.setPointerCapture && st.pid!=null) st.el.setPointerCapture(st.pid); }catch(err){}
-      const at=document.getElementById('petAtlas'); if(at) at.classList.add('dragging');
+      const g=grpOf(st.el); if(g) g.classList.add('dragging');
       try{ if(navigator.vibrate) navigator.vibrate(18); }catch(err){}
     },350);
   }, {passive:true});
@@ -5398,14 +5407,16 @@ document.addEventListener('dblclick', e=>{
     }
     e.preventDefault();
     const el=document.elementFromPoint(e.clientX, e.clientY);
-    const over=(el && el.closest) ? el.closest('.sp[data-spdrag]') : null;
+    const over=(el && el.closest) ? el.closest('[data-spdrag]') : null;
     if(over && over!==st.el && over.parentNode===st.el.parentNode){
       const rect=over.getBoundingClientRect();
-      const after=e.clientX > rect.left + rect.width/2;
+      /* 竖长的行按上下半判定，方形卡片按左右半判定 */
+      const vertical=rect.height > rect.width * 1.05;
+      const after = vertical ? (e.clientY > rect.top + rect.height/2) : (e.clientX > rect.left + rect.width/2);
       over.parentNode.insertBefore(st.el, after ? over.nextSibling : over);
     }
   }, {passive:false});
-  /* 拖动中锁死触摸滚动（部分浏览器 touch-action 动态切 ineffective，用 touchmove 兜底） */
+  /* 拖动中锁死触摸滚动（部分浏览器 touch-action 动态切无效，用 touchmove 兜底） */
   document.addEventListener('touchmove', function(e){
     if(st && st.active){ if(e.cancelable) e.preventDefault(); }
   }, {passive:false});

@@ -2308,7 +2308,7 @@ const ANCHOR={
 /* 每级一个独立形态图：pets/xxx_l1.png … _l8.png；某级图还没做时自动回退基础图 */
 /* 有 8 级图的物种用分级图；没有的直接用基础图，绝不去请求一个不存在的路径 */
 /* 建议2：分级立绘同时发布 webp 与 png 双格式，支持 webp 的浏览器优先用 webp（再省约 40% 流量） */
-const HAS_HD = new Set([]);  /* 已升级 512 高清的宠物 base，确认后填入 */
+const HAS_HD = new Set([]);  /* 预留位（v10 定性）：50 只已全部为 512 单尺寸，不再有 256→512 混用，本分支暂无使用场景；保留空 Set 以兼容 imgWarm / petCard 既有调用路径，删除需同步改这两处 */
 const FORMS_WEBP = (function(){
   try{ const c=document.createElement('canvas'); c.width=c.height=1;
     return String(c.toDataURL('image/webp')).indexOf('data:image/webp')===0; }catch(e){ return false; }

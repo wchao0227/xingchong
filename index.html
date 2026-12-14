@@ -2060,6 +2060,18 @@ async function imgCacheClean(){
     await Promise.all(ks.map(k=> (k.indexOf('xingchong-pets-')===0 && k!==IMG_CACHE)? caches.delete(k):null));
   }catch(e){}
 }
+/* 只清「宠物图」缓存桶，页面缓存和已装到桌面的壳都不动 —— 图显示旧了用这个，比整站重建轻得多 */
+async function imgBucketDrop(){
+  if(!('caches' in window)) return 0;
+  let n=0;
+  try{
+    const ks=await caches.keys();
+    for(const k of ks){
+      if(k.indexOf('xingchong-pets-')===0){ await caches.delete(k); n++; }
+    }
+  }catch(e){}
+  return n;
+}
 async function primeBlobs(silent){
   if(!('caches' in window)) return 0;
   try{
@@ -4573,6 +4585,7 @@ function viewParentMore(){
     <div class="muted" style="margin-top:4px;">左边是云端素材版本（manifest 的 imgVer），右边是本页代码版本。三端显示对不上号，说明那台设备还在吃旧缓存：点下面按钮重建一次即可，不用重装，也不影响孩子的宠物和积分。</div>
     <div class="between" style="margin-top:8px;"><span>本机图片缓存桶</span><b id="bucketBadge" style="font-size:12px;color:var(--mint-t)">${IMG_CACHE}</b></div>
     <div class="muted" style="margin-top:4px;">这台设备实际在用的缓存桶名，跟着 manifest 的 imgVer 走。它比上面低（比如还是 v1 而上头是 v17），就是这台的同步没到，重开一次或点下面按钮。</div>
+    <button class="btn ghost block" data-act="imgbucket" style="margin-top:8px;">🧹 只清图片缓存（页面不动）</button>
     <button class="btn pri block" data-act="imgcache" style="margin-top:8px;">🔄 更新素材到 v${IMG_V}（重建缓存）</button>
     <div class="hr"></div>
     <button class="btn ghost block" data-act="devclear">清空设备记录</button>
@@ -5814,6 +5827,16 @@ document.addEventListener('click', e=>{
         okText:'立即重建',
         next:()=>{ hardRebuild(); }};
       render(); break;
+    }
+    case 'imgbucket': {
+      toast('正在清空图片缓存…');
+      imgBucketDrop().then(n=>{
+        IMG_VER=IMG_V; IMG_CACHE='xingchong-pets-v'+IMG_V;
+        toast(n?('已清空 '+n+' 个图片桶，正在按 v'+IMG_V+' 重新下载'):'本来就没有图片缓存，直接按 v'+IMG_V+' 拉一次');
+        try{ paintVerBadge(); }catch(e){}
+        try{ initImgCache(); }catch(e){}
+      }).catch(()=>toast('清空失败，稍后再试'));
+      break;
     }
     case 'atlasfam': { UI.atlasFam=el.dataset.fam||'全部'; render(); break; }
     case 'atlassort': { UI.atlasSort=el.dataset.s||''; render(); break; }

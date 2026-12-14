@@ -2013,8 +2013,11 @@ for(const k in IMG_URL) IMG_URL[k] = 'pets/' + k + '.png';
 /* ===== 宠物图片：本机缓存 + 版本号 =====
    第一次把 144 张图全部存进本机（Cache Storage），之后打开页面 0 次网络请求；
    换图片时把 IMG_VER 改一下，旧缓存自动清掉、按新版本重新拉取。 */
-let IMG_VER = '1';
-let IMG_CACHE = 'xingchong-pets-v' + IMG_VER;
+/* 运行时的素材版本：初始直接取编译期常量 IMG_V，打开页面第一帧就显示对，
+   之后 syncImgVer() 拿到 manifest.imgVer 若不同再覆盖。别再用 '1' 起步——
+   那会让家长端「本机图片缓存桶」先闪一下 v1，被误判成"同步没到"。 */
+let IMG_VER = IMG_V;
+let IMG_CACHE = 'xingchong-pets-v' + IMG_V;
 let IMG_BLOB = {};
 let IMG_CACHE_N = 0;
 function imgBlobReady(){ return IMG_CACHE_N || Object.keys(IMG_BLOB).length; }
@@ -5832,7 +5835,7 @@ document.addEventListener('click', e=>{
       toast('正在清空图片缓存…');
       imgBucketDrop().then(n=>{
         IMG_VER=IMG_V; IMG_CACHE='xingchong-pets-v'+IMG_V;
-        toast(n?('已清空 '+n+' 个图片桶，正在按 v'+IMG_V+' 重新下载'):'本来就没有图片缓存，直接按 v'+IMG_V+' 拉一次');
+        toast(n?('已清空 '+n+' 个图片桶，之后按需重新加载（不会一次性重下全部）'):'本来就没有图片缓存，按需拉一次即可');
         try{ paintVerBadge(); }catch(e){}
         try{ initImgCache(); }catch(e){}
       }).catch(()=>toast('清空失败，稍后再试'));

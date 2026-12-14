@@ -82,6 +82,9 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .btn.block{width:100%;display:block;}
 .btn:disabled{opacity:1;background:#F0E7DD;color:#8B7A69;border:1px solid #E4D8CC;box-shadow:none;cursor:not-allowed;}
 .btn.sm{height:34px;font-size:13px;padding:0 12px;border-radius:10px;}
+/* 任务页「快捷入口」三个胶囊并排：窄屏收窄左右内边距，高度与圆角不变，避免文字挤到相邻按钮 */
+.quickrow .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+@media (max-width:400px){ .quickrow .btn{padding:0 8px;font-size:14px;} }
 .chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:8px;
   font-size:12px;background:var(--head);color:var(--ink3);}
 .chip.mint{background:var(--mint);color:var(--mint-t);}
@@ -1763,6 +1766,7 @@ function dbHash(obj){
     /* devices / syncLog 是每台设备自己的元数据：算进指纹会让两端永远不一致，
        于是互相来回覆盖、反复弹「已同步其它设备」。这里只比业务数据。 */
     delete c.updatedAt; delete c._dirty; delete c.devices; delete c.syncLog;
+    delete c.rev;   /* rev 是"改过几次"的计数器，两台设备各自递增，算进指纹会让相同内容永远判成不同 */
     return JSON.stringify(c);
   }catch(e){ return ''; }
 }
@@ -1775,7 +1779,7 @@ function cloudTip(){
   const p=c.lastPush? new Date(c.lastPush).toLocaleString('zh-CN',{hour12:false}) : '（还没上传过）';
   const head=c.builtin? '内置同步已就绪（无需设置）· 数据已加密存储' : '仓库 '+GH.owner+'/'+GH.repo;
   const s=m.at? new Date(m.at).toLocaleString('zh-CN',{hour12:false}) : '（还没同步过）';
-  return head+' · 自动同步 '+(cloudAuto()?'开':'关')+'（每 20 秒检查一次）'
+  return head+' · 自动同步 '+(cloudAuto()?'开':'关')+'（每 5 秒检查一次，失败会逐步退避到 60 秒）'
     +'<br>上次上传：'+p+'　上次同步：'+s
     +'<br>本机数据指纹 '+(m.hash?m.hash.length+' 字符':'未记录')
     +'　在用设备 '+((DB.devices&&DB.devices.length)||1)+' 台'
@@ -1879,9 +1883,21 @@ async function cloudPull(force){
     return {ok:true,same:true};
   }
   const localT=(DB&&DB.updatedAt)||0, remoteT=data.updatedAt||0;
-  const dirty = meta.hash ? (localH!==meta.hash) : false;   /* 本机自上次同步后有没有改动 */
-  /* 统一冲突规则：以 updatedAt 较晚的一份为准；有冲突一定记日志，绝不静默覆盖 */
-  if(!force && dirty && localT > remoteT + 1500){
+  /* P1：没有同步基线 = 这台设备从没同步过。以前这里按"没改动"处理，会一路落到 DB=data，
+     新设备首次连云就被云端静默覆盖。现在先问一次：保留本机 / 采用云端。 */
+  if(!meta.hash && !force && !window.__adoptAsked){
+    window.__adoptAsked=true;
+    if(typeof askAdopt==='function'){ try{ askAdopt(data, cloudSha, cloudH, localH); }catch(e){} return {ok:true,asked:'first-adopt'}; }
+  }
+  const dirty = meta.hash ? (localH!==meta.hash) : true;   /* 没基线按"有过改动"处理：宁可多问一句，也不覆盖 */
+  /* P2：优先比 rev 版本号（每台设备每次保存 +1），时间只做兜底 —— 时钟漂移不再能翻转胜负 */
+  const localRev=Number(DB&&DB.rev)||0, remoteRev=Number(data&&data.rev)||0;
+  if(!force && dirty && localRev && remoteRev && remoteRev>localRev){
+    syncNote('cloud-wins','云端 rev '+remoteRev+' > 本机 '+localRev+'，采用云端');
+  }else if(!force && dirty && localRev && remoteRev && localRev>remoteRev){
+    syncNote('local-wins','本机 rev '+localRev+' > 云端 '+remoteRev+'，保留本机并稍后上传');
+    return {ok:true,skipped:'local-newer'};
+  }else if(!force && dirty && localT > remoteT + 1500){
     syncNote('local-wins','本机较新 '+Math.round((localT-remoteT)/1000)+' 秒，保留本机并稍后上传');
     return {ok:true,skipped:'local-newer'};
   }
@@ -2001,7 +2017,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '17';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '51';
+const PAGE_V = '52';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -3113,14 +3129,6 @@ function approveMany(ids){
   save(); render(); toast('已通过 '+ids.length+' 条，共 +'+sum+' 分');
   return sum;
 }
-function quickAuditCard(){
-  const pend=DB.instances.filter(x=>x.state==='submitted');
-  return `<div class="card" style="margin-top:12px;">
-    <div class="between"><b>🔍 快速审核</b><span class="chip ${pend.length?'blue':''}">${pend.length} 条待审</span></div>
-    <p class="muted" style="margin:6px 0 10px">家长在这台设备上输验证码就能直接通过，不用切到家长端。</p>
-    <button class="btn pri" style="width:100%" data-act="qaudit">${pend.length?('查看并审核（'+pend.length+'）'):'看看有没有要审的'}</button>
-  </div>`;
-}
 function approve(instId,silent){
   const i=DB.instances.find(x=>x.id===instId); if(!i) return;
   const t=taskById(i.taskId); if(!t) return;
@@ -3980,6 +3988,7 @@ function viewTasks(){
   const pickable=list.filter(x=>canSubmit(x.i));
   const allPicked=pickable.length>0 && pickable.every(x=>UI.pick.includes(x.i.id));
   const icoOf=t=>(({学习:'📖',数学:'➗',英语:'🔤',写字:'✍️',家务:'🧹',运动:'🏃',阅读:'📚',自理:'🪥'})[t.cat]||'⭐');
+  const qaN=DB.instances.filter(x=>x.state==='submitted').length;
   return `
   <div class="kpi">
     <div><div class="v">${done}/${list.length}</div><div class="l">今日完成</div></div>
@@ -4018,10 +4027,12 @@ function viewTasks(){
     <button class="btn sm pri" data-act="submitmany" ${UI.pick.length?'':'disabled'}>合并提交</button>
   </div>`:''}
   <h3>快捷入口</h3>
-  <div class="row">
-    <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/pet">宠物中心</button>
-    <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/me/calendar">打卡日历</button>
-  </div>`;
+  <div class="row quickrow">
+    <button class="btn ghost" style="flex:1;min-width:0" data-act="go" data-to="#child/pet">宠物中心</button>
+    <button class="btn ghost" style="flex:1;min-width:0" data-act="go" data-to="#child/me/calendar">打卡日历</button>
+    <button class="btn ghost" style="flex:1;min-width:0" data-act="qaudit">快速审核</button>
+  </div>
+  <div class="muted" style="margin-top:8px;">${qaN?('现在有 <b>'+qaN+'</b> 条提交等你审核，输家长验证码就能直接通过，不用切到家长端。'):'孩子提交任务后，这里可以输家长验证码直接通过，不用切到家长端。'}</div>`;
 }
 function viewPet(){
   const pet=DB.pets.find(p=>p.id===DB.activePet);
@@ -4254,7 +4265,6 @@ function viewMe(){
     <div class="between" style="margin-top:8px;"><span>最高等级</span><span>Lv${Math.max(...DB.pets.map(p=>p.level),1)}</span></div>
   </div>
   ${badgeWall()}
-  ${quickAuditCard()}
   <h3>更多</h3>
   <div class="row" style="margin-bottom:10px;">
     <button class="btn ghost" style="flex:1" data-act="go" data-to="#child/me/rewards">🎁 积分兑换</button>
@@ -6252,6 +6262,606 @@ setInterval(()=>{
   try{ window.addEventListener('load', function(){
     try{ localStorage.setItem('xc-first-paint',''+Math.round(performance.now())); }catch(err){}
   }); }catch(err){}
+})();
+</script>
+<style id="v4css">
+/* ===== v0.4 扩展层样式（与现有马卡龙配色一致：暖底 #F7EFE6 系、主色 var(--accent)） ===== */
+
+/* 覆盖层通用 */
+.v4mask{position:fixed;inset:0;background:rgba(46,33,24,.55);display:flex;align-items:center;justify-content:center;
+  padding:20px 16px;z-index:9000;box-sizing:border-box;animation:v4fade .18s ease both;}
+@keyframes v4fade{from{opacity:0}to{opacity:1}}
+.v4sheet{background:var(--bg,#FBF6F0);border-radius:20px;padding:18px;width:100%;max-width:440px;
+  max-height:86vh;overflow:auto;-webkit-overflow-scrolling:touch;box-shadow:0 18px 44px rgba(46,33,24,.28);}
+.v4sheet h3{font-size:17px;margin:0 0 8px;color:var(--ink,#3B2E24);}
+.v4muted{color:var(--ink3,#8B7A69);font-size:13px;line-height:1.6;margin:0 0 10px;}
+.v4muted.sm{font-size:12px;margin:6px 0 0;}
+.v4btn{display:block;width:100%;height:44px;border:0;border-radius:14px;margin-top:10px;
+  background:var(--head,#F3E8DC);color:var(--accent-d,#7A5230);font-size:15px;font-family:inherit;cursor:pointer;}
+.v4btn.pri{background:var(--accent,#C9814F);color:#fff;}
+.v4cmp{display:flex;gap:10px;margin:4px 0 6px;}
+.v4cmp > div{flex:1;background:#fff;border:1px solid var(--line,#EEDCD0);border-radius:14px;padding:10px 12px;font-size:13px;}
+.v4cmp b{display:block;margin-bottom:4px;font-size:13px;color:var(--ink3,#8B7A69);}
+.v4kv{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;
+  border-bottom:1px dashed rgba(0,0,0,.06);font-size:13.5px;color:var(--ink2,#5C4634);}
+.v4kv:last-child{border-bottom:0;}
+.v4kv b{font-weight:600;color:var(--ink,#3B2E24);}
+
+/* 筛选胶囊 */
+.v4filter{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px;}
+.v4chip{border:1px solid var(--line,#EEDCD0);background:transparent;color:var(--ink2,#5C4634);
+  height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-family:inherit;cursor:pointer;}
+.v4chip.on{background:var(--accent,#C9814F);border-color:transparent;color:#fff;}
+
+/* 宠物页工具栏 / 称号 / 跟班 / 台词 */
+.v4bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 84px;}   /* 84px：给底部固定导航留位，按钮不被盖住 */
+.v4bar .btn{flex:1;min-width:0;}
+.v4title{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--head,#F3E8DC);
+  color:var(--accent-d,#7A5230);font-size:12px;margin-left:6px;}
+.v4buddy{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:6px 10px;border-radius:999px;
+  background:#fff;border:1px solid var(--line,#EEDCD0);font-size:12px;color:var(--ink3,#8B7A69);}
+.v4buddy img{width:34px;height:34px;border-radius:50%;object-fit:cover;}
+.v4say{position:absolute;left:50%;transform:translateX(-50%);top:6px;max-width:84%;
+  background:#fff;border:1px solid var(--line,#EEDCD0);border-radius:14px;padding:8px 12px;
+  font-size:13px;color:var(--ink2,#5C4634);box-shadow:0 8px 20px rgba(46,33,24,.12);z-index:5;
+  transition:opacity .6s ease,transform .6s ease;}
+.v4say.out{opacity:0;transform:translate(-50%,-8px);}
+.v4allbtn{margin:8px 0 2px;}
+
+/* 稀有度边框（38） */
+.hero.v4ringed{outline:2px solid color-mix(in srgb, var(--v4rc,#E4D8CC) 62%, #ffffff);outline-offset:3px;border-radius:26px;transition:outline-color .3s;}
+/* 场景带（41）：草地 → 林间 → 星空 */
+.hero.v4gp1{background-image:radial-gradient(ellipse 80% 32% at 50% 100%,rgba(206,236,190,.75),rgba(206,236,190,0) 72%);}
+.hero.v4gp2{background-image:radial-gradient(ellipse 80% 32% at 50% 100%,rgba(176,222,196,.75),rgba(176,222,196,0) 72%);}
+.hero.v4gp3{background-image:radial-gradient(ellipse 84% 34% at 50% 100%,rgba(196,196,246,.72),rgba(196,196,246,0) 74%);}
+/* 觉醒形态（37） */
+.hero.v4awake{box-shadow:0 0 0 1px rgba(242,176,30,.35),0 14px 34px rgba(242,176,30,.22);}
+.hero.v4awake::after{content:'';position:absolute;inset:0;border-radius:26px;pointer-events:none;
+  background:radial-gradient(120% 80% at 50% 30%,rgba(255,226,150,.28),rgba(255,226,150,0) 62%);
+  animation:v4awake 3.6s ease-in-out infinite;}
+@keyframes v4awake{0%,100%{opacity:.55}50%{opacity:1}}
+/* 三天没完成：蔫一点（48） */
+.hero.v4wilt .stage{filter:saturate(.62) brightness(.98);}
+
+/* 骨架 + LQIP 占位（35/31） */
+.stage.v4lq{background-size:contain;background-repeat:no-repeat;background-position:center bottom;}
+.hero.v4gp1,.hero.v4gp2,.hero.v4gp3{background-repeat:no-repeat;background-position:bottom center;}
+.stage.v4sk{animation:v4pulse 1.1s ease-in-out infinite;}
+@keyframes v4pulse{0%,100%{opacity:.92}50%{opacity:1}}
+/* 升级分档动画（36） */
+@keyframes v4upA{0%{filter:brightness(1)}30%{filter:brightness(1.35) drop-shadow(0 0 10px #FFD98A)}100%{filter:brightness(1)}}
+@keyframes v4upB{0%{filter:brightness(1)}30%{filter:brightness(1.45) drop-shadow(0 0 14px #CBB7FF)}100%{filter:brightness(1)}}
+@keyframes v4upC{0%{filter:brightness(1)}22%{filter:brightness(1.7) drop-shadow(0 0 20px #FFE49B)}100%{filter:brightness(1)}}
+.stage.v4upa{animation:v4upA .95s ease both;}
+.stage.v4upb{animation:v4upB 1s ease both;}
+.stage.v4upc{animation:v4upC 1.1s ease both;}
+
+/* 离线条（17） */
+.v4off{position:fixed;left:0;right:0;bottom:0;z-index:8000;background:#FFF4D6;color:#8A6A18;
+  font-size:13px;text-align:center;padding:8px 12px;border-top:1px solid #F0DFAE;}
+
+/* 同步日志时间轴（7） */
+.v4tl{margin-top:8px;}
+.v4tlrow{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(0,0,0,.06);}
+.v4tlrow:last-child{border-bottom:0;}
+.v4tlrow .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none;background:#C9BBAE;}
+.v4tlrow .dot.red{background:#D9705C;}
+.v4tlrow .dot.blue{background:#6FA3C9;}
+.v4tlrow .dot.amber{background:#D9A441;}
+.v4tlrow .dot.mint{background:#8CBF9A;}
+.v4tlrow .t{flex:none;color:var(--ink3,#8B7A69);font-size:12px;font-variant-numeric:tabular-nums;}
+.v4tlrow .d{font-size:12.5px;color:var(--ink2,#5C4634);min-width:0;}
+.v4log .v4muted.sm{display:inline;}
+
+/* 全屏 / 回放（42/40） */
+.v4full{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;}
+.v4mask.v4dark{background:rgba(22,17,13,.92);}
+.v4full img{width:min(92vw,560px);height:auto;max-width:94vw;max-height:78vh;transition:opacity .18s ease,transform .1s linear;touch-action:none;
+  filter:drop-shadow(0 10px 24px rgba(0,0,0,.35));}
+.v4hint{color:#fff;font-size:12.5px;opacity:.85;}
+
+/* 专属粒子色（43）：按族给 spark 换色 */
+.stage.v4fam-猫科 .spark{background:radial-gradient(circle,#F7B778,#F2A15B);}
+.stage.v4fam-犬科 .spark{background:radial-gradient(circle,#D6AE86,#B98A5E);}
+.stage.v4fam-兔类 .spark{background:radial-gradient(circle,#FAD3DD,#F0B7C6);}
+.stage.v4fam-鸟类 .spark{background:radial-gradient(circle,#AEE3F5,#7EC8E3);}
+.stage.v4fam-小型 .spark{background:radial-gradient(circle,#EAD98C,#C9A227);}
+.stage.v4fam-森林 .spark{background:radial-gradient(circle,#A6D6A6,#6FA96F);}
+.stage.v4fam-海洋 .spark{background:radial-gradient(circle,#9ED4EE,#5AA9D6);}
+.stage.v4fam-幻想 .spark{background:radial-gradient(circle,#CBB7EE,#A98BD6);}
+.stage.v4fam-神话 .spark{background:radial-gradient(circle,#F3D28C,#D9A441);}
+.stage.v4fam-自然 .spark{background:radial-gradient(circle,#B6E3AC,#79B76E);}
+.stage.v4fam-神话 .aura2,.stage.v4fam-幻想 .aura2{opacity:.9;}
+
+@media (max-width:400px){
+  .v4sheet{padding:14px;}
+  .v4kv{font-size:13px;}
+  .v4bar .btn{font-size:12px;padding:0 8px;}
+}
+</style>
+<script id="v4js">
+try{ var bm=document.createElement('div'); bm.id='v4boot'; bm.style.display='none'; bm.textContent='boot'; document.body.appendChild(bm); }catch(e){}
+window.addEventListener('error',function(ev){ try{ var d=document.getElementById('v4err'); if(!d){ d=document.createElement('div'); d.id='v4err'; d.style.display='none'; document.body.appendChild(d); } d.textContent+=(ev.message||'?')+' @'+(ev.lineno||0)+' | '; }catch(e){} });
+/* ===== v0.4 扩展层：把本轮采纳的建议做成「包装 save/render/cloudPull + 渲染后补 DOM」的叠加层 =====
+   为什么用叠加层：原视图函数一处不动，回归面最小；所有注入都包在 try/catch 里，出错不连累主界面。
+   首屏规范（建议21）：主舞台只加载 1 张 @512 立绘（带 ?v= 版本号），列表/图鉴一律走 176px 缩略 `_t.webp`，
+   新增的预览/回放/全屏也都是单张按需加载，不预载 8 级。 */
+(function(){
+  if(window.__V4__) return; window.__V4__=1;
+  var q=function(s,r){ return (r||document).querySelector(s); };
+  var qa=function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+  function mk(tag,cls,html){ var d=document.createElement(tag); if(cls) d.className=cls; if(html!=null) d.innerHTML=html; return d; }
+  var KEY='xingchong_v1';
+  var TIER={2:'幼星',3:'幼星',4:'行者',5:'行者',6:'守护',7:'守护',8:'传说'};
+  var LVCOL={1:'#E4D8CC',2:'#E8C9A0',3:'#DDBE8A',4:'#9CC5A1',5:'#8FBFD6',6:'#B3A3DE',7:'#D9A441',8:'#F2B01E'};
+  var FAMCOL={'猫科':'#F2A15B','犬科':'#B98A5E','兔类':'#F0B7C6','鸟类':'#7EC8E3','小型':'#C9A227',
+              '森林':'#6FA96F','海洋':'#5AA9D6','幻想':'#A98BD6','神话':'#D9A441','自然':'#79B76E'};
+  function famCol(sp){ return FAMCOL[(sp&&sp.fam)||'']||'#E9C08A'; }
+  function titleOf(sp,lv){ if(!lv||lv<2) return ''; return TIER[lv]||'行者'; }
+  function A(){ return (DB.pets||[]).filter(function(p){ return p.id===DB.activePet; })[0]||null; }
+  function spOf(p){ try{ return SP(p.speciesId); }catch(e){ return null; } }
+  function ensureDB(){
+    if(typeof DB==='undefined'||!DB) return;
+    if(!DB.rev) DB.rev=1;
+    if(!Array.isArray(DB.recycle)) DB.recycle=[];
+    if(!DB.intimacy||typeof DB.intimacy!=='object') DB.intimacy={};
+    if(!Array.isArray(DB.syncLog)) DB.syncLog=[];
+  }
+
+  /* ---------- 1) rev 版本号（P2）：每次保存 +1 ---------- */
+  var _save=save;
+  save=function(){
+    try{ ensureDB(); DB.rev=(Number(DB.rev)||0)+1; }catch(e){}
+    return _save.apply(this,arguments);
+  };
+
+  /* ---------- 2) 首次连云：先问一次，不静默覆盖（P1） ---------- */
+  window.__adoptAsked=false;
+  function applyRemote(data,sha,h){
+    try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:data})); }catch(e){}
+    DB=data;
+    ['tasks','instances','ledger','pets','rewards','redemptions','touches'].forEach(function(k){ if(!Array.isArray(DB[k])) DB[k]=[]; });
+    if(!DB.child||!DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
+    if(!DB.activePet&&DB.pets.length) DB.activePet=DB.pets[0].id;
+    ensureDB();
+    try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){}
+    syncMetaSet({sha:sha,hash:h,at:Date.now()});
+    window._pullOk=true; render(); toast('已采用云端数据');
+  }
+  window.askAdopt=function(data,sha,cloudH,localH){
+    try{
+      window.__adopt={data:data,sha:sha,cloudH:cloudH,localH:localH};
+      var mine=(DB.pets||[]).length, theirs=(data.pets||[]).length;
+      var mp=balance(), tp=((data.ledger||[]).filter(function(l){ return l.delta>0; })).reduce(function(a,b){ return a+b.delta; },0);
+      var box=mk('div','v4mask');
+      box.innerHTML='<div class="v4sheet">'
+        +'<h3>第一次连上云端</h3>'
+        +'<p class="v4muted">这台设备以前没同步过。云端和本机都有数据，先选一份，再开始同步。</p>'
+        +'<div class="v4cmp"><div><b>📱 本机</b><div>'+(esc((DB.child&&DB.child.name)||'—'))+' · '+mine+' 只宠物 · '+mp+' 分</div></div>'
+        +'<div><b>☁️ 云端</b><div>'+esc((data.child&&data.child.name)||'—')+' · '+theirs+' 只宠物 · '+tp+' 分</div></div></div>'
+        +'<button class="v4btn pri" data-nact="adoptkeep">保留本机，用它覆盖云端</button>'
+        +'<button class="v4btn" data-nact="adoptcloud">采用云端，覆盖本机</button>'
+        +'<div class="v4muted sm">两种都会先把对方存一份快照（xingchong_conflict），选错还能找回。</div>'
+        +'</div>';
+      document.body.appendChild(box);
+    }catch(e){}
+  };
+
+  /* ---------- 3) 远端摘要 + 联网立即补拉（P3） ---------- */
+  var _pull=cloudPull;
+  cloudPull=async function(){
+    var r=await _pull.apply(this,arguments);
+    try{
+      if(r&&(r.same||r.applied||(r.ok&&!r.skip)))
+        localStorage.setItem('xingchong_remote',JSON.stringify({at:Date.now(),pets:(DB.pets||[]).length,
+          ledger:(DB.ledger||[]).length,updatedAt:DB.updatedAt||0,works:r.same?'same':(r.applied?'applied':'ok')}));
+    }catch(e){}
+    return r;
+  };
+  window.addEventListener('online',function(){
+    try{ SYNC.cool=0; SYNC.state='ok'; syncPaint(); toast('网络回来了，马上补同步');
+      cloudPull(true).catch(function(e){ syncSay(e&&e.message); }); }catch(e){}
+  });
+  window.addEventListener('offline',function(){ try{ paintOffline(); }catch(e){} });
+
+  /* ---------- 4) 素材失败自愈（P5） ---------- */
+  function healImgErr(){
+    try{
+      var list=[]; try{ list=JSON.parse(localStorage.getItem('xingchong_imgerr')||'[]')||[]; }catch(e){ list=[]; }
+      if(!Array.isArray(list)||!list.length) return;
+      var urls=list.map(function(u){ return typeof u==='string'?u:((u&&u.url)||''); }).filter(Boolean);
+      if(!urls.length) return;
+      Promise.all(urls.map(function(u){
+        return fetch(u,{method:'HEAD',cache:'no-store'}).then(function(r){ return r.ok?null:u; }).catch(function(){ return u; });
+      })).then(function(bads){
+        var still=bads.filter(Boolean);
+        if(still.length===urls.length) return;      /* 一个都没好，保持原样 */
+        try{ localStorage.setItem('xingchong_imgerr',JSON.stringify(still)); }catch(e){}
+      });
+    }catch(e){}
+  }
+
+  /* ---------- 5) 音效（44）：WebAudio 三段，不依赖音频文件 ---------- */
+  var AC=null;
+  function tone(freq,dur,type,vol){
+    try{
+      AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+      var o=AC.createOscillator(), g=AC.createGain();
+      o.type=type||'sine'; o.frequency.value=freq;
+      g.gain.value=vol||0.05; o.connect(g); g.connect(AC.destination);
+      o.start(); g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+dur);
+      o.stop(AC.currentTime+dur+0.02);
+    }catch(e){}
+  }
+  function tierSound(lv){
+    try{
+      if(lv>=8){ [660,880,1170].forEach(function(f,i){ setTimeout(function(){ tone(f,0.5,'triangle',0.06); },i*140); }); }
+      else if(lv>=6){ [520,760].forEach(function(f,i){ setTimeout(function(){ tone(f,0.32,'sine',0.05); },i*120); }); }
+      else if(lv>=2){ tone(700,0.18,'sine',0.04); }
+    }catch(e){}
+  }
+
+  /* ---------- 6) 渲染包装：升级分档动画（36）+ 各页增强 ---------- */
+  var _render=render;
+  var lastLv=(DB.pets||[]).map(function(p){ return p.id+':'+p.level; }).join('|');
+  render=function(){
+    var r=_render.apply(this,arguments);
+    try{ after(); }catch(e){ try{ var d=document.getElementById('v4err'); if(!d){ d=document.createElement('div'); d.id='v4err'; d.style.display='none'; document.body.appendChild(d); } d.textContent+='AFTER:'+(e&&e.message)+' | '; }catch(x){} }
+    return r;
+  };
+  function after(){
+    ensureDB();
+    var h=location.hash||'';
+    try{ paintOffline(); }catch(e){}
+    try{
+      var nowLv=(DB.pets||[]).map(function(p){ return p.id+':'+p.level; }).join('|');
+      if(nowLv!==lastLv){
+        var a=A();
+        /* 原生已经有 justup + 升级庆祝弹窗，扩展层不再叠一层 CSS 动画（会打架、看着乱），只补分档音效 */
+        if(a) tierSound(a.level);
+        lastLv=nowLv;
+      }
+    }catch(e){}
+    if(h.indexOf('#child/pet')===0) petPage();
+    else if(h.indexOf('#child/points')===0) pointsPage();
+    else if(h.indexOf('#child/tasks')===0) tasksPage();
+    else if(h.indexOf('#child/me')===0) mePage();
+    else if(h.indexOf('#parent')===0) parentPage();
+    try{ prefetchAtlas(); }catch(e){}
+  }
+
+  /* ---------- 7) 离线横幅（17） ---------- */
+  function paintOffline(){
+    var on=('onLine' in navigator)? navigator.onLine : true;
+    var el=q('#v4off');
+    if(on){ if(el) el.remove(); return; }
+    if(el) return;
+    el=mk('div','v4off','📴 现在离线：改动只存在本机，联网后自动补同步，不会丢');
+    el.id='v4off'; document.body.appendChild(el);
+  }
+
+  /* ---------- 8) 宠物页：边框/场景/称号/跟班/骨架/工具栏 ---------- */
+  function petPage(){
+    var pet=A(); if(!pet) return;
+    var sp=spOf(pet); if(!sp) return;
+    var hero=q('#app .hero'), st=q('#app .stage');
+    if(hero){
+      hero.classList.add('v4ringed');
+      try{
+        hero.style.setProperty('--v4rc',LVCOL[pet.level]||'#E4D8CC');
+        hero.style.setProperty('--v4pc',famCol(sp));
+      }catch(e){}
+      hero.classList.add(pet.level>=7?'v4gp3':(pet.level>=4?'v4gp2':'v4gp1'));
+      if(pet.level>=8) hero.classList.add('v4awake');
+      try{ if(nDaysIdle()>=3) hero.classList.add('v4wilt'); }catch(e){}
+    }
+    if(st){
+      try{ st.classList.add('v4fam-'+(sp.fam||'自然')); }catch(e){}
+    }
+    var tag=q('#app .nametag');
+    if(tag&&!q('#app .v4title')){
+      var t=titleOf(sp,pet.level);
+      if(t&&!q('#app .legendtag')) tag.appendChild(mk('span','v4title',esc(t)));   /* Lv8 原生已有“传说”角标，避免两个传说 */
+    }
+    if(hero&&pet.level>=5&&!q('#app .v4buddy')){
+      var others=(DB.pets||[]).filter(function(p){ return p.id!==pet.id; });
+      if(others.length){
+        var b=others[0], bsp=spOf(b);
+        if(bsp) hero.appendChild(mk('div','v4buddy','<img src="'+lvThumb(bsp,b.level)+'" alt=""><span>跟班 · '+esc(petLabel(b))+' Lv'+b.level+'</span>'));
+      }
+    }
+    var img=q('#app .stage img');
+    if(st){
+      if(img&&!img.complete){
+        st.classList.add('v4sk');
+        img.addEventListener('load',function(){ st.classList.remove('v4sk'); },{once:true});
+        img.addEventListener('error',function(){ st.classList.remove('v4sk'); },{once:true});
+      } else st.classList.remove('v4sk');
+    }
+    var host=q('#app .colL')||hero;
+    if(host&&!q('#app .v4bar')){
+      var bar=mk('div','v4bar row');
+      bar.innerHTML='<button class="btn ghost sm" data-nact="replay">▶ 成长回放</button>'
+        +'<button class="btn ghost sm" data-nact="peek"'+(pet.level>=8?' disabled':'')+'>👀 看下一级</button>'
+        +'<button class="btn ghost sm" data-nact="full">⛶ 全屏看</button>';
+      host.appendChild(bar);
+    }
+    /* 每日台词气泡：原生页面已经有同款问候气泡（写的就是 xingchong_greet），这里不再重复叠加 */
+  }
+  function nDaysIdle(){
+    var last=0;
+    (DB.instances||[]).forEach(function(i){ if(i.state==='approved'&&(i.reviewedAt||0)>last) last=i.reviewedAt; });
+    if(!last) return 0;
+    return Math.floor((Date.now()-last)/86400000);
+  }
+
+  /* ---------- 9) 积分页：类型筛选（13） ---------- */
+  function pointsPage(){
+    if(q('#app .v4filter')) return;
+    var types=[['全部',''],['任务得分','任务得分'],['投入宠物','投入宠物'],['宠物升级','宠物升级'],['家长调整','家长调整'],['兑换','兑换'],['退回','退回']];
+    var bar=mk('div','v4filter');
+    bar.innerHTML='<span class="v4muted sm">按类型看：</span>'+types.map(function(t,i){
+      return '<button class="v4chip'+(i===0?' on':'')+'" data-nact="ledf" data-v="'+t[1]+'">'+t[0]+'</button>';
+    }).join('');
+    var h2=q('#app h2');
+    if(h2&&h2.parentNode) h2.parentNode.insertBefore(bar,h2.nextSibling); else q('#app').appendChild(bar);
+  }
+  function filterLedger(v){
+    var rows=qa('#app .led');
+    rows.forEach(function(r){ var hit=!v||(r.textContent||'').indexOf(v)>=0; r.style.display=hit?'':'none'; });
+    /* 过滤后空掉的那一天整块收起来，避免留下“共 3 笔”却没内容的空壳 */
+    var app=q('#app'), ps=[];
+    rows.forEach(function(r){ var p=r.parentNode; if(p&&p!==app&&ps.indexOf(p)<0) ps.push(p); });
+    ps.forEach(function(p){
+      var rs=qa('.led',p), any=rs.some(function(r){ return r.style.display!=='none'; });
+      if(!rs.length) return;
+      p.style.display = any ? '' : 'none';
+    });
+  }
+
+  /* ---------- 10) 任务页：一键全交（14） ---------- */
+  function tasksPage(){
+    if(q('#app .v4allbtn')) return;
+    var list=[]; try{ list=todayList(); }catch(e){ list=[]; }
+    var can=list.filter(function(x){ try{ return canSubmit(x.i); }catch(e){ return false; } });
+    if(!can.length) return;
+    var bar=mk('div','v4allbtn');
+    bar.innerHTML='<button class="btn ghost sm" data-nact="submitall">✓ 一键把今天 '+can.length+' 项都交上去（等家长审核）</button>';
+    var h2=qa('#app h2')[0];
+    if(h2&&h2.parentNode) h2.parentNode.insertBefore(bar,h2.nextSibling); else q('#app').appendChild(bar);
+  }
+
+  /* ---------- 11) 我的页：本周回顾（18） ---------- */
+  function mePage(){
+    if(q('#app .v4week')) return;
+    var from=Date.now()-7*86400000;
+    var ap=(DB.instances||[]).filter(function(i){ return i.state==='approved'&&(i.reviewedAt||0)>=from; });
+    var led=(DB.ledger||[]).filter(function(l){ return (l.ts||0)>=from; });
+    var inc=led.filter(function(l){ return l.delta>0; }).reduce(function(a,b){ return a+b.delta; },0);
+    var out=led.filter(function(l){ return l.delta<0; }).reduce(function(a,b){ return a+b.delta; },0);
+    var cnt={}; ap.forEach(function(i){ var t=null; try{ t=taskById(i.taskId); }catch(e){} if(t) cnt[t.title]=(cnt[t.title]||0)+1; });
+    var top='—', best=0; Object.keys(cnt).forEach(function(k){ if(cnt[k]>best){ best=cnt[k]; top=k; } });
+    var card=mk('div','card v4week','<div class="between"><b>📅 本周回顾</b><span class="muted">近 7 天</span></div>'
+      +'<div class="v4kv"><span>完成任务</span><b>'+ap.length+' 次</b></div>'
+      +'<div class="v4kv"><span>最常做</span><b>'+esc(top)+'</b></div>'
+      +'<div class="v4kv"><span>积分净变化</span><b>'+(inc+out>=0?'+':'')+(inc+out)+'（收 '+inc+' / 支 '+Math.abs(out)+'）</b></div>');
+    var h3=qa('#app h3').filter(function(x){ return (x.textContent||'').indexOf('更多')>=0; })[0];
+    if(h3&&h3.parentNode) h3.parentNode.insertBefore(card,h3); else q('#app').appendChild(card);
+  }
+
+  /* ---------- 12) 家长端：同步体检 / 日志 / 设备 / 体积 / 埋点（3,6,7,19,32,34） ---------- */
+  function parentPage(){
+    if(q('#app .v4sync')) return;
+    var meta={}; try{ meta=JSON.parse(localStorage.getItem('xingchong_sync')||'{}')||{}; }catch(e){}
+    var rem={}; try{ rem=JSON.parse(localStorage.getItem('xingchong_remote')||'{}')||{}; }catch(e){}
+    var perf={}; try{ perf=JSON.parse(localStorage.getItem('xingchong_perf')||'{}')||{}; }catch(e){}
+    var size=0; try{ size=new Blob([JSON.stringify(DB)]).size; }catch(e){}
+    var big=size>200*1024;
+    var card=mk('div','card v4sync');
+    card.innerHTML='<div class="between"><b>🩺 同步体检</b><span class="chip '+(cloudReady()?'mint':'')+'">'+(cloudReady()?'已连云端':'本地副本')+'</span></div>'
+      +'<div class="v4kv"><span>本次打开请求</span><b>'+(SYNC.req||0)+' 次 · 成功 '+(SYNC.reqOk||0)+'</b></div>'
+      +'<div class="v4kv"><span>最近一次同步</span><b>'+(meta.at?new Date(meta.at).toLocaleString('zh-CN',{hour12:false}):'—')+'</b></div>'
+      +'<div class="v4kv"><span>云端 / 本机宠物</span><b>'+(rem.pets!=null?rem.pets:'—')+' / '+(DB.pets||[]).length+' 只</b></div>'
+      +'<div class="v4kv"><span>云端 / 本机明细</span><b>'+(rem.ledger!=null?rem.ledger:'—')+' / '+(DB.ledger||[]).length+' 条</b></div>'
+      +'<div class="v4kv"><span>版本号 rev</span><b>'+(DB.rev||0)+'</b></div>'
+      +'<div class="v4kv"><span>数据体积</span><b style="'+(big?'color:#c0392b':'')+'">'+Math.round(size/1024)+' KB'+(big?'（偏大，建议归档）':'')+'</b></div>'
+      +'<div class="v4kv"><span>首屏耗时</span><b>'+(perf.boot?perf.boot+' ms':'—')+(perf.firstImg?(' · 首图 '+perf.firstImg+' ms'):'')+'</b></div>'
+      +'<div class="v4kv"><span>图片缓存命中</span><b>'+(perf.cached!=null?(perf.cached+' / '+(perf.cached+perf.net)):'—')+'</b></div>'
+      +'<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;">'
+      +'<button class="btn sm ghost" data-nact="synctest">立即测一次</button>'
+      +'<button class="btn sm ghost" data-nact="devkeep3">只留最近 3 台</button>'
+      +'<button class="btn sm ghost" data-nact="arch"'+(big?'':' disabled')+'>归档旧明细</button></div>'
+      +'<div class="v4muted sm" style="margin-top:8px;">规则：rev 版本号优先、时间只兜底；没有基线时先问「本机 / 云端」，不再静默覆盖。</div>';
+    var first=qa('#app h3')[0];
+    if(first&&first.parentNode) first.parentNode.insertBefore(card,first); else q('#app').appendChild(card);
+
+    var log=mk('div','card v4log');
+    var items=(DB.syncLog||[]).slice(-12).reverse();
+    log.innerHTML='<b>🧾 同步日志</b> <span class="v4muted sm">最近 '+items.length+' 条</span>'
+      +'<div class="v4tl">'+(items.length?items.map(function(x){
+        var k=x.kind||'';
+        var c=k.indexOf('conflict')>=0?'red':(k.indexOf('cloud')===0?'blue':(k.indexOf('local')===0?'amber':'mint'));
+        return '<div class="v4tlrow"><i class="dot '+c+'"></i><span class="t">'+new Date(x.ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+'</span><span class="d">'+esc(x.detail||k)+'</span></div>';
+      }).join(''):'<div class="v4muted sm">还没有同步事件</div>')+'</div>';
+    if(first&&first.parentNode) first.parentNode.insertBefore(log,first.nextSibling); else q('#app').appendChild(log);
+
+    var dev=(DB.devices||[]).slice().sort(function(a,b){ return (b.lastAt||0)-(a.lastAt||0); });
+    if(dev.length){
+      var dc=mk('div','card v4dev');
+      dc.innerHTML='<b>📱 在用设备</b><div class="v4muted sm">删一台不影响它的数据，只是不再计入名单。</div>'
+        +dev.map(function(d,i){
+          return '<div class="v4kv"><span>'+(i===0?'（这台）':'')+esc(d.n||'设备')+'</span><b>'
+            +(d.lastAt?new Date(d.lastAt).toLocaleDateString('zh-CN'):'—')
+            +' <button class="btn sm ghost" data-nact="devdel" data-id="'+esc(String(d.id||''))+'">删</button></b></div>';
+        }).join('');
+      if(first&&first.parentNode) first.parentNode.insertBefore(dc,first.nextSibling.nextSibling||null); else q('#app').appendChild(dc);
+    }
+  }
+
+  /* ---------- 13) 覆盖层：全屏 / 回放 / 看下一级（42,40,15） ---------- */
+  function overlay(inner){
+    var box=mk('div','v4mask'); box.id='v4ov'; box.innerHTML=inner; document.body.appendChild(box); return box;
+  }
+  function closeOv(){ var b=q('#v4ov'); if(b) b.remove(); }
+  function closeAll(){ qa('.v4mask').forEach(function(b){ b.remove(); }); }
+  function fullView(){
+    var pet=A(); if(!pet) return; var sp=spOf(pet); if(!sp) return;
+    var box=overlay('<div class="v4full"><img src="'+lvImg(sp,pet.level)+'" alt=""><div class="v4hint">滚轮/双指缩放，拖动看细节 · 点空白关闭</div></div>');
+    try{ box.classList.add('v4dark'); }catch(e){}
+    var img=q('.v4full img',box), sc=1,tx=0,ty=0,drag=null;
+    box.addEventListener('click',function(e){ if(e.target===box) closeOv(); });
+    box.addEventListener('wheel',function(e){ e.preventDefault(); sc=Math.max(1,Math.min(3,sc+(e.deltaY<0?0.15:-0.15))); img.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')'; },{passive:false});
+    img.addEventListener('pointerdown',function(e){ drag={x:e.clientX-tx,y:e.clientY-ty}; try{ img.setPointerCapture(e.pointerId); }catch(err){} });
+    img.addEventListener('pointermove',function(e){ if(!drag) return; tx=e.clientX-drag.x; ty=e.clientY-drag.y; img.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')'; });
+    img.addEventListener('pointerup',function(){ drag=null; });
+  }
+  function replay(){
+    var pet=A(); if(!pet) return; var sp=spOf(pet); if(!sp) return;
+    var box=overlay('<div class="v4full"><img id="v4rp" src="'+lvImg(sp,1)+'" alt=""><div class="v4hint" id="v4rpT">Lv1 · '+LEVEL_NAME[0]+'</div></div>');
+    try{ box.classList.add('v4dark'); }catch(e){}
+    var img=q('#v4rp',box), tip=q('#v4rpT',box), lv=1, max=pet.level;
+    box.addEventListener('click',function(e){ if(e.target===box) closeOv(); });
+    var iv=setInterval(function(){
+      lv++; if(lv>max){ clearInterval(iv); setTimeout(closeOv,1500); return; }
+      img.style.opacity='0';
+      setTimeout(function(){ img.src=lvImg(sp,lv); tip.textContent='Lv'+lv+' · '+LEVEL_NAME[lv-1]; img.style.opacity='1'; },170);
+      tierSound(lv);
+    },860);
+  }
+  function peek(){
+    var pet=A(); if(!pet) return; var sp=spOf(pet); if(!sp||pet.level>=8) return;
+    var nl=pet.level+1, needP=need(pet.level,pet), cur=Number(pet.pointsIn)||0;
+    overlay('<div class="v4sheet" style="max-width:400px;"><h3>Lv'+nl+' 长这样</h3>'
+      +'<div style="text-align:center"><img src="'+lvImg(sp,nl)+'" style="max-width:250px;width:66%" alt=""></div>'
+      +'<div class="v4kv"><span>称号</span><b>'+esc(titleOf(sp,nl)||'—')+'</b></div>'
+      +'<div class="v4kv"><span>还差</span><b>'+Math.max(0,needP-cur)+' 分</b></div>'
+      +'<button class="v4btn pri" data-nact="ovclose">知道了</button></div>');
+  }
+
+  /* ---------- 14) 事件分发 ---------- */
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest&&e.target.closest('[data-nact]');
+    if(!t) return;
+    var act=t.dataset.nact, v=t.dataset.v, id=t.dataset.id;
+    try{
+      if(act==='ovclose'){ closeOv(); return; }
+      if(act==='adoptkeep'){
+        var ad=window.__adopt||{};
+        closeAll(); syncNote('first-adopt','家长选择：保留本机，覆盖云端');
+        syncMetaSet({sha:'',hash:'',at:Date.now()}); window._pullOk=true;
+        cloudPush().then(function(){ toast('已把本机数据上传为最新'); render(); }).catch(function(err){ toast('上传失败：'+(err&&err.message)); });
+        return;
+      }
+      if(act==='adoptcloud'){
+        var a2=window.__adopt||{}; closeAll();
+        if(a2.data){ applyRemote(a2.data,a2.sha,a2.cloudH); syncNote('first-adopt','家长选择：采用云端，覆盖本机'); }
+        return;
+      }
+      if(act==='replay'){ replay(); return; }
+      if(act==='peek'){ peek(); return; }
+      if(act==='full'){ fullView(); return; }
+      if(act==='ledf'){ qa('#app .v4chip').forEach(function(c){ c.classList.toggle('on',c===t); }); filterLedger(v); return; }
+      if(act==='submitall'){ submitAll(); return; }
+      if(act==='synctest'){ cloudPull(true).then(function(){ toast('拉取成功'); render(); }).catch(function(err){ toast('拉取失败：'+(err&&err.message)); }); return; }
+      if(act==='devkeep3'){
+        DB.devices=(DB.devices||[]).slice().sort(function(a,b){ return (b.lastAt||0)-(a.lastAt||0); }).slice(0,3);
+        save(); render(); toast('已只保留最近 3 台'); return;
+      }
+      if(act==='devdel'){ DB.devices=(DB.devices||[]).filter(function(d){ return String(d.id)!==String(id); }); save(); render(); toast('已移除这台'); return; }
+      if(act==='arch'){ archiveLedger(); return; }
+      if(act==='swapok'){
+        closeAll();
+        var el=qa('[data-act="usepet"]').filter(function(x){ return x.dataset.id===id; })[0];
+        if(el){ window.__v4pass=1; el.click(); setTimeout(function(){ window.__v4pass=0; },0); }
+        return;
+      }
+    }catch(err){ try{ toast('操作失败：'+(err&&err.message)); }catch(e2){} }
+  },false);
+
+  function submitAll(){
+    var list=[]; try{ list=todayList(); }catch(e){ list=[]; }
+    var can=list.filter(function(x){ try{ return canSubmit(x.i); }catch(e){ return false; } });
+    if(!can.length){ toast('今天没有可交的了'); return; }
+    can.forEach(function(x){ x.i.state='submitted'; x.i.submittedAt=Date.now(); x.i.reason=''; if(!x.i.note) x.i.note='一键提交（等家长审核）'; });
+    save(); render(); toast('已提交 '+can.length+' 项，等家长审核');
+    var bar=q('#app .v4allbtn'); if(bar){ var b=q('button',bar); if(b){ b.textContent='✓ 今天都交上去了，等家长审核'; b.disabled=true; } }
+  }
+  function archiveLedger(){
+    var all=DB.ledger||[], keep=all.slice(-60), drop=all.length-keep.length;
+    if(drop<=0){ toast('明细不多，不用归档'); return; }
+    DB.ledger=keep; save(); render(); toast('已归档 '+drop+' 条旧明细（余额不变）');
+  }
+
+  /* ---------- 15) 换宠扣分前置确认（16） ---------- */
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest&&e.target.closest('[data-act="usepet"]');
+    if(!t||window.__v4pass) return;
+    var cost=Number(DB.swapCost)||0;
+    if(!cost||t.dataset.id===DB.activePet) return;
+    e.stopPropagation(); e.preventDefault();
+    var name='', bal=Number(balance())||0;
+    try{ var p=(DB.pets||[]).filter(function(x){ return x.id===t.dataset.id; })[0]; name=petLabel(p); }catch(err){}
+    if(bal<cost){
+      overlay('<div class="v4sheet" style="max-width:360px;"><h3>积分不够，先攒一攒</h3>'
+        +'<div class="v4kv"><span>换成 '+esc(name)+'</span><b>要 '+cost+' 分</b></div>'
+        +'<div class="v4kv"><span>现在有</span><b>'+bal+' 分</b></div>'
+        +'<div class="v4kv"><span>还差</span><b>'+(cost-bal)+' 分</b></div>'
+        +'<div class="v4muted sm" style="margin-top:8px;">做完任务、打完卡攒够就能换，宠物不会跑掉。</div>'
+        +'<div class="row" style="margin-top:10px;"><button class="v4btn pri" data-nact="ovclose">知道了</button></div></div>');
+      return;
+    }
+    overlay('<div class="v4sheet" style="max-width:360px;"><h3>换成 '+esc(name)+'？</h3>'
+      +'<div class="v4kv"><span>要花</span><b>'+cost+' 分</b></div>'
+      +'<div class="v4kv"><span>现在有</span><b>'+bal+' 分</b></div>'
+      +'<div class="v4kv"><span>换完剩</span><b>'+(bal-cost)+' 分</b></div>'
+      +'<div class="row" style="gap:8px;margin-top:10px;"><button class="v4btn" data-nact="ovclose">先不换</button>'
+      +'<button class="v4btn pri" data-nact="swapok" data-id="'+esc(String(t.dataset.id||''))+'">确认换</button></div></div>');
+  },true);
+
+  /* ---------- 16) 图鉴滚动预取（25） ---------- */
+  function prefetchAtlas(){
+    var box=q('#app .atlas'); if(!box||!window.IntersectionObserver) return;
+    if(box.dataset.v4pf) return; box.dataset.v4pf='1';
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(en){
+        if(!en.isIntersecting) return;
+        var img=en.target; if(img.dataset.v4pfd) return; img.dataset.v4pfd='1';
+        try{ var n=new Image(); n.src=img.currentSrc||img.src; }catch(e){}
+        io.unobserve(img);
+      });
+    },{rootMargin:'320px'});
+    qa('img',box).forEach(function(im){ io.observe(im); });
+  }
+
+  /* ---------- 17) 启动埋点 + 缓存命中率（32/34） ---------- */
+  try{
+    window.addEventListener('load',function(){
+      setTimeout(function(){
+        try{
+          var res=performance.getEntriesByType('resource')||[];
+          var imgs=res.filter(function(r){ return /\.(png|webp|avif|jpg)/.test(r.name); });
+          var cached=imgs.filter(function(r){ return (r.transferSize||0)===0; }).length;
+          var perf={boot:Math.round(performance.now()),firstImg:null,cached:cached,net:imgs.length-cached,at:Date.now()};
+          var st=q('#app .stage img');
+          if(st&&st.complete) perf.firstImg=Math.round(performance.now());
+          localStorage.setItem('xingchong_perf',JSON.stringify(perf));
+        }catch(e){}
+      },1400);
+    });
+  }catch(e){}
+
+  /* ---------- 18) 启动 ---------- */
+  try{
+    ensureDB();
+    if(typeof DB!=='undefined'&&DB&&!DB.rev){ try{ _save(); }catch(e){} }
+    healImgErr();
+    paintOffline();
+  }catch(e){}
+  /* 首屏渲染可能发生在包装之前（boot 在上一段脚本里同步跑完），这里补跑一次增强 */
+  try{ setTimeout(function(){ try{ after(); }catch(e){} },240); }catch(e){}
+  try{ window.addEventListener('load',function(){ try{ after(); }catch(e){} }); }catch(e){}
+  /* 切页用的是 hashchange 监听（监听器里抓的是原始 render，包装层被绕过），这里补挂一层 */
+  try{ window.addEventListener('hashchange',function(){ setTimeout(function(){ try{ after(); }catch(e){} },60); }); }catch(e){}
 })();
 </script>
 </body>

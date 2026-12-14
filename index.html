@@ -2087,6 +2087,7 @@ function petFilesForCache(){
       const add=(r)=>{ if(seen.has(r)) return; seen.add(r); list.push(r); };
       add('pets/'+b+'.png');
       for(let lv=1;lv<=8;lv++) add('pets/'+b+'_l'+lv+'.webp');
+      for(let lv=1;lv<=8;lv++) add('pets/'+b+'_l'+lv+'_t.webp');
       add('pets/thumb/'+b+'.webp');
     }
   }
@@ -2383,6 +2384,11 @@ const lvImg = (sp,lv) => {
   const k = sp.base + '_l' + n;
   if(FORMS_WEBP && n>=1 && HAS_FORMS.has(sp.base)) return cdnify('pets/'+k+(AVIF_OK?'.avif':'.webp'));
   return cdnify(IMG_URL[k] || IMG_URL[sp.base] || IMG_REMOTE[k] || IMG_REMOTE[sp.base] || ('pets/'+sp.base+'.png'));
+};
+/* 卡片缩略专用：176px 的 _t.webp，走与主图同一套地址换算 */
+const lvThumb = (sp,lv) => {
+  const n = Math.min(8,Math.max(1,Math.round(lv||1)));
+  return cdnify(HAS_FORMS.has(sp.base) ? ('pets/'+sp.base+'_l'+n+'_t.webp') : ('pets/thumb/'+sp.base+'.webp'));
 };
 
 /* ===== 等级写入统一入口 applyLevel() =====
@@ -3988,7 +3994,7 @@ function viewPet(){
   <div class="atlas" id="petAtlas" data-ordergroup="1">
     ${DB.pets.map(p=>{const sp=SP(p.speciesId);const s=54+LEVEL_SCALE[p.level-1]*12;
       return `<div class="sp ${p.id===DB.activePet?'cur':''}" data-act="usepet" data-id="${p.id}" data-spdrag="1"${DB.pets.length>1?' title="按住可拖动排序"':''}>
-      <img class="ei" src="${lvImg(sp,p.level)}" data-fb="${sp.img}"
+      <img class="ei" src="${lvImg(sp,p.level)}" srcset="${lvThumb(sp,p.level)} 1x, ${lvImg(sp,p.level)} 2x" data-fb="${sp.img}"
         onerror="this.onerror=null;this.src=this.dataset.fb" decoding="async" fetchpriority="high"
         alt="${esc(sp.name)}" style="width:${s}px;height:${s}px" draggable="false">
       <div class="nm">${esc(petLabel(p))}</div><div class="lv">Lv${p.level} · ${LEVEL_NAME[p.level-1]}</div>
@@ -4057,7 +4063,7 @@ function viewAtlas(){
       const famHead=(UI.atlasGroup&&firstOfFam)?`<div class="famsep" data-act="atlasfold" data-fam="${sp.fam}"><b>${sp.fam}</b><em>${famN} 只</em><i>${foldOf(sp.fam)?'▸ 展开':'▾ 收起'}</i></div>`:'';
       if(UI.atlasGroup&&foldOf(sp.fam)) return famHead;
       return famHead+`<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
-        <img class="ei" src="${own?lvImg(sp,own.level):thumbOf(sp)}" data-fb="${sp.img}"
+        <img class="ei" src="${own?lvImg(sp,own.level):thumbOf(sp)}"${own?` srcset="${lvThumb(sp,own.level)} 1x, ${lvImg(sp,own.level)} 2x"`:''} data-fb="${sp.img}"
           data-thumb="${PETS_CDN}pets/thumb/${sp.base}.webp" data-cdn="${IMG_REMOTE[sp.base]||''}"
           onerror="if(!this.dataset.f1){this.dataset.f1=1;this.src=this.dataset.thumb||this.dataset.fb;}
             else if(!this.dataset.f2){this.dataset.f2=1;this.src=this.dataset.fb;}

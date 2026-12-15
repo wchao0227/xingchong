@@ -1709,6 +1709,10 @@ function save(){
   try{ cloudSchedule(); }catch(e){}
 }
 let memoryOnly=false;
+/* 震动只在用户真正操作过之后才调：避免浏览器在首屏拦截并往控制台抛 error */
+let _userAct=false;
+['pointerdown','keydown','touchstart'].forEach(function(t){ document.addEventListener(t,function(){ _userAct=true; },{once:true,passive:true}); });
+function vib(p){ if(!_userAct) return; try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
 /* 幼儿大字号：整体放大 12%，字和按钮更好点 */
 function applyLowFx(){
   try{ document.body.classList.toggle('lowfx', !!(DB&&DB.lowFx)); }catch(e){}
@@ -2064,7 +2068,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '17';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '65';
+const PAGE_V = '66';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -3559,7 +3563,7 @@ function evolve(){
   const r=applyLevel(pet);
   if(!r) return;
   if(pet.level>=8){ sfx('legend'); } else { sfx('level'); setTimeout(()=>sfx('coin'),260); }
-  try{ if(navigator.vibrate) navigator.vibrate([140,70,200,70,320]); }catch(e){}
+  vib([140,70,200,70,320]);
   fxBurst(); fxConfetti(84, confettiColors(SP(pet.speciesId)));
   try{ const im=new Image(); im.src=lvImg(SP(pet.speciesId), pet.level); }catch(e){}   /* 建议3：新形象即时预载 */
   refreshAfterEvolve(pet);            /* 先刷新页面，再开弹窗，画面不依赖弹窗的 render */
@@ -5521,7 +5525,7 @@ document.addEventListener('dblclick', e=>{
       /* 抓住指针 + 锁住触摸滚动：平板上长按后往下拖，页面不会跟着滚 */
       try{ if(st.el.setPointerCapture && st.pid!=null) st.el.setPointerCapture(st.pid); }catch(err){}
       const g=grpOf(st.el); if(g) g.classList.add('dragging');
-      try{ if(navigator.vibrate) navigator.vibrate(18); }catch(err){}
+      vib(18);
     },350);
   }, {passive:true});
   document.addEventListener('pointermove', function(e){

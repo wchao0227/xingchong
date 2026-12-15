@@ -2087,7 +2087,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '17';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '69';
+const PAGE_V = '70';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -3443,6 +3443,7 @@ setInterval(()=>{
 let AC=null;
 function sfx(kind){
   try{
+    if(!window._userAct) return;   /* 用户还没点过屏幕：先别建 AudioContext，否则浏览器直接拦并报警 */
     const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx) return;
     AC=AC||new Ctx(); if(AC.state==='suspended') AC.resume();
     const base=AC.currentTime;

@@ -186,6 +186,15 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .stage.lv8 .petimg{animation:lvIdle8 4s ease-in-out infinite, hueCycle 6s linear infinite;
   filter:drop-shadow(0 0 5px rgba(255,255,255,.98)) drop-shadow(0 0 20px rgba(255,225,150,1))
   drop-shadow(0 0 38px rgba(160,210,255,.85)) drop-shadow(0 0 52px rgba(255,170,210,.7)) saturate(1.1);}
+/* 干净版立绘放大 10% 后，大半径光晕会跟着放大、容易糊掉轮廓，半径等比收 10% */
+.stage.lv5 .petimg.cl{filter:drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 0 15px rgba(170,140,255,.72))
+  drop-shadow(0 0 27px rgba(200,180,255,.42)) drop-shadow(0 17px 22px rgba(110,70,40,.24)) saturate(1.06);}
+.stage.lv6 .petimg.cl{filter:drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(255,205,120,.82))
+  drop-shadow(0 0 30px rgba(255,190,110,.46)) drop-shadow(0 17px 22px rgba(110,70,40,.24)) saturate(1.07);}
+.stage.lv7 .petimg.cl{filter:drop-shadow(0 0 4px rgba(255,255,255,.96)) drop-shadow(0 0 16px rgba(255,150,190,.88))
+  drop-shadow(0 0 30px rgba(150,190,255,.66)) drop-shadow(0 17px 22px rgba(110,70,40,.24)) saturate(1.08);}
+.stage.lv8 .petimg.cl{filter:drop-shadow(0 0 5px rgba(255,255,255,.98)) drop-shadow(0 0 18px rgba(255,225,150,1))
+  drop-shadow(0 0 34px rgba(160,210,255,.8)) drop-shadow(0 0 46px rgba(255,170,210,.66)) saturate(1.1);}
 /* ===== 1~8 级：每个形态都有专属小动作 ===== */
 @keyframes lvIdle1{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.014)}}
 @keyframes lvIdle2{0%,100%{transform:translate(0,0) rotate(-.8deg)}50%{transform:translate(1px,-3px) rotate(.9deg)}}
@@ -2540,8 +2549,21 @@ let AVIF_OK = false;
     im.src=cdnify('pets/nature_cloud_l1.avif');
   }catch(e){}
 })();
-/* 已重绘"干净版"的族（去掉了原画自带的小装饰与脚下底座），图从 pets_clean/ 取 */
-const CLEAN_FAMS = { cat_orange:1, dog_corgi:1, bird_chick:1, rabbit_lop:1 };
+/* 已重绘"干净版"的族（去掉了原画自带的小装饰与脚下底座），图从 pets_clean/ 取。
+   下面这份是兜底名单：首屏同步就能用；启动后会再拉 pets_clean/index.json 合并，
+   以后新增族只要放图 + 更新 index.json，主工程代码不用再动。 */
+const CLEAN_FAMS = { cat_orange:1, dog_corgi:1, bird_chick:1, rabbit_lop:1, cat_tabby:1, dog_husky:1 };
+(function syncCleanList(){
+  try{
+    fetch('pets_clean/index.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      if(!j || !j.fams) return;
+      let add=0;
+      for(const k in j.fams){ if(!CLEAN_FAMS[k]){ CLEAN_FAMS[k]=1; add++; } }
+      window.__cleanFams = Object.keys(CLEAN_FAMS);
+      if(add){ try{ render(); }catch(e){} }
+    }).catch(function(){});
+  }catch(e){}
+})();
 const lvImg = (sp,lv) => {
   const n = Math.min(8,Math.max(1,Math.round(lv||1)));
   const k = sp.base + '_l' + n;
@@ -2549,9 +2571,10 @@ const lvImg = (sp,lv) => {
   if(FORMS_WEBP && n>=1 && HAS_FORMS.has(sp.base)) return cdnify('pets/'+k+(AVIF_OK?'.avif':'.webp'));
   return cdnify(IMG_URL[k] || IMG_URL[sp.base] || IMG_REMOTE[k] || IMG_REMOTE[sp.base] || ('pets/'+sp.base+'.png'));
 };
-/* 卡片缩略专用：176px 的 _t.webp，走与主图同一套地址换算 */
+/* 卡片缩略专用：176px 的 _t.webp，走与主图同一套地址换算；干净版有自己的 176 缩略 */
 const lvThumb = (sp,lv) => {
   const n = Math.min(8,Math.max(1,Math.round(lv||1)));
+  if(CLEAN_FAMS[sp.base]) return cdnify('pets_clean/thumb/'+sp.base+'_l'+n+'.webp');
   return cdnify(HAS_FORMS.has(sp.base) ? ('pets/'+sp.base+'_l'+n+'_t.webp') : ('pets/thumb/'+sp.base+'.webp'));
 };
 

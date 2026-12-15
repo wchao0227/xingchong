@@ -1163,7 +1163,7 @@ body.lowfx .stage .petimg{animation:none !important}
 @keyframes xcUpPop{0%{transform:scale(.84);filter:brightness(1.35)}52%{transform:scale(1.07)}100%{transform:scale(1)}}
 .stage.arrive .magicring{animation:xCRingIn 1.5s cubic-bezier(.2,.7,.3,1) both}
 @keyframes xCRingIn{0%{opacity:.2;transform:scale(.6) rotate(0)}60%{opacity:.95;transform:scale(1.08) rotate(12deg)}100%{opacity:.8;transform:scale(1) rotate(0)}}
-body.lowfx .stage.lv8 .halo,body.perf .stage.lv8 .halo{animation:none}
+body.lowfx .stage.lv8 .halo{animation:none}
 .hero .feed{margin-bottom:2px}
 .hero .btn.pri.block{margin-top:14px !important}
 .hero .statsbar{margin-top:10px}
@@ -2064,7 +2064,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '17';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '63';
+const PAGE_V = '65';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);

@@ -105,6 +105,15 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .task .meta{font-size:12px;color:var(--ink3);display:flex;gap:8px;flex-wrap:wrap;}
 .task .pt{font-size:15px;color:var(--money);font-weight:600;white-space:nowrap;}
 .task .side{flex:none;text-align:right;}
+/* 窄屏：任务行改成「标题一行 + 操作一行」，避免标题被右侧按钮挤成两行、按钮只有 38px */
+@media (max-width:560px){
+  .task{flex-wrap:wrap;row-gap:8px}
+  .task .body{flex:1 1 auto}
+  .task .side{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .task .side > .row{margin-top:0!important;justify-content:flex-start!important;flex:1 1 190px;gap:8px!important}
+  .task .side > .row > .btn{flex:1 1 0;min-height:36px}
+  .task .side > .btn{flex:1 1 auto;min-height:36px}
+}
 
 /* ---------- 底部 tab ---------- */
 .tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:11;background:rgba(255,255,255,.96);
@@ -257,6 +266,13 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .wimg{flex:1 1 0;min-width:26px;max-width:52px;aspect-ratio:1/1;border-radius:9px;background:#FFF3E6;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .wimg img{max-width:100%;max-height:100%;object-fit:contain}
 .wimg.top{border:1.5px solid #E8C79A}
+/* 窄屏（手机/平板竖屏）：立绘墙 8 级一行会缩到 26px 看不清，改成横向滑动、每张固定 56px */
+@media (max-width:560px){
+  .wallrow{align-items:flex-start;gap:6px}
+  .wallname{width:50px}
+  .wallimgs{overflow-x:auto;overflow-y:hidden;gap:6px;padding-bottom:4px;-webkit-overflow-scrolling:touch;min-width:0}
+  .wimg{flex:0 0 56px;width:56px;max-width:56px}
+}
 .famsep{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#FFF6EA;border:1px solid #F2DFC8;border-radius:12px;cursor:pointer;user-select:none}
 .famsep b{font-size:14px;color:#6B5745}
 .famsep em{font-style:normal;font-size:12px;color:#9a8b7d}
@@ -961,7 +977,9 @@ body.lowfx .coinfly{display:none;}
 .bonusgrid .btn{min-width:64px}
 .fs-btn{flex:0 0 auto;width:24px;height:24px;margin-right:8px;border-radius:50%;
   border:1px solid var(--line);background:#fff;color:var(--ink3);font-size:13px;line-height:1;
-  padding:0;display:flex;align-items:center;justify-content:center;}
+  padding:0;display:flex;align-items:center;justify-content:center;position:relative;}
+/* 触摸热区放大到 38px，视觉大小不变（24px 的圆钮在手机上太难点） */
+.fs-btn::before,.sync-dot::before{content:'';position:absolute;inset:-7px;border-radius:50%;}
 .fs-btn:active{background:var(--head);}
 .fsgate{position:fixed;inset:0;z-index:99990;background:var(--bg);
   display:flex;align-items:center;justify-content:center;padding:26px;}
@@ -1146,7 +1164,8 @@ body.lowfx .stage .petimg{animation:none !important}
 .upmorebox{margin-top:6px;background:#FAF5EF;border:1px solid var(--line);border-radius:var(--r-s,12px);padding:8px 10px;font-size:12px;color:var(--ink2);line-height:1.7;max-height:170px;overflow:auto}
 .upmorebox ul{margin:0;padding-left:16px}
 .upmuted{color:var(--ink3);margin-top:6px}
-.upchip{border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex:none;line-height:1}
+.upchip{position:relative;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;flex:none;line-height:1}
+.upchip::before{content:'';position:absolute;inset:-7px -5px;border-radius:999px;}
 .upchip .updotmini{width:6px;height:6px;border-radius:50%;background:#E0D2C2}
 .upchip[data-new="1"]{border-color:#F0C98A;background:var(--yellow);color:var(--yellow-t)}
 .upchip[data-new="1"] .updotmini{background:#C2410C;animation:upPulse 1.4s ease-in-out infinite}
@@ -2068,7 +2087,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '17';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '67';
+const PAGE_V = '69';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -5198,6 +5217,15 @@ function modalView(){
         <button class="btn pri" data-act="newcat" data-from="manage">＋ 新增分类</button></div>
     </div></div>`;
   }
+  if(m.type==='delconfirm'){
+    const t=m.task||{};
+    return `<div class="mask" data-act="maskclose"><div class="sheet" style="max-width:380px">
+      <h3 style="margin:0 0 8px;color:#B4462F;">删除「${esc(t.title||'这个任务')}」？</h3>
+      <p class="muted" style="font-size:13px;line-height:1.7;">删了以后：待审核、已提交、被驳回的记录会一起作废；<b>已通过的记录和积分会保留</b>。这一步不能撤销。</p>
+      <div class="actions"><button class="btn ghost" data-act="close">先不删</button>
+        <button class="btn danger" data-act="delyes" data-id="${esc(String(t.id||''))}">删除任务</button></div>
+    </div></div>`;
+  }
   if(m.type==='task'){
     const t=m.task||{title:'',cat:'学习',points:10,cycle:{type:'daily',days:[1,3,5],dom:1,n:2},dueTime:'20:00',needAudit:true,startDate:today()};
     return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
@@ -5279,7 +5307,7 @@ function modalView(){
       const own=ownOf(sp);
       const lvs=[1,2,3,4,5,6,7,8];
       return `<div class="wallrow"><div class="wallname">${esc(sp.name)}<i>${own?'已领养 Lv'+own.level:'Lv1~8'}</i></div>
-        <div class="wallimgs">${lvs.map(l=>`<div class="wimg${l===8?' top':''}">
+        <div class="wallimgs">${lvs.map(l=>`<div class="wimg${l===8?' top':''}" data-nact="wallzoom" data-v="${lvImg(sp,l)}" title="Lv${l} ${LEVEL_NAME[l-1]||''}">
           <img src="${lvImg(sp,l)}" data-fb="${sp.img}" data-base="${sp.base}" data-lv="${l}"
             onerror="imgFallback(this)" alt="" loading="lazy" decoding="async" title="Lv${l} ${LEVEL_NAME[l-1]||''}"></div>`).join('')}</div></div>`;
     }).join('');
@@ -5287,7 +5315,7 @@ function modalView(){
       <div class="between"><div style="font-weight:800;font-size:17px;">🖼 立绘预览墙</div>
         <div class="muted" style="font-size:12px;">${fm} · ${arr.length} 只 · 每只 8 级</div></div>
       <div class="famchips" style="margin:8px 0 4px;">${fams.map(x=>`<button class="famchip${x===fm?' on':''}" data-act="wallfam" data-fam="${x}">${x}</button>`).join('')}</div>
-      <div class="muted" style="font-size:11.5px;margin-bottom:6px;">左到右是 Lv1 初生 → Lv8 传说；点图可以放大看。</div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:6px;">左到右是 Lv1 初生 → Lv8 传说；点任一张可放大看；手机窄屏可左右滑动。</div>
       <div style="max-height:58vh;overflow:auto">${rows}</div>
       <div class="actions"><button class="btn pri" data-act="close">关闭</button></div>
     </div></div>`;
@@ -5851,7 +5879,12 @@ document.addEventListener('click', e=>{
     }
     case 'newtask': MODAL={type:'task',task:null}; render(); break;
     case 'edittask': MODAL={type:'task',task:taskById(id)}; render(); break;
-    case 'deltask': askPin(()=>{ DB.tasks=DB.tasks.filter(t=>t.id!==id); DB.instances=DB.instances.filter(x=>!(x.taskId===id && ['pending','submitted','rejected'].includes(x.state))); save(); toast('任务已删除'); render(); },'删除任务需要验证'); break;
+    case 'deltask': { const t0=taskById(id); if(!t0) break; MODAL={type:'delconfirm',task:t0}; render(); break; }
+    case 'delyes': {
+      const tid=id; MODAL=null; render();
+      askPin(()=>{ DB.tasks=DB.tasks.filter(t=>t.id!==tid); DB.instances=DB.instances.filter(x=>!(x.taskId===tid && ['pending','submitted','rejected'].includes(x.state))); save(); toast('任务已删除'); render(); },'删除任务需要验证');
+      break;
+    }
     case 'wday': {
       if(!window._wdays) window._wdays=[];
       const d=Number(el.dataset.d); const i=window._wdays.indexOf(d);
@@ -6416,7 +6449,12 @@ setInterval(()=>{
 
 /* 全屏 / 回放（42/40） */
 .v4full{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;}
-.v4mask.v4dark{background:rgba(22,17,13,.92);}
+.v4mask.v4dark{background:rgba(16,12,9,.98);}
+.v4cmp2{display:flex;align-items:center;gap:6px;margin:6px 0 10px;}
+.v4cmp2>div{flex:1;text-align:center;min-width:0;}
+.v4cmp2>div>img{width:100%;max-width:180px;height:auto;display:block;margin:0 auto 4px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.12));}
+.v4cmp2>div>span{font-size:12px;color:var(--ink3,#8B7A69);display:block;line-height:1.5;}
+.v4arrow{flex:none!important;width:18px;color:var(--accent,#C9814F);font-size:18px;font-weight:600;}
 .v4full img{width:min(92vw,560px);height:auto;max-width:94vw;max-height:78vh;transition:opacity .18s ease,transform .1s linear;touch-action:none;
   filter:drop-shadow(0 10px 24px rgba(0,0,0,.35));}
 .v4hint{color:#fff;font-size:12.5px;opacity:.85;pointer-events:none;}
@@ -6647,7 +6685,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     if(host&&!q('#app .v4bar')){
       var bar=mk('div','v4bar row');
       bar.innerHTML='<button class="btn ghost sm" data-nact="replay">▶ 成长回放</button>'
-        +'<button class="btn ghost sm" data-nact="peek"'+(pet.level>=8?' disabled':'')+'>👀 看下一级</button>'
+        +'<button class="btn ghost sm" data-nact="peek" style="'+(pet.level>=8?'opacity:.55':'')+'">👀 看下一级</button>'
         +'<button class="btn ghost sm" data-nact="full">⛶ 全屏看</button>';
       host.appendChild(bar);
     }
@@ -6775,22 +6813,43 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   function closeOv(){ clearOvTimers(); var b=q('#v4ov'); if(b) b.remove(); }
   function closeAll(){ clearOvTimers(); qa('.v4mask').forEach(function(b){ b.remove(); }); }
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'||e.key==='Esc') closeOv(); });
-  function fullView(){
+  /* 公共：点空白关闭。点到面板内容、图片、按钮、输入框都不关；guard 返回 true 时也不关（拖动过） */
+  function blankClose(box,guard){
+    box.addEventListener('click',function(e){
+      if(guard&&guard()) return;
+      if(e.target.closest&&e.target.closest('.v4sheet,img,button,input,textarea,select,.v4x,.v4kv,.v4cmp')) return;
+      closeOv();
+    });
+  }
+  function fullView(srcOpt){
     var pet=A(); if(!pet) return; var sp=spOf(pet); if(!sp) return;
-    var box=overlay('<div class="v4full"><img src="'+lvImg(sp,pet.level)+'" alt=""><div class="v4hint">滚轮/双指缩放，拖动看细节 · 点空白关闭</div></div>'
+    var src=(typeof srcOpt==='string'&&srcOpt)?srcOpt:lvImg(sp,pet.level);
+    var box=overlay('<div class="v4full"><img src="'+src+'" alt=""><div class="v4hint">滚轮/双指缩放 · 拖动看细节 · 双击复位 · 点空白关闭</div></div>'
       +'<button class="v4x" data-nact="ovclose" aria-label="关闭">×</button>');
     try{ box.classList.add('v4dark'); }catch(e){}
     var img=q('.v4full img',box), wrap=q('.v4full',box), sc=1,tx=0,ty=0,drag=null,moved=false;
-    // 点空白（非图片）关闭；拖动过就不关；点图片本身也不关
-    wrap.addEventListener('click',function(e){ if(e.target===img||moved) return; closeOv(); });
-    box.addEventListener('wheel',function(e){ e.preventDefault(); sc=Math.max(1,Math.min(3,sc+(e.deltaY<0?0.15:-0.15))); img.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')'; },{passive:false});
+    blankClose(box,function(){ return moved; });
+    function paint(){ img.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')'; }
+    function reset(){ sc=1; tx=0; ty=0; paint(); }
+    box.addEventListener('wheel',function(e){ e.preventDefault(); sc=Math.max(1,Math.min(3,sc+(e.deltaY<0?0.15:-0.15))); paint(); },{passive:false});
+    img.addEventListener('dblclick',function(e){ e.preventDefault(); e.stopPropagation(); reset(); });
+    var _tapT=0;
     img.addEventListener('pointerdown',function(e){ drag={sx:e.clientX,sy:e.clientY,ox:e.clientX-tx,oy:e.clientY-ty}; moved=false; try{ img.setPointerCapture(e.pointerId); }catch(err){} });
-    img.addEventListener('pointermove',function(e){ if(!drag) return; if(Math.abs(e.clientX-drag.sx)>5||Math.abs(e.clientY-drag.sy)>5) moved=true; tx=e.clientX-drag.ox; ty=e.clientY-drag.oy; img.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')'; });
-    img.addEventListener('pointerup',function(){ drag=null; _ovTo=setTimeout(function(){ moved=false; },80); });
+    img.addEventListener('pointermove',function(e){ if(!drag) return; if(Math.abs(e.clientX-drag.sx)>5||Math.abs(e.clientY-drag.sy)>5) moved=true; tx=e.clientX-drag.ox; ty=e.clientY-drag.oy; paint(); });
+    function endDrag(e){
+      drag=null;
+      if(e&&e.type==='pointerup'&&!moved){
+        var now=Date.now();
+        if(now-_tapT<280){ reset(); _tapT=0; }
+        else _tapT=now;
+      }
+      _ovTo=setTimeout(function(){ moved=false; },80);
+    }
+    img.addEventListener('pointerup',endDrag);
+    img.addEventListener('pointercancel',endDrag);
     // 手机上双指缩放（提示里承诺过，补齐）
     var pinch=null;
     function td(ts){ var a=ts[0],b=ts[1]; return Math.sqrt(Math.pow(a.clientX-b.clientX,2)+Math.pow(a.clientY-b.clientY,2))||1; }
-    function paint(){ img.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')'; }
     wrap.addEventListener('touchstart',function(e){ if(e.touches.length===2){ e.preventDefault(); pinch={d:td(e.touches),s:sc}; moved=true; } },{passive:false});
     wrap.addEventListener('touchmove',function(e){ if(pinch&&e.touches.length===2){ e.preventDefault(); sc=Math.max(1,Math.min(3,pinch.s*td(e.touches)/pinch.d)); paint(); } },{passive:false});
     wrap.addEventListener('touchend',function(){ if(pinch){ pinch=null; } });
@@ -6801,25 +6860,33 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
       +'<button class="v4x" data-nact="ovclose" aria-label="关闭">×</button>');
     try{ box.classList.add('v4dark'); }catch(e){}
     var img=q('#v4rp',box), tip=q('#v4rpT',box), wrap=q('.v4full',box), lv=1, max=pet.level;
-    wrap.addEventListener('click',function(){ closeOv(); });
+    blankClose(box);
     _rpIv=setInterval(function(){
-      lv++; if(lv>max){ clearInterval(_rpIv); _rpIv=null; _ovTo=setTimeout(closeOv,1500); return; }
+      lv++;
+      if(lv>max){
+        clearInterval(_rpIv); _rpIv=null;
+        tip.innerHTML='Lv'+max+' · '+esc(LEVEL_NAME[max-1])+' <span style="opacity:.75">（回放结束，3 秒后自动关闭）</span>';
+        _ovTo=setTimeout(closeOv,3000);
+        return;
+      }
       img.style.opacity='0';
       _ovTo=setTimeout(function(){ img.src=lvImg(sp,lv); tip.textContent='Lv'+lv+' · '+LEVEL_NAME[lv-1]; img.style.opacity='1'; },170);
       tierSound(lv);
     },860);
   }
   function peek(){
-    var pet=A(); if(!pet) return; var sp=spOf(pet); if(!sp||pet.level>=8) return;
+    var pet=A(); if(!pet) return; var sp=spOf(pet); if(!sp) return;
+    if(pet.level>=8){ toast('已经满级啦：Lv8 · 传说形态'); return; }
     var nl=pet.level+1, needP=need(pet.level,pet), cur=Number(pet.pointsIn)||0;
-    var box=overlay('<div class="v4sheet" style="max-width:400px;"><h3>Lv'+nl+' 长这样</h3>'
-      +'<div style="text-align:center"><img src="'+lvImg(sp,nl)+'" style="max-width:250px;width:66%" alt=""></div>'
-      +'<div class="v4kv"><span>称号</span><b>'+esc(titleOf(sp,nl)||'—')+'</b></div>'
+    var box=overlay('<div class="v4sheet" style="max-width:420px;"><h3>下一级长这样</h3>'
+      +'<div class="v4cmp2"><div><img src="'+lvImg(sp,pet.level)+'" alt=""><span>现在 Lv'+pet.level+' · '+esc(LEVEL_NAME[pet.level-1])+'</span></div>'
+      +'<div class="v4arrow">→</div>'
+      +'<div><img src="'+lvImg(sp,nl)+'" alt=""><span>Lv'+nl+' · '+esc(LEVEL_NAME[nl-1])+'</span></div></div>'
+      +'<div class="v4kv"><span>新称号</span><b>'+esc(titleOf(sp,nl)||'—')+'</b></div>'
       +'<div class="v4kv"><span>还差</span><b>'+Math.max(0,needP-cur)+' 分</b></div>'
       +'<button class="v4btn pri" data-nact="ovclose">知道了</button></div>'
       +'<button class="v4x" data-nact="ovclose" aria-label="关闭">×</button>');
-    // 点遮罩空白也关（点面板本身不关）
-    box.addEventListener('click',function(e){ if(e.target===box) closeOv(); });
+    blankClose(box);
   }
 
   /* ---------- 14) 事件分发 ---------- */
@@ -6842,6 +6909,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
         return;
       }
       if(act==='replay'){ replay(); return; }
+      if(act==='wallzoom'){ fullView(v); return; }
       if(act==='peek'){ peek(); return; }
       if(act==='full'){ fullView(); return; }
       if(act==='ledf'){ qa('#app .v4chip').forEach(function(c){ c.classList.toggle('on',c===t); }); filterLedger(v); return; }
@@ -6892,8 +6960,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
         +'<div class="v4kv"><span>还差</span><b>'+(cost-bal)+' 分</b></div>'
         +'<div class="v4muted sm" style="margin-top:8px;">做完任务、打完卡攒够就能换，宠物不会跑掉。</div>'
         +'<div class="row" style="margin-top:10px;"><button class="v4btn pri" data-nact="ovclose">知道了</button></div></div>');
-      bx1.addEventListener('click',function(ev){ if(ev.target===bx1) closeOv(); });
-      return;
+      blankClose(bx1);      return;
     }
     var bx2=overlay('<div class="v4sheet" style="max-width:360px;"><h3>换成 '+esc(name)+'？</h3>'
       +'<div class="v4kv"><span>要花</span><b>'+cost+' 分</b></div>'
@@ -6901,7 +6968,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
       +'<div class="v4kv"><span>换完剩</span><b>'+(bal-cost)+' 分</b></div>'
       +'<div class="row" style="gap:8px;margin-top:10px;"><button class="v4btn" data-nact="ovclose">先不换</button>'
       +'<button class="v4btn pri" data-nact="swapok" data-id="'+esc(String(t.dataset.id||''))+'">确认换</button></div></div>');
-    bx2.addEventListener('click',function(ev){ if(ev.target===bx2) closeOv(); });
+    blankClose(bx2);
   },true);
 
   /* ---------- 16) 图鉴滚动预取（25） ---------- */
@@ -7001,7 +7068,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 
   /* ================= 1. 版本号规则 =================
      3.0 起递增；版本号任何一位都不许出现数字 4：3.3 → 3.5；3.13 → 3.15 */
-  var APP_VER='3.11';
+  var APP_VER='3.12';
   function vNum(v){ var m=/^(\d+)\.(\d+)$/.exec(String(v||'').trim()); return m? [Number(m[1]),Number(m[2])] : null; }
   function vNext(v){
     var p=vNum(v); if(!p) return '3.1';

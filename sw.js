@@ -6,7 +6,7 @@
      1) manifest.json 不进缓存，否则 imgVer 永久卡旧值（v43 已修）；
      2) 页面改「联网优先」，旧策略是缓存优先，导致换版后平板永远先看到旧页面/旧图；
      3) 激活时若发现版本换代，主动把已打开的页面整页刷新一次 —— 用户不用手动刷两次。 */
-const CACHE = 'xingchong-page-v67';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
+const CACHE = 'xingchong-page-v69';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
 const IMGC  = 'xingchong-imgs-v17';     /* 宠物图缓存：换版本会把旧立绘桶整体清掉 */
 const LOCAL = ['./', './index.html', './install.html', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 

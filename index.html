@@ -357,6 +357,8 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 @keyframes lvchipPop{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.16);opacity:1}100%{transform:scale(1)}}
 /* 图片淡入：先半透明占位，onload 后归 1，切宠与首次加载不白闪 */
 .petimg{transition:opacity .25s ease;}
+/* 干净版美术主体占画布 82%（四周留白），等比放大约 10% 才与原图视觉等大 */
+.petimg.cl{width:calc(var(--p,214px)*1.1);height:calc(var(--p,214px)*1.1);}
 .petimg:not(.ld){opacity:.45;}
 /* 升级瞬间：光圈自内向外扩散一次（叠加在既有 burst 环上，不替换原动画） */
 .stage.justup .aura2{animation:justRing .95s cubic-bezier(.2,.9,.3,1) both;}
@@ -1190,45 +1192,45 @@ body.lowfx .stage.lv8 .halo{animation:none}
 </head>
 <body>
 <div id="packManifest" style="display:none" aria-hidden="true" data-pack="1">
-<img src="pets/bird_owl_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/bird_owl_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/bird_parrot_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/bird_penguin_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/bird_swan_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/cat_calico_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/cat_tabby_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/dog_frenchie_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/dog_golden_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/dog_husky_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/fantasy_dragon_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/fantasy_elfcat_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/fantasy_firefox_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/fantasy_mooncat_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/forest_bear_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/forest_deer_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/forest_raccoon_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/forest_wolf_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/myth_bluedragon_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/myth_phoenix_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/myth_pixiu_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/myth_qilin_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/nature_bamboo_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/nature_cloud_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/nature_dandelion_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/nature_moss_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/nature_sunflower_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/rabbit_dwarf_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/rabbit_grey_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/rabbit_lop_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/rabbit_panda_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/sea_clownfish_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/sea_dolphin_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/sea_jellyfish_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/sea_turtle_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/sea_whale_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/small_chinchilla_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/small_guinea_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/small_hedgehog_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/small_squirrel_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
 
 <img src="pets/bird_chick.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
 <img src="pets/bird_owl.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
@@ -1680,17 +1682,17 @@ body.lowfx .stage.lv8 .halo{animation:none}
 <img src="pets/small_squirrel_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
 <img src="pets/small_squirrel_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
 <img src="pets/small_squirrel_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_chick_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster_l1.webp?v=17" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/bird_chick_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/cat_black_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/cat_orange_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/cat_ragdoll_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/dog_corgi_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/dog_shiba_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/fantasy_unicorn_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/forest_fox_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/myth_ninetails_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/rabbit_white_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/small_hamster_l1.webp?v=18" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
 </div>
 <div class="wrap"><div id="app"></div></div>
 <div class="toast" id="toast"></div>
@@ -2084,10 +2086,10 @@ function packedMap(){
 const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 /* 图片 URL 版本号：与 manifest 的 imgVer 一起改。
    宠物图链接统一带 ?v=，换版时 URL 整体变掉 —— 浏览器 HTTP 缓存、旧 blob、SW 桶三层都不会再吐旧图。 */
-const IMG_V = '17';
+const IMG_V = '18';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '70';
+const PAGE_V = '71';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -2529,7 +2531,7 @@ let AVIF_OK = false;
           const nodes=document.querySelectorAll('.petimg');
           for (let i=0;i<nodes.length;i++){
             const el=nodes[i], s=el.getAttribute('src')||'';
-            if (s && s.indexOf('.webp')>0) el.setAttribute('src', s.replace('.webp','.avif'));
+            if (s && s.indexOf('.webp')>0 && s.indexOf('pets_clean/')<0) el.setAttribute('src', s.replace('.webp','.avif'));
           }
         }catch(e){}
       }
@@ -2538,9 +2540,12 @@ let AVIF_OK = false;
     im.src=cdnify('pets/nature_cloud_l1.avif');
   }catch(e){}
 })();
+/* 已重绘"干净版"的族（去掉了原画自带的小装饰与脚下底座），图从 pets_clean/ 取 */
+const CLEAN_FAMS = { cat_orange:1, dog_corgi:1, bird_chick:1, rabbit_lop:1 };
 const lvImg = (sp,lv) => {
   const n = Math.min(8,Math.max(1,Math.round(lv||1)));
   const k = sp.base + '_l' + n;
+  if(CLEAN_FAMS[sp.base]) return cdnify('pets_clean/'+k+'.webp');
   if(FORMS_WEBP && n>=1 && HAS_FORMS.has(sp.base)) return cdnify('pets/'+k+(AVIF_OK?'.avif':'.webp'));
   return cdnify(IMG_URL[k] || IMG_URL[sp.base] || IMG_REMOTE[k] || IMG_REMOTE[sp.base] || ('pets/'+sp.base+'.png'));
 };
@@ -2579,7 +2584,7 @@ async function cacheLvImg(sp, lv){
     if(!('caches' in window) || !sp || !sp.base) return;
     const n=Math.min(8,Math.max(1,lv));
     const c=await caches.open(IMG_CACHE);
-    const local='pets/'+sp.base+'_l'+n+(FORMS_WEBP?'.webp':'.png');
+    const local=CLEAN_FAMS[sp.base] ? ('pets_clean/'+sp.base+'_l'+n+'.webp') : ('pets/'+sp.base+'_l'+n+(FORMS_WEBP?'.webp':'.png'));
     const abs=new URL(local,location.href).href;
     if(await c.match(abs)) return;
     const r=await fetch(local,{cache:'force-cache'});
@@ -3902,7 +3907,7 @@ function petImg(sp, lv){
   /* 只负责图片本身：配饰显隐交给 fxLayer 统一决定。
      以前用 src 里有没有 "_l" 猜"这是形态图"，换成 blob 缓存地址后判断失效，
      会出现 emoji 配饰和形态图重复叠放，所以整段隐藏逻辑已移除 */
-  return `<img class="petimg" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
+  return `<img class="petimg${CLEAN_FAMS[sp.base]?' cl':''}" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
     data-base="${sp.base}" data-lv="${lv}" data-fx="${HAS_FORMS.has(sp.base)?0:1}"
     fetchpriority="high" decoding="async" loading="eager"
     onload="this.classList.add('ld')" onerror="imgFallback(this)"

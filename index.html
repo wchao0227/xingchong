@@ -2116,7 +2116,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '24';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '81';
+const PAGE_V = '82';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -4919,7 +4919,6 @@ function viewParentMore(){
   </div>
   <h3>本机与图标</h3>
   ${isStandalone()?'':'<button class="btn pri block" data-act="install" style="margin-bottom:10px;">📲 装到桌面 / 主屏幕（点图标直接进）</button>'}
-  ${pcPanelHtml()}
   <button class="btn ghost block" data-act="newicon" style="margin-bottom:6px;">🔄 让桌面图标换成第一只宠物</button>
   <div class="muted" style="text-align:center;margin:0 0 12px;font-size:12px;">已装到桌面的图标，要删掉重新添加一次才会变成新图（安卓、苹果都一样）；之后换宠物会自动跟着变。</div>
   <h3>鼓励与陪伴</h3>
@@ -7559,7 +7558,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
       +'<div class="v4probe"><button class="btn sm" data-v4b="syncprobe" id="v4probe">🔄 一键复测同步体检</button></div>'+cloud+data+dev
       +'<div class="v4grp">显示与配色</div>'+pick(o,'显示')+pick(o,'鼓励与陪伴')+pick(o,'宠物')
       +'<div class="v4grp">审核与任务</div>'+pick(o,'积分')+pick(o,'奖励')+pick(o,'任务')
-      +'<div class="v4grp">本机与图标</div>'+pick(o,'本机与图标')+verGroup
+      +'<div class="v4grp">本机与图标</div>'+pick(o,'本机与图标')+pcPanelHtml()+verGroup
       +'<div class="v4grp">帮助与关于</div>'+help+wipe;
   }
 

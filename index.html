@@ -1797,6 +1797,16 @@ function xorStr(s,key){
   return o;
 }
 function famCode(){ try{ return String(localStorage.getItem('xingchong_code')||'').replace(/\D/g,'').slice(0,6); }catch(e){ return ''; } }
+/* 配对码弹窗的节流：以前每次自动同步失败都弹一次，点哪儿都跳。
+   现在 7 天内只自动弹一次；用户主动点「接上云端 / 输入配对码」时才重置。 */
+function fcAskOnce(){
+  try{
+    const t=Number(localStorage.getItem('xingchong_fcask')||0);
+    if(!t || Date.now()-t>7*86400000){ localStorage.setItem('xingchong_fcask',String(Date.now())); return true; }
+    return false;
+  }catch(e){ return true; }
+}
+function fcAskReset(){ try{ localStorage.removeItem('xingchong_fcask'); }catch(e){} }
 function famSet(c){ try{ if(c) localStorage.setItem('xingchong_code',c); else localStorage.removeItem('xingchong_code'); }catch(e){} }
 function famCodeOn(){ return !!(DB&&DB.familyCodeOn); }
 function keyOf(code){ return (code?('#fam'+code+'#'):'')+ENC_SALT; }
@@ -1945,8 +1955,14 @@ async function cloudPull(force){
   let data;
   try{ data=JSON.parse(decJson(ghB64d(j.content))); }
   catch(e){
-    if(e && e.code==='NEEDCODE'){ MODAL={type:'famcode'}; render(); throw new Error('这台设备还没填家庭配对码：输入 6 位码就能继续'); }
-    if(e && e.code==='BADCODE'){ MODAL={type:'famcode'}; render(); throw new Error('家庭配对码不对，请重新输入'); }
+    if(e && e.code==='NEEDCODE'){
+      if(fcAskOnce()){ MODAL={type:'famcode'}; render(); }
+      throw new Error('这台设备还没填家庭配对码：输入 6 位码就能继续');
+    }
+    if(e && e.code==='BADCODE'){
+      if(fcAskOnce()){ MODAL={type:'famcode'}; render(); }
+      throw new Error('家庭配对码不对，请重新输入');
+    }
     throw new Error('云端数据格式损坏');
   }
   if(!data || !data.pets) throw new Error('云端数据不完整');
@@ -2100,7 +2116,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '24';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '78';
+const PAGE_V = '79';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -5729,7 +5745,7 @@ document.addEventListener('click', e=>{
     case 'fcok': {
       const el3=$('#f_fcin'); const c=((el3&&el3.value)||'').replace(/\D/g,'').slice(0,6);
       if(c.length!==6){ toast('要输入 6 位数字'); break; }
-      famSet(c); MODAL=null; render();
+      famSet(c); fcAskReset(); MODAL=null; render();
       toast('正在解锁…');
       cloudPull(true).then(r=>{ toast(r&&r.same?'配对码正确，已是最新':'配对码正确，数据已同步到本机'); })
         .catch(e=>{ famSet(''); toast('配对码好像不对，再试一次'); });
@@ -5861,6 +5877,7 @@ document.addEventListener('click', e=>{
     }
     case 'syncsetup': {
       /* 直接弹「粘贴设备对接码」：不再绕到令牌输入框，避免把 XC2 粘错地方 */
+      fcAskReset();   /* 用户主动来配云端：允许重新弹配对码 */
       MODAL={type:'sync',mode:'input',code:'',pair:true}; render(); break;
     }
     case 'syncload': {

@@ -2116,7 +2116,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '24';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '80';
+const PAGE_V = '81';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -2254,7 +2254,7 @@ function petFilesForCache(){
   });
   return out;
 }
-async function precachePets(opts){
+async function precachePetsOld(opts){
   const silent=!!(opts&&opts.silent);
   if(!('caches' in window)){ if(!silent) toast('这台设备/浏览器不支持离线缓存'); return; }
   if(PC_BUSY){ if(!silent) toast('正在存，进度看按钮下面的小字'); return; }
@@ -2374,8 +2374,9 @@ function autoWarm(){
   try{
     if(!('caches' in window) || PC_BUSY) return;
     if(window.__pcAuto) return;
-    const o=JSON.parse(localStorage.getItem('xingchong_imgcache')||'null');
-    if(o && (o.ok||0)>=400) return;
+    try{ pcLoadState(); }catch(e2){}
+    const cn=pcCount();
+    if(cn.done>=cn.total) return;              /* 已经是全量：不再偷偷跑 */
     if(sessionStorage.getItem('xingchong_warm_tried')) return;
     sessionStorage.setItem('xingchong_warm_tried','1');
     window.__pcAuto=1;
@@ -2404,14 +2405,234 @@ function pcPaint(st,finished){
 }
 function imgCacheInfo(){
   try{
-    const o=JSON.parse(localStorage.getItem('xingchong_imgcache')||'null');
-    if(!o) return '还没缓存过';
-    let extra='';
-    if(o.fail){
-      try{ const e=JSON.parse(localStorage.getItem('xingchong_imgerr')||'null'); if(e&&e.errs&&e.errs[0]) extra='，原因：'+String(e.errs[0]).slice(0,46); }catch(e2){}
+    const c=pcCount();
+    if(!PCS.at) return '还没核对过（进这一页会自动核对真实缓存）';
+    return '已下载 '+c.done+'/'+c.total+(c.fail?('（失败 '+c.fail+' 张）'):'')+' · 未下载 '+c.todo;
+  }catch(e){ return '还没核对过'; }
+}
+/* ===== 宠物图「四态」缓存引擎 =====
+   以前一键存图存的是旧目录 pets/*，而页面实际显示 pets_clean/*，所以存完仍显示未缓存。
+   现在统一按 pets_clean 三档（512 主图 / 176 thumb / 96 thumb_s）逐张核对真实缓存，分四态：
+   已下载 done / 未下载 todo / 下载中 down / 下载失败 fail，状态落 localStorage，重启仍在。 */
+const PCS_KEY='xingchong_pcs';
+let PCS={ver:'',at:0,items:{},total:400,filter:'todo'};
+function pcLoadState(){
+  try{
+    const o=JSON.parse(localStorage.getItem(PCS_KEY)||'null');
+    if(o && o.items){ PCS=Object.assign(PCS,o); }
+  }catch(e){}
+  if(!PCS.items) PCS.items={};
+  PCS.total=PCS.total||400;
+  return PCS;
+}
+function pcSaveState(){ try{ localStorage.setItem(PCS_KEY,JSON.stringify({ver:PCS.ver,at:PCS.at,items:PCS.items,total:PCS.total,filter:PCS.filter})); }catch(e){} }
+function pcList(){
+  const out=[]; const arr=(typeof SPECIES!=='undefined')?SPECIES:[];
+  for(const sp of arr){
+    const b=sp && (sp.base||sp[4]);
+    if(!b || typeof CLEAN_FAMS==='undefined' || !CLEAN_FAMS[b]) continue;
+    for(let lv=1;lv<=8;lv++){
+      out.push({key:b+'_l'+lv,fam:b,lv:lv,name:sp[0]||b,emoji:sp[1]||'🐾',
+        main:'pets_clean/'+b+'_l'+lv+'.webp',
+        thumb:'pets_clean/thumb/'+b+'_l'+lv+'.webp',
+        thumbS:'pets_clean/thumb_s/'+b+'_l'+lv+'.webp'});
     }
-    return '已缓存 '+(o.ok||0)+' 张 · '+new Date(o.at).toLocaleDateString('zh-CN')+(o.fail?('（'+o.fail+' 张失败'+extra+'）'):'');
-  }catch(e){ return '还没缓存过'; }
+  }
+  return out;
+}
+function pcAbs(u){ try{ return new URL(withV(u),location.href).href; }catch(e){ return u; } }
+async function pcScan(save){
+  const list=pcList();
+  PCS.total=list.length||400;
+  const hit=new Set();
+  try{
+    if('caches' in window){
+      const c=await caches.open(IMG_CACHE);
+      const ks=await c.keys();
+      for(const r of ks){ try{ hit.add(String(r.url||'')); }catch(e){} }
+    }
+  }catch(e){}
+  const items={};
+  for(const it of list){
+    const three=[it.main,it.thumb,it.thumbS].map(pcAbs);
+    const n=three.filter(u=>hit.has(u)).length;
+    /* 三档都在才算「已下载」；只有一两档的记为未下载，下次只补缺的那些 */
+    items[it.key]= n===3 ? 'done' : (PCS.items[it.key]==='fail' ? 'fail' : 'todo');
+  }
+  PCS.items=items; PCS.ver=IMG_V; PCS.at=Date.now();
+  if(save!==false) pcSaveState();
+  return PCS;
+}
+function pcCount(){
+  let done=0,fail=0;
+  for(const k in PCS.items){ if(PCS.items[k]==='done') done++; else if(PCS.items[k]==='fail') fail++; }
+  return {done:done,fail:fail,total:PCS.total,todo:Math.max(0,PCS.total-done-fail)};
+}
+async function pcRun(list,opts){
+  opts=opts||{};
+  if(!('caches' in window)){ toast('这台设备不支持离线缓存（换 Chrome / Safari / 系统浏览器再试）'); return null; }
+  if(PCS.run && PCS.run.busy){ toast('正在存，进度看上面那条进度条'); return null; }
+  const items=(list&&list.length?list:pcList()).slice();
+  if(!items.length){ toast('没有可存的图'); return null; }
+  let c=null;
+  try{ c=await caches.open(IMG_CACHE); }catch(e){ toast('打不开本机缓存：'+String(e).slice(0,40)); return null; }
+  const st={busy:true,total:items.length,done:0,ok:0,skip:0,fail:0,fails:[],bytes:0,t0:Date.now(),ms:0};
+  PCS.run=st; pcPaint();
+  const CONC=6;
+  const tick=setInterval(function(){ try{ pcPaint(); }catch(e){} },500);
+  const one=async(it)=>{
+    const urls=[it.main,it.thumb,it.thumbS].map(pcAbs);
+    let bad=0, fresh=0;
+    for(const u of urls){
+      let hit=null; try{ hit=await c.match(u); }catch(e){}
+      if(hit) continue;                                   /* 已经在本机：不重复下载 */
+      let ok=false;
+      for(let k=0;k<3 && !ok;k++){
+        try{
+          const r=await fetch(u,{cache:'no-cache'});
+          if(r && r.ok){
+            const len=Number(r.headers.get('content-length'))||0;
+            await c.put(u,r.clone());
+            st.bytes+=len; ok=true; fresh++;
+            /* 下载中：即时回写状态，列表上能看见它变成已下载 */
+            if(!items) break;
+          }
+        }catch(e){}
+        if(!ok) await pcSleep(350*(k+1));
+      }
+      if(!ok) bad++;
+    }
+    if(bad) return 'fail';
+    return fresh?'ok':'skip';
+  };
+  let idx=0;
+  const worker=async()=>{
+    while(idx<items.length){
+      const it=items[idx++];
+      PCS.items[it.key]='down';
+      let r='fail';
+      try{ r=await one(it); }catch(e){ r='fail'; }
+      PCS.items[it.key]= r==='fail'?'fail':'done';
+      st.done++;
+      if(r==='ok') st.ok++; else if(r==='skip') st.skip++; else { st.fail++; if(st.fails.length<200) st.fails.push(it.key); }
+      if(st.done%4===0){ pcSaveState(); pcPaint(); }
+      if(st.done%60===0) await pcSleep(300);
+    }
+  };
+  await Promise.all(Array.from({length:CONC},function(){ return worker(); }));
+  clearInterval(tick);
+  st.busy=false; st.ms=Date.now()-st.t0;
+  PCS.run=st;
+  await pcScan(true);
+  pcPaint(true);
+  try{ await primeBlobs(true); }catch(e){}
+  try{ render(); }catch(e){}
+  const cn=pcCount();
+  const secs=Math.max(1,Math.round(st.ms/1000));
+  if(!opts.silent){
+    toast('存图完成：本机已是最新 '+cn.done+'/'+cn.total+' 张（本次新下载 '+st.ok+' 张'+(st.fail?('，失败 '+st.fail+' 张，点筛选「下载失败」再补'):'')+'），用时 '+secs+' 秒'
+      +(st.bytes?('，新增约 '+(st.bytes/1048576).toFixed(1)+'MB'):'')
+      +'\n存在这台设备的浏览器离线缓存里；清理缓存时只清图片，孩子的名字、任务、积分、宠物都不会动。');
+  }
+  return st;
+}
+function pcStatText(){
+  const c=pcCount();
+  const run=PCS.run;
+  if(run && run.busy){
+    const el=Math.max(0,(Date.now()-run.t0)/1000);
+    const done=Math.max(1,run.done);
+    const spd=done/Math.max(1,el);                       /* 张/秒 */
+    const left=Math.max(0,run.total-run.done);
+    const eta=left>0?Math.ceil(left/Math.max(0.2,spd)):0;
+    const etaTxt=eta>=60?(Math.floor(eta/60)+' 分 '+(eta%60)+' 秒'):(eta+' 秒');
+    return '下载中 '+run.done+'/'+run.total+' · '+spd.toFixed(1)+' 张/秒 · 剩余约 '+etaTxt
+      +(run.bytes?(' · 已收 '+(run.bytes/1048576).toFixed(1)+'MB'):'')
+      +(run.fail?(' · 失败 '+run.fail):'');
+  }
+  return '已下载 '+c.done+'/'+c.total+' · 未下载 '+c.todo+(c.fail?(' · 失败 '+c.fail):'')
+    +(PCS.at?('　·　上次核对 '+new Date(PCS.at).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})):'');
+}
+function pcPaint(finished){
+  try{
+    const sum=document.getElementById('pcsSum');
+    const bar=document.getElementById('pcsBarFill');
+    const runEl=document.getElementById('pcsRun');
+    const btn=document.getElementById('pcsAll');
+    const c=pcCount();
+    if(sum) sum.textContent='已存 '+c.done+'/'+c.total;
+    if(bar) bar.style.width=Math.round((c.done/(c.total||1))*100)+'%';
+    if(runEl) runEl.textContent=pcStatText();
+    if(btn){
+      const busy=PCS.run&&PCS.run.busy;
+      btn.disabled=!!busy;
+      btn.textContent=busy?('⏳ 正在存 '+(PCS.run.done)+'/'+(PCS.run.total)):'📥 下载全部（只补缺的）';
+    }
+    if(finished) pcListRender();
+  }catch(e){}
+}
+function pcListRender(){
+  const box=document.getElementById('pcsList'); if(!box) return;
+  const f=PCS.filter||'todo';
+  const list=pcList();
+  const rows={};
+  for(const it of list){
+    const s=PCS.items[it.key]||'todo';
+    if(f==='todo' && s!=='todo') continue;
+    if(f==='done' && s!=='done') continue;
+    if(f==='fail' && s!=='fail') continue;
+    (rows[it.fam]=rows[it.fam]||[]).push({it:it,s:s});
+  }
+  const fams=Object.keys(rows);
+  if(!fams.length){ box.innerHTML='<div class="muted" style="padding:8px 2px;">这一类现在没有图：'+({todo:'全部都已下载好',done:'还没有下载过',fail:'没有失败的'}[f]||'')+'</div>'; return; }
+  box.innerHTML=fams.map(function(fam){
+    const cells=rows[fam].map(function(x){
+      const it=x.it, s=x.s;
+      const dot={done:'✓',todo:'·',down:'⋯',fail:'!'}[s]||'·';
+      return '<button class="pcsCell" data-act="pcitem" data-key="'+it.key+'" data-s="'+s+'" title="'+esc(it.name)+' L'+it.lv+'：'
+        +({done:'已下载',todo:'未下载，点我下载',down:'下载中',fail:'下载失败，点我重试'}[s]||'')+'">'
+        +'<span class="pcslv">L'+it.lv+'</span><span class="pcsdot">'+dot+'</span></button>';
+    }).join('');
+    return '<div class="pcsRow"><span class="pcsFam">'+esc(rows[fam][0].it.name)+'</span><span class="pcsCells">'+cells+'</span></div>';
+  }).join('')
+    +'<div class="muted" style="font-size:11.5px;margin-top:6px;">✓ 已下载 · · 未下载 · ⋯ 下载中 · ! 失败；点格子可单独补那一张。</div>';
+}
+try{ pcLoadState(); }catch(e){}
+/* 兼容旧调用点：所有「一键存图」都走新的四态引擎（只补缺的、并发 6、失败可筛可重试） */
+async function precachePets(opts){
+  return pcRun(null,{silent:!!(opts&&opts.silent)});
+}
+/* 进家长端时核对真实缓存（1 分钟内不重复扫；扫完立即刷新列表，不再一律显示“未缓存”） */
+function pcEnsureScan(){
+  try{
+    if(PCS.at && Date.now()-PCS.at<60000){ try{ pcListRender(); }catch(e){} return; }
+    if(PCS.scanning) return;
+    PCS.scanning=1;
+    pcScan(true).then(function(){ PCS.scanning=0; try{ pcListRender(); pcPaint(); }catch(e){} })
+      .catch(function(){ PCS.scanning=0; });
+  }catch(e){}
+}
+function pcPanelHtml(){
+  const c=pcCount();
+  setTimeout(function(){ try{ pcLoadState(); pcEnsureScan(); }catch(e){} },0);
+  const f=PCS.filter||'todo';
+  const fTxt={todo:'未下载',done:'已下载',fail:'下载失败'}[f]||'未下载';
+  return '<h3>宠物图存到本机</h3>'
+    +'<div class="card" style="padding:12px 14px;margin-bottom:10px;">'
+    +'<div class="between"><b>共 '+c.total+' 张（50 族 × 8 级 × 3 档）</b><span class="muted" id="pcsSum">已存 '+c.done+'/'+c.total+'</span></div>'
+    +'<div class="pcsbar"><i id="pcsBarFill" style="width:'+Math.round((c.done/(c.total||1))*100)+'%"></i></div>'
+    +'<div class="muted" id="pcsRun" style="font-size:12px;margin-top:4px;">'+pcStatText()+'</div>'
+    +'<div class="row" style="gap:8px;margin-top:10px;">'
+    +'<button class="btn pri" id="pcsAll" style="flex:1" data-act="pcall">📥 下载全部（只补缺的）</button>'
+    +'<button class="btn ghost" data-act="pcfilter" style="flex:none">筛选：'+fTxt+'</button>'
+    +'</div>'
+    +'<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;">'
+    +'<span class="muted" style="font-size:12px;">按等级批量：</span>'
+    +[1,2,3,4,5,6,7,8].map(function(l){ return '<button class="btn sm ghost" data-act="pclv" data-lv="'+l+'">L'+l+'</button>'; }).join('')
+    +'</div>'
+    +'<div id="pcsList" style="margin-top:10px;max-height:340px;overflow:auto;"></div>'
+    +'<div class="muted" style="font-size:11.5px;margin-top:8px;">存在这台设备的浏览器离线缓存里，不占相册；清理只清图片，孩子的名字、任务、积分、宠物与登录态都不受影响。</div>'
+    +'</div>';
 }
 /* 一键重建：注销旧离线内核 + 清空全部缓存桶 + 重新载入最新页面。
    只动缓存，不碰孩子的宠物/积分/记录（那些在 localStorage），所以不用重装。
@@ -4698,8 +4919,7 @@ function viewParentMore(){
   </div>
   <h3>本机与图标</h3>
   ${isStandalone()?'':'<button class="btn pri block" data-act="install" style="margin-bottom:10px;">📲 装到桌面 / 主屏幕（点图标直接进）</button>'}
-  <button class="btn ghost block" id="pcBtn" data-act="cachepets" style="margin-bottom:6px;">📥 一键把宠物图存到本机（打开更快）</button>
-  <div class="muted" id="pcStat" style="text-align:center;margin:0 0 12px;font-size:12px;">${imgCacheInfo()}　·　存过一次以后打开 0 请求；换宠物图会自动按新版本重下。</div>
+  ${pcPanelHtml()}
   <button class="btn ghost block" data-act="newicon" style="margin-bottom:6px;">🔄 让桌面图标换成第一只宠物</button>
   <div class="muted" style="text-align:center;margin:0 0 12px;font-size:12px;">已装到桌面的图标，要删掉重新添加一次才会变成新图（安卓、苹果都一样）；之后换宠物会自动跟着变。</div>
   <h3>鼓励与陪伴</h3>
@@ -5649,7 +5869,31 @@ document.addEventListener('click', e=>{
       if(wasUp) setTimeout(()=>petVoice('level'),420); break; }
     case 'maskclose': if(e.target===el) closeModal(); break;
     case 'install': doInstall(); break;
-    case 'cachepets': precachePets().catch(()=>toast('缓存失败，检查一下网络')); break;
+    case 'cachepets': pcEnsureScan(); precachePets().catch(()=>toast('缓存失败，检查一下网络')); break;
+    /* ==== 存图面板：全部 / 筛选 / 按等级批量 / 单张 ==== */
+    case 'pcall': { pcEnsureScan(); pcRun(null,{}); break; }
+    case 'pcfilter': {
+      const order=['todo','done','fail'];
+      const cur=order.indexOf(PCS.filter||'todo');
+      PCS.filter=order[(cur+1)%3];
+      pcSaveState(); try{ render(); }catch(err){}
+      break;
+    }
+    case 'pclv': {
+      const lv=Number(el.getAttribute('data-lv')||1);
+      const list=pcList().filter(x=>x.lv===lv && (PCS.items[x.key]||'todo')!=='done');
+      if(!list.length){ toast('L'+lv+' 这一级已经全下好了'); break; }
+      pcRun(list,{});
+      break;
+    }
+    case 'pcitem': {
+      const key=el.getAttribute('data-key')||'';
+      const it=pcList().filter(x=>x.key===key)[0];
+      if(!it){ toast('找不到这张图'); break; }
+      if((PCS.items[key]||'todo')==='done'){ toast(it.name+' L'+it.lv+' 已经在本机了'); break; }
+      pcRun([it],{});
+      break;
+    }
     case 'pickphoto': { const f=$('#f_photo'); if(f) f.click(); break; }
     case 'clearphoto': if(MODAL&&MODAL.type==='submit'){ MODAL.note=($('#f_note')&&$('#f_note').value||''); MODAL.photo=''; render(); } break;
     case 'dosubmit': doSubmitProof(); break;
@@ -7097,10 +7341,25 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 .v4ver{margin-top:6px;}
 .v4ver .row2{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;}
 .v4ver .badge{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--head);color:var(--ink3);}
+.v4ver .badge.warn{background:#FDECEA;color:#B3261E;}
 .v4ver .badge.ok{background:#E8F6EE;color:#1F7A4D;}
 .v4ver .badge.new{background:#FFF2D8;color:#8A5A00;}
 .v4updbar{margin-top:10px;padding:10px 12px;border-radius:14px;background:#FFF7E6;border:1px dashed #E9C46A;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;}
 .v4updbar .btn{flex:none;}
+/* 存图面板：进度条 + 50 族 × 8 级的四态格子 */
+.pcsbar{height:8px;border-radius:999px;background:#EEE6DA;overflow:hidden;margin-top:8px;}
+.pcsbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7ED3A6,#4FB989);transition:width .25s;}
+.pcsRow{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #EFE7DC;}
+.pcsFam{flex:0 0 84px;font-size:12px;color:#6B6156;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pcsCells{display:flex;gap:4px;flex:1;min-width:0;}
+.pcsCell{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid #E7DFD3;background:#FFFDF9;border-radius:8px;padding:2px 0;cursor:pointer;}
+.pcsCell .pcslv{font-size:9.5px;color:#9A8E80;line-height:1;}
+.pcsCell .pcsdot{font-size:11px;line-height:1.1;color:#B9AEA0;}
+.pcsCell[data-s="done"]{background:#EAF8EF;border-color:#BFE6CC;}
+.pcsCell[data-s="done"] .pcsdot{color:#2E9C63;}
+.pcsCell[data-s="fail"]{background:#FDECEA;border-color:#F3C7C1;}
+.pcsCell[data-s="fail"] .pcsdot{color:#C0392B;}
+.pcsCell[data-s="down"]{background:#FFF7E0;border-color:#EBD9A6;}
 .v4anchor{display:flex;gap:8px;margin:2px 0 8px;}
 .v4anchor a{font-size:12px;color:var(--ink3);text-decoration:none;border-bottom:1px dashed var(--line);}
 /* 待审核呼吸点 */
@@ -7130,7 +7389,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 
   /* ================= 1. 版本号规则 =================
      3.0 起递增；版本号任何一位都不许出现数字 4：3.3 → 3.5；3.13 → 3.15 */
-  var APP_VER='3.24';
+  var APP_VER='3.25';
   function vNum(v){ var m=/^(\d+)\.(\d+)$/.exec(String(v||'').trim()); return m? [Number(m[1]),Number(m[2])] : null; }
   function vNext(v){
     var p=vNum(v); if(!p) return '3.1';
@@ -7183,11 +7442,17 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     var tried=''; try{ tried=sessionStorage.getItem('v4updTry')||''; }catch(e){}
     if(!CLOUD_VER){ badge='<span class="badge">云端未知</span>'; note='拿不到云端版本号（离线或还没发版），联网后再进这一页会自动复核。'; }
     else if(cmp>0){
-      badge='<span class="badge new">有新版本</span>';
-      if(tried===CLOUD_VER){
+      var stale=0; try{ stale=Number(sessionStorage.getItem('xc_upd_stale')||0); }catch(e){}
+      if(stale>=2){
+        badge='<span class="badge warn">更新没生效</span>';
+        note='本机 v'+APP_VER+'、云端 v'+CLOUD_VER+'，试了 '+stale+' 次还没换上：多半是 CDN 还在缓存旧页面（约 10 分钟）。换网络或等一会儿，点「再更新一次」。';
+        bar='<div class="v4updbar"><span>更新没生效：本机 v'+E(APP_VER)+' → 云端 v'+E(CLOUD_VER)+'</span><button class="btn sm pri" data-v4b="updnow">再更新一次</button></div>';
+      }else if(tried===CLOUD_VER){
+        badge='<span class="badge new">有新版本</span>';
         note='本机这次已经更新过一次；如果界面还是旧版，多半是云端版本号先更新、页面稍后发版，等发版后这里会自动对上。';
         bar='<div class="v4updbar"><span>已更新过 v'+E(CLOUD_VER)+'，需要再拉一次可手动点</span><button class="btn sm pri" data-v4b="updnow">再更新一次</button></div>';
       }else{
+        badge='<span class="badge new">有新版本</span>';
         note='云端已经是 v'+E(CLOUD_VER)+'，点「立即更新」会弹出更新面板，装完刷新就是新版本，数据与登录态不受影响。';
         bar='<div class="v4updbar"><span>发现新版本 v'+E(CLOUD_VER)+'</span><button class="btn sm pri" data-v4b="updnow">立即更新</button></div>';
       }
@@ -7312,7 +7577,12 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
       try{ var p=document.querySelector('[data-nact="qa"]'); }catch(err){}
       return;
     }
-    if(k==='updnow'){ e.preventDefault(); e.stopPropagation(); if(window.showUpModal) window.showUpModal(true); return; }
+    if(k==='updnow'){
+      e.preventDefault(); e.stopPropagation();
+      /* 用户主动点「再更新一次」：把“没生效”的计数清掉，重新走完整流程 */
+      try{ sessionStorage.removeItem('xc_upd_stale'); }catch(err){}
+      if(window.showUpModal) window.showUpModal(true); return;
+    }
     if(k==='recheck'){
       e.preventDefault(); e.stopPropagation();
       var btn=t; btn.disabled=true; btn.textContent='检查中…';
@@ -7351,7 +7621,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
         if(updTimer) clearTimeout(updTimer);
         var skip='', tried=''; try{ skip=sessionStorage.getItem('v4updSkip')||''; tried=sessionStorage.getItem('v4updTry')||''; }catch(e){}
         /* 同一版本自动更新过一次就不再自动重来，避免版本文件先更新、页面还没跟上时反复刷新 */
-        if(skip!==CLOUD_VER && tried!==CLOUD_VER) updTimer=setTimeout(doUpdate,4000);
+        if(skip!==CLOUD_VER && tried!==CLOUD_VER) updTimer=setTimeout(function(){ try{ if(window.showUpModal) window.showUpModal(false); }catch(e){} },4000);
       }
     });
   }
@@ -7426,12 +7696,25 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     if(box){
       box.style.display='block';
       box.innerHTML='<b>更新没成功：</b>'+E(msg||'未知原因')
-        +'<div class="muted" style="margin-top:4px;">已自动回退到原版本 v'+E(APP_VER)+'，数据、登录态、积分都没有动，可以点「重试更新」再来一次。</div>';
+        +'<div class="muted" style="margin-top:4px;">这台设备仍是原版本 v'+E(APP_VER)+'，没有替换任何文件；数据、登录态、积分都没动。按上面的原因处理完，点「重试更新」再来一次。</div>';
     }
     var go=document.getElementById('upGo'); if(go){ go.disabled=false; go.textContent='重试更新'; }
     var l8=document.getElementById('upLater'); if(l8) l8.disabled=false;
   }
   function upHold(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  /* 更新前先算清楚：页面桶全清、旧素材桶一起清（只留这次要用的那一版），
+     浏览器的 HTTP 缓存靠 ?u= 与 cache:'reload' 绕过；数据与登录态完全不动。 */
+  var UPD_IMG=IMG_V;
+  function cleanOldCache(keepImg){
+    if(!('caches' in window)) return Promise.resolve();
+    return caches.keys().then(function(ks){
+      return Promise.all(ks.map(function(k){
+        if(k.indexOf('xingchong-page')===0) return caches.delete(k);
+        if(k.indexOf('xingchong-pets-v')===0 && String(keepImg||'') && k!=='xingchong-pets-v'+keepImg) return caches.delete(k);
+        return null;
+      }));
+    }).catch(function(){});
+  }
   function upRunUpdate(){
     var go=document.getElementById('upGo'); if(!go||go.disabled) return;
     go.disabled=true; go.textContent='更新中…';
@@ -7446,22 +7729,26 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
       .then(function(){
         if(CLOUD_ERR) throw new Error('检查失败：'+CLOUD_ERR);
         upSetPct(22); upMark('chk','ok'); upMark('dl','run');
-        return fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){
+        /* cache:'reload' 会绕过旧缓存读、并把新响应写进 HTTP 缓存，刷新时才能真的拿到新页面 */
+        return fetch('index.html?u='+Date.now(),{cache:'reload'}).then(function(r){
           if(!r.ok) throw new Error('下载失败 HTTP '+r.status);
           return r.text();
         });
       })
       .then(function(html){
         if(!html || html.length<20000) throw new Error('下载内容不完整');
+        /* 关键一步：确认下到的就是云端这一版，别拿旧页面假装成功 */
+        var got=(html.match(/var APP_VER\s*=\s*'([^']+)'/)||[])[1]||'';
+        var gotImg=(html.match(/const IMG_V\s*=\s*'([^']+)'/)||[])[1]||'';
+        if(CLOUD_VER && got && vCmp(got,CLOUD_VER)<0){
+          throw new Error('云端页面还是 v'+got+'（CDN 缓存没刷新），等 1 分钟再点「重试更新」，现在先不替换，免得越更越旧');
+        }
+        UPD_IMG=gotImg;
         upSetPct(52); upMark('dl','ok'); upMark('inst','run');
         return upHold(420);
       })
       .then(function(){
-        if('caches' in window){
-          return caches.keys().then(function(ks){
-            return Promise.all(ks.map(function(k){ return k.indexOf('xingchong-page')===0?caches.delete(k):null; }));
-          });
-        }
+        return cleanOldCache(UPD_IMG);
       })
       .then(function(){
         upSetPct(74);
@@ -7476,9 +7763,19 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
         upSetPct(100); upMark('inst','ok'); upMark('done','ok');
         if(tip) tip.style.display='block';
         try{
+          sessionStorage.setItem('xc_upd_target', String(CLOUD_VER||APP_VER));
           sessionStorage.setItem('xc_upd_ok', String(CLOUD_VER||APP_VER));
           sessionStorage.setItem('xc_upd_prompted_v'+(CLOUD_VER||''),'1');
+          sessionStorage.removeItem('xc_upd_stale');
           if(CLOUD_VER) sessionStorage.setItem('v4updTry',CLOUD_VER);
+          /* 只留最近 5 个版本号（缓存桶每次只保留当前一版，历史仅作记录/回看用） */
+          try{
+            var his=JSON.parse(localStorage.getItem('xingchong_verhist')||'[]');
+            var tv=String(CLOUD_VER||APP_VER);
+            his=his.filter(function(x){ return x!==tv; });
+            his.unshift(tv);
+            localStorage.setItem('xingchong_verhist',JSON.stringify(his.slice(0,5)));
+          }catch(e){}
         }catch(e){}
         setTimeout(function(){ hardReload(); }, 1200);
       })
@@ -7561,6 +7858,9 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
       if(!CLOUD_VER || vCmp(CLOUD_VER,APP_VER)<=0) return;
       var seen=''; try{ seen=sessionStorage.getItem('xc_upd_prompted_v'+CLOUD_VER)||''; }catch(e){}
       if(seen==='1'){ upMarker(); return; }
+      /* 已经核实过“更新没生效”，就不再自动弹，只留右上角小胶囊 + 设置页里的重试入口 */
+      var stale=0; try{ stale=Number(sessionStorage.getItem('xc_upd_stale')||0); }catch(e){}
+      if(stale>=2){ upMarker(); return; }
       window.showUpModal(false);
     });
   }
@@ -7593,12 +7893,39 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   setTimeout(upChip, 600);
   document.addEventListener('hashchange', function(){ setTimeout(upChip, 260); });
   (function(){ var _r=window.render; window.render=function(){ var x=_r.apply(this,arguments); setTimeout(upChip,0); return x; }; })();
-  /* 升级成功后的那一次提示，显示完自动消失 */
+  /* 更新后回到页面的第一件事：核对「真的换成新版了吗」。
+     对上了 → 只提示一次成功；没对上 → 自动再拉一次，仍不对就明确报失败，绝不假装成功、也不反复弹窗。 */
   (function(){
-    var ok=''; try{ ok=sessionStorage.getItem('xc_upd_ok')||''; }catch(e){}
-    if(!ok) return;
-    try{ sessionStorage.removeItem('xc_upd_ok'); }catch(e){}
-    setTimeout(function(){ try{ toast('已更新到 v'+APP_VER+'，数据都在'); }catch(e){} }, 800);
+    var tgt='', ok='';
+    try{ tgt=sessionStorage.getItem('xc_upd_target')||''; ok=sessionStorage.getItem('xc_upd_ok')||''; }catch(e){}
+    if(tgt){
+      if(vCmp(APP_VER,tgt)>=0){
+        try{
+          sessionStorage.removeItem('xc_upd_target');
+          sessionStorage.removeItem('xc_upd_stale');
+          sessionStorage.removeItem('xc_upd_ok');
+          sessionStorage.setItem('xc_upd_prompted_v'+tgt,'1');
+        }catch(e){}
+        setTimeout(function(){ try{ toast('已更新到 v'+APP_VER+'，数据都在'); }catch(e){} }, 800);
+        return;
+      }
+      var n=0;
+      try{ n=Number(sessionStorage.getItem('xc_upd_stale')||0)+1; sessionStorage.setItem('xc_upd_stale',String(n)); }catch(e){}
+      if(n<=1){
+        setTimeout(function(){ try{ toast('新版本还没落到这台设备，再拉一次…'); }catch(e){} }, 600);
+        setTimeout(hardReload, 1500);
+      }else{
+        try{ sessionStorage.removeItem('xc_upd_target'); sessionStorage.removeItem('xc_upd_ok'); }catch(e){}
+        setTimeout(function(){
+          try{ toast('更新没生效：本机还是 v'+APP_VER+'，云端 v'+tgt+'。多半是 CDN 还在缓存，等 1 分钟到设置页点「再更新一次」'); }catch(e){}
+        }, 900);
+      }
+      return;
+    }
+    if(ok){
+      try{ sessionStorage.removeItem('xc_upd_ok'); }catch(e){}
+      setTimeout(function(){ try{ toast('已更新到 v'+APP_VER+'，数据都在'); }catch(e){} }, 800);
+    }
   })();
 
   /* 旧的深色「有新版本啦」浮条与设置页版本卡重复：统一收敛到应用内弹窗 */

@@ -2116,7 +2116,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '24';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '79';
+const PAGE_V = '80';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -7130,7 +7130,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 
   /* ================= 1. 版本号规则 =================
      3.0 起递增；版本号任何一位都不许出现数字 4：3.3 → 3.5；3.13 → 3.15 */
-  var APP_VER='3.12';
+  var APP_VER='3.24';
   function vNum(v){ var m=/^(\d+)\.(\d+)$/.exec(String(v||'').trim()); return m? [Number(m[1]),Number(m[2])] : null; }
   function vNext(v){
     var p=vNum(v); if(!p) return '3.1';

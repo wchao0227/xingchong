@@ -2146,7 +2146,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '24';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '85';
+const PAGE_V = '86';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   /* 干净版素材（pets_clean/*）优先走豆包云 CDN；不通就回 Pages 同源路径 */
@@ -2473,6 +2473,16 @@ function pcList(){
   return out;
 }
 function pcAbs(u){ try{ return new URL(cdnify(u),location.href).href; }catch(e){ return u; } }
+/* 一张图可能的两种存放地址：豆包云 CDN 与本仓库 Pages。
+   状态核对两种都认（CDN 探活失败回退 Pages 时，已存的图不会被误判成"未下载"）；
+   下载时先 CDN，失败再 Pages —— 任何一边通了都能存进来。 */
+function pcUrls(u){
+  const out=[];
+  try{ const a=new URL(cdnify(u),location.href).href; if(out.indexOf(a)<0) out.push(a); }catch(e){}
+  try{ const b=new URL(withV(u),location.href).href; if(out.indexOf(b)<0) out.push(b); }catch(e){}
+  return out;
+}
+function pcHit(hit,u){ const us=pcUrls(u); for(let i=0;i<us.length;i++){ if(hit.has(us[i])) return true; } return false; }
 async function pcScan(save){
   const list=pcList();
   PCS.total=list.length||400;
@@ -2488,8 +2498,8 @@ async function pcScan(save){
   for(const it of list){
     /* 「已下载」以主图（512 全屏那张）为准：只要主图在本机，离线就能看清宠物；
        缩略只影响列表小图出图速度，缺了有网时现拉，不阻塞状态 */
-    const hasMain=hit.has(pcAbs(it.main));
-    if(hit.has(pcAbs(it.thumb)) && hit.has(pcAbs(it.thumbS))) thu++;
+    const hasMain=pcHit(hit,it.main);
+    if(pcHit(hit,it.thumb) && pcHit(hit,it.thumbS)) thu++;
     items[it.key]= hasMain ? 'done' : (PCS.items[it.key]==='fail' ? 'fail' : 'todo');
   }
   PCS.thu=thu;
@@ -2520,7 +2530,7 @@ async function pcRun(list,opts){
     const us= only==='all' ? [it.main,it.thumb,it.thumbS]
              : only==='thu' ? [it.thumb,it.thumbS]
              : [it.main];
-    us.forEach(function(u){ tasks.push({u:pcAbs(u),k:it.key}); });
+    us.forEach(function(u){ tasks.push({u:u,k:it.key}); });
     left[it.key]=us.length;
   }
   const st={busy:true,only:only,total:items.length,done:0,ok:0,skip:0,fail:0,fails:[],bytes:0,files:0,filesTotal:tasks.length,t0:Date.now(),ms:0};
@@ -2532,19 +2542,24 @@ async function pcRun(list,opts){
     while(idx<tasks.length){
       const t=tasks[idx++];
       if(left[t.k]<0){ st.files++; continue; }              /* 这张已判失败，剩下的文件不再浪费 */
+      const alts=pcUrls(t.u);                               /* [CDN, Pages]：哪个通就用哪个 */
       let ok=false;
-      try{ if(await c.match(t.u)) ok='hit'; }catch(e){}
+      for(let a=0;a<alts.length && !ok;a++){
+        try{ if(await c.match(alts[a])) ok='hit'; }catch(e){}
+      }
       if(!ok){
-        for(let k=0;k<3 && !ok;k++){
-          try{
-            const r=await fetch(t.u,{cache:'default'});   /* default 允许复用 HTTP 缓存，二次不再重复协商 */
-            if(r && r.ok){
-              const len=Number(r.headers.get('content-length'))||0;
-              await c.put(t.u,r.clone());
-              st.bytes+=len; ok='fresh';
-            }else if(r && r.status===404){ break; }        /* 404 不再重试 */
-          }catch(e){}
-          if(!ok) await pcSleep(250*(k+1));
+        for(let a=0;a<alts.length && !ok;a++){
+          for(let k=0;k<2 && !ok;k++){
+            try{
+              const r=await fetch(alts[a],{cache:'default'});   /* default 允许复用 HTTP 缓存 */
+              if(r && r.ok){
+                const len=Number(r.headers.get('content-length'))||0;
+                await c.put(alts[a],r.clone());
+                st.bytes+=len; ok='fresh';
+              }else if(r && r.status===404){ break; }        /* 这个源没有，换下一个源 */
+            }catch(e){}
+            if(!ok) await pcSleep(200*(k+1));
+          }
         }
       }
       st.files++;

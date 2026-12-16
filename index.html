@@ -2096,9 +2096,15 @@ const PETS_CDN = 'https://wchao0227.github.io/xingchong/';
    乐观先用 CDN；单张加载失败立刻回退 Pages（下面的 error 兜底），
    启动时再用一个 5KB 的 index.json 探一次，CDN 不通就整体降级回 Pages。 */
 const IMG_CDN = 'https://rcntxhls1mwp.doubao.link/app/app_17kt9jcsxxj/';
+/* 实机结论（v3.25 实测）：跨域 fetch 到 CDN 会被浏览器的跨域策略拦掉
+   （img 标签能显示、fetch 拿不到），而「存到本机」必须 fetch 才能写进 Cache Storage。
+   所以默认只用同源 Pages 做唯一图片源：显示、缓存、离线三件事都对得上号。
+   想再试 CDN 只把下一行改成 true —— 存图会自动先试 CDN、失败再回 Pages（pcUrls 已兜底）。 */
+const CDN_ON = false;
 let CDN_OK = true;
 let CDN_TRIED = 0;
 function cdnProbe(){
+  if(!CDN_ON) return;
   try{
     fetch(IMG_CDN + 'pets_clean/index.json?v=' + IMG_V, {cache:'no-store'})
       .then(function(r){
@@ -2146,11 +2152,11 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '24';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '86';
+const PAGE_V = '87';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   /* 干净版素材（pets_clean/*）优先走豆包云 CDN；不通就回 Pages 同源路径 */
-  if(CDN_OK && /^pets_clean\//.test(u)) return withV(IMG_CDN + u);
+  if(CDN_ON && CDN_OK && /^pets_clean\//.test(u)) return withV(IMG_CDN + u);
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
   const pm = packedMap();
   if(pm && pm[u]) return pm[u];        /* 打包映射是带签名的绝对 URL，不再叠参数 */

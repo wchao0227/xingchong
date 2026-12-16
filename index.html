@@ -2116,7 +2116,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '24';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '82';
+const PAGE_V = '83';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -2476,47 +2476,51 @@ async function pcRun(list,opts){
   if(!items.length){ toast('没有可存的图'); return null; }
   let c=null;
   try{ c=await caches.open(IMG_CACHE); }catch(e){ toast('打不开本机缓存：'+String(e).slice(0,40)); return null; }
-  const st={busy:true,total:items.length,done:0,ok:0,skip:0,fail:0,fails:[],bytes:0,t0:Date.now(),ms:0};
+  /* 任务粒度=单个文件（三档 1200 个），并发 10：一张图卡住不会拖住其它两张 */
+  const tasks=[];
+  const left={};
+  for(const it of items){
+    [it.main,it.thumb,it.thumbS].forEach(function(u){ tasks.push({u:pcAbs(u),k:it.key}); });
+    left[it.key]=3;
+  }
+  const st={busy:true,total:items.length,done:0,ok:0,skip:0,fail:0,fails:[],bytes:0,files:0,filesTotal:tasks.length,t0:Date.now(),ms:0};
   PCS.run=st; pcPaint();
-  const CONC=6;
+  const CONC=10;
   const tick=setInterval(function(){ try{ pcPaint(); }catch(e){} },500);
-  const one=async(it)=>{
-    const urls=[it.main,it.thumb,it.thumbS].map(pcAbs);
-    let bad=0, fresh=0;
-    for(const u of urls){
-      let hit=null; try{ hit=await c.match(u); }catch(e){}
-      if(hit) continue;                                   /* 已经在本机：不重复下载 */
-      let ok=false;
-      for(let k=0;k<3 && !ok;k++){
-        try{
-          const r=await fetch(u,{cache:'no-cache'});
-          if(r && r.ok){
-            const len=Number(r.headers.get('content-length'))||0;
-            await c.put(u,r.clone());
-            st.bytes+=len; ok=true; fresh++;
-            /* 下载中：即时回写状态，列表上能看见它变成已下载 */
-            if(!items) break;
-          }
-        }catch(e){}
-        if(!ok) await pcSleep(350*(k+1));
-      }
-      if(!ok) bad++;
-    }
-    if(bad) return 'fail';
-    return fresh?'ok':'skip';
-  };
-  let idx=0;
+  let idx=0, saveAt=0;
   const worker=async()=>{
-    while(idx<items.length){
-      const it=items[idx++];
-      PCS.items[it.key]='down';
-      let r='fail';
-      try{ r=await one(it); }catch(e){ r='fail'; }
-      PCS.items[it.key]= r==='fail'?'fail':'done';
-      st.done++;
-      if(r==='ok') st.ok++; else if(r==='skip') st.skip++; else { st.fail++; if(st.fails.length<200) st.fails.push(it.key); }
-      if(st.done%4===0){ pcSaveState(); pcPaint(); }
-      if(st.done%60===0) await pcSleep(300);
+    while(idx<tasks.length){
+      const t=tasks[idx++];
+      let ok=false;
+      try{ if(await c.match(t.u)) ok='hit'; }catch(e){}
+      if(!ok){
+        for(let k=0;k<3 && !ok;k++){
+          try{
+            const r=await fetch(t.u,{cache:'default'});   /* default 允许复用 HTTP 缓存，二次不再重复协商 */
+            if(r && r.ok){
+              const len=Number(r.headers.get('content-length'))||0;
+              await c.put(t.u,r.clone());
+              st.bytes+=len; ok='fresh';
+            }else if(r && r.status===404){ break; }        /* 404 不再重试 */
+          }catch(e){}
+          if(!ok) await pcSleep(250*(k+1));
+        }
+      }
+      st.files++;
+      left[t.k]--;
+      if(ok && left[t.k]<=0){
+        PCS.items[t.k]='done'; st.done++;
+        if(ok==='fresh') st.ok++; else st.skip++;
+      }else if(!ok){
+        if(left[t.k]>0) left[t.k]=-999;                   /* 该张判失败，剩下的文件不再浪费时间 */
+        PCS.items[t.k]='fail'; st.fail++;
+        if(st.fails.length<200) st.fails.push(t.k);
+      }
+      const now=Date.now();
+      if(now-saveAt>1000){ saveAt=now; st.done=Math.min(items.length,st.done);
+        pcSaveState(); pcPaint();
+        if(st.files%120===0) await pcSleep(200);
+      }
     }
   };
   await Promise.all(Array.from({length:CONC},function(){ return worker(); }));
@@ -2524,6 +2528,7 @@ async function pcRun(list,opts){
   st.busy=false; st.ms=Date.now()-st.t0;
   PCS.run=st;
   await pcScan(true);
+  pcSaveState();
   pcPaint(true);
   try{ await primeBlobs(true); }catch(e){}
   try{ render(); }catch(e){}
@@ -2542,11 +2547,12 @@ function pcStatText(){
   if(run && run.busy){
     const el=Math.max(0,(Date.now()-run.t0)/1000);
     const done=Math.max(1,run.done);
-    const spd=done/Math.max(1,el);                       /* 张/秒 */
+    const spd=done/Math.max(1,el);                       /* 张/秒（三档全到才算一张） */
     const left=Math.max(0,run.total-run.done);
     const eta=left>0?Math.ceil(left/Math.max(0.2,spd)):0;
     const etaTxt=eta>=60?(Math.floor(eta/60)+' 分 '+(eta%60)+' 秒'):(eta+' 秒');
-    return '下载中 '+run.done+'/'+run.total+' · '+spd.toFixed(1)+' 张/秒 · 剩余约 '+etaTxt
+    return '下载中 '+run.done+'/'+run.total+' 张 · 文件 '+(run.files||0)+'/'+(run.filesTotal||0)
+      +' · '+spd.toFixed(1)+' 张/秒 · 剩余约 '+etaTxt
       +(run.bytes?(' · 已收 '+(run.bytes/1048576).toFixed(1)+'MB'):'')
       +(run.fail?(' · 失败 '+run.fail):'');
   }

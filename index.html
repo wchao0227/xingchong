@@ -2091,6 +2091,36 @@ const IMG_REMOTE = Object.assign({}, IMG_URL);
 /* 托管域（豆包/飞书）拿不到仓库里的 pets/ 相对路径，统一回 Pages 绝对地址，
    避免每张图先 404 两次再回退 media CDN（真机实测这是加载慢与个别裂图的主因） */
 const PETS_CDN = 'https://wchao0227.github.io/xingchong/';
+/* 宠物图首选源：豆包云 CDN（国内就近节点）。实测同一张 512 webp：
+   Pages 9037ms / 豆包云 1036ms —— 差近 9 倍，这是平板打开慢、存图慢的主因。
+   乐观先用 CDN；单张加载失败立刻回退 Pages（下面的 error 兜底），
+   启动时再用一个 5KB 的 index.json 探一次，CDN 不通就整体降级回 Pages。 */
+const IMG_CDN = 'https://rcntxhls1mwp.doubao.link/app/app_17kt9jcsxxj/';
+let CDN_OK = true;
+let CDN_TRIED = 0;
+function cdnProbe(){
+  try{
+    fetch(IMG_CDN + 'pets_clean/index.json?v=' + IMG_V, {cache:'no-store'})
+      .then(function(r){
+        CDN_TRIED = 1;
+        if(!(r && r.ok)){ CDN_OK = false; }
+        if(CDN_OK){ try{ render(); }catch(e){} }
+      })
+      .catch(function(){ CDN_OK = false; CDN_TRIED = 1; });
+  }catch(e){ CDN_OK = false; CDN_TRIED = 1; }
+}
+/* 单张兜底：CDN 上某张挂了就换回 Pages 的同名文件，不让页面出现裂图 */
+try{
+  window.addEventListener('error', function(e){
+    const t = e && e.target;
+    if(!t || t.tagName !== 'IMG') return;
+    const s = t.src || '';
+    if(s.indexOf(IMG_CDN) === 0 && !t.__xcFb){
+      t.__xcFb = 1;
+      t.src = PETS_CDN + s.slice(IMG_CDN.length);
+    }
+  }, true);
+}catch(e){}
 /* 建议7：发布时打包进豆包 app 的素材清单（#packManifest 里的静态 <img>）。
    运行期把它们被平台重写后的绝对地址读回来，托管域优先走同域打包资源，比 github.io 快一档；
    读不到（本地预览 / 未打包）就照旧回 Pages。 */
@@ -2116,9 +2146,11 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '24';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '84';
+const PAGE_V = '85';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
+  /* 干净版素材（pets_clean/*）优先走豆包云 CDN；不通就回 Pages 同源路径 */
+  if(CDN_OK && /^pets_clean\//.test(u)) return withV(IMG_CDN + u);
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
   const pm = packedMap();
   if(pm && pm[u]) return pm[u];        /* 打包映射是带签名的绝对 URL，不再叠参数 */
@@ -2440,7 +2472,7 @@ function pcList(){
   }
   return out;
 }
-function pcAbs(u){ try{ return new URL(withV(u),location.href).href; }catch(e){ return u; } }
+function pcAbs(u){ try{ return new URL(cdnify(u),location.href).href; }catch(e){ return u; } }
 async function pcScan(save){
   const list=pcList();
   PCS.total=list.length||400;
@@ -2622,6 +2654,7 @@ function pcListRender(){
     +'<div class="muted" style="font-size:11.5px;margin-top:6px;">✓ 已下载 · · 未下载 · ⋯ 下载中 · ! 失败；点格子可单独补那一张。</div>';
 }
 try{ pcLoadState(); }catch(e){}
+try{ cdnProbe(); }catch(e){}   /* 探一次豆包云 CDN：通了就全走 CDN（快 9 倍），不通自动降级回 Pages */
 /* 兼容旧调用点：所有「一键存图」都走新的四态引擎（只补缺的、并发 6、失败可筛可重试） */
 async function precachePets(opts){
   return pcRun(null,{silent:!!(opts&&opts.silent)});

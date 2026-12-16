@@ -2100,7 +2100,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
 const IMG_V = '24';
 /* 页面版本号：与 sw.js 的 CACHE（xingchong-page-vN）同源，只用来在家长端给别人一眼核对。
    升档请用 _tools\_bump.js，它会同时改这里、sw.js 两个桶、manifest.imgVer 和 packManifest 的 ?v=。 */
-const PAGE_V = '77';
+const PAGE_V = '78';
 const withV = u => (u.indexOf('?') >= 0 ? (u + '&v=' + IMG_V) : (u + '?v=' + IMG_V));
 const cdnify = u => {
   if(!(IS_HOSTED && /^pets\//.test(u))) return withV(u);
@@ -6489,6 +6489,12 @@ setInterval(()=>{
 /* 全屏 / 回放（42/40） */
 .v4full{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;}
 .v4mask.v4dark{background:rgba(16,12,9,.98);}
+/* 全屏看图用暖白底：干净版立绘是白底抠的，压在近黑底上，原画自带的浅阴影会显成灰黑块 */
+.v4mask.v4light{background:linear-gradient(180deg,#FDF8F2 0%,#F1E6DA 100%);}
+.v4mask.v4light .v4hint{color:#6E5744;opacity:.95;}
+.v4mask.v4light .v4x{background:rgba(90,60,40,.08);color:#6E5744;}
+.v4mask.v4light .v4x:hover{background:rgba(90,60,40,.16);}
+.v4mask.v4light .v4full img{filter:drop-shadow(0 10px 22px rgba(122,88,58,.16));}
 .v4cmp2{display:flex;align-items:center;gap:6px;margin:6px 0 10px;}
 .v4cmp2>div{flex:1;text-align:center;min-width:0;}
 .v4cmp2>div>img{width:100%;max-width:180px;height:auto;display:block;margin:0 auto 4px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.12));}
@@ -6865,7 +6871,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     var src=(typeof srcOpt==='string'&&srcOpt)?srcOpt:lvImg(sp,pet.level);
     var box=overlay('<div class="v4full"><img src="'+src+'" alt=""><div class="v4hint">滚轮/双指缩放 · 拖动看细节 · 双击复位 · 点空白关闭</div></div>'
       +'<button class="v4x" data-nact="ovclose" aria-label="关闭">×</button>');
-    try{ box.classList.add('v4dark'); }catch(e){}
+    try{ box.classList.add('v4light'); }catch(e){}
     var img=q('.v4full img',box), wrap=q('.v4full',box), sc=1,tx=0,ty=0,drag=null,moved=false;
     blankClose(box,function(){ return moved; });
     function paint(){ img.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')'; }

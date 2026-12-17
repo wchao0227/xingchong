@@ -1,13 +1,13 @@
 /* 星宠成长记 · 离线缓存（添加到主屏幕后断网也能打开）
    页面：联网优先（拿最新），断网才回落本机缓存 —— 避免换版后一直吐旧页面。
-   宠物图：先出本机缓存（秒开），同时后台确认；有新版本就替换。
-   外部图片（CDN）与 GitHub API 不拦截。
-   v44 修复：
-     1) manifest.json 不进缓存，否则 imgVer 永久卡旧值（v43 已修）；
-     2) 页面改「联网优先」，旧策略是缓存优先，导致换版后平板永远先看到旧页面/旧图；
-     3) 激活时若发现版本换代，主动把已打开的页面整页刷新一次 —— 用户不用手动刷两次。 */
-const CACHE = 'xingchong-page-v3.31';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
-const IMGC  = 'xingchong-imgs-v3.31';     /* 宠物图缓存：换版本会把旧立绘桶整体清掉 */
+   宠物图：本机优先（秒开），缺了才联网补一张。
+   v3.32 起：
+     1) 图片缓存桶改「固定名 xingchong-pets」，不再随版本号换 —— 换版本不再把孩子的图整体清掉；
+     2) 图片地址带「内容指纹」?h=xxxx，图没变地址就不变，缓存直接命中，只补真正改过的；
+     3) 删掉旧的按版本分桶（xingchong-imgs-v*），但绝不动 xingchong-pets*（含历史版本桶，
+        由页面先搬家到固定桶，再自己清）。 */
+const CACHE = 'xingchong-page-v3.35';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
+const IMGB  = 'xingchong-pets';           /* 图片缓存：固定桶，页面与 SW 共用，永不随版本清 */
 const LOCAL = ['./', './index.html', './install.html', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -23,7 +23,12 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE && k !== IMGC).map(k => caches.delete(k)));
+    await Promise.all(keys.map(k => {
+      if (k === CACHE || k === IMGB) return null;
+      /* 历史遗留：页面桶、按版本分的图片桶 → 删；xingchong-pets*（含 v 后缀）留给页面搬家 */
+      if (/^xingchong-pets/.test(k)) return null;
+      return caches.delete(k);
+    }));
     await self.clients.claim();
 
     /* 版本换代：把已经开着的页面整页刷一次，免得用户看到旧版还以为没更新。
@@ -49,10 +54,15 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin !== self.location.origin) return;          /* 外部资源交给浏览器 */
 
-  /* 版本清单必须每次联网取最新，绝不能吃缓存：imgVer 卡旧 = 全站读旧图 */
+  /* 版本清单与图片指纹表必须每次联网取最新，绝不能吃缓存：
+     imgVer 卡旧 = 全站读旧图；指纹卡旧 = 改了图还读旧图 */
   if (/\/manifest\.json$/.test(u.pathname)) {
     e.respondWith(fetch(req, {cache: 'no-store'}).catch(() =>
-      new Response('{"imgVer":"3.31"}', {headers: {'Content-Type': 'application/json'}})));
+      new Response('{"imgVer":"3.35"}', {headers: {'Content-Type': 'application/json'}})));
+    return;
+  }
+  if (/\/pets_clean\/imgv\.json$/.test(u.pathname)) {
+    e.respondWith(fetch(req, {cache: 'no-store'}).catch(() => new Response('', {status: 504})));
     return;
   }
 
@@ -78,22 +88,25 @@ self.addEventListener('fetch', e => {
   }
 
   if (isPet) {
+    /* 本机优先。地址自带指纹：同地址=同内容，永远不用再问网络 */
     e.respondWith((async () => {
-      const c = await caches.open(IMGC);
-      const hit = await c.match(req);
-      const net = fetch(req, {cache: 'no-store'}).then(res => {
-        if (res && res.status === 200) c.put(req, res.clone());
+      const c = await caches.open(IMGB);
+      let hit = null;
+      try { hit = await c.match(req); } catch (err) {}
+      if (hit) return hit;
+      try {
+        const res = await fetch(req, {cache: 'no-store'});
+        if (res && res.status === 200) { try { await c.put(req, res.clone()); } catch (err) {} }
         return res;
-      }).catch(() => null);
-      if (hit) { net.then(()=>{}); return hit; }
-      const res = await net;
-      return res || new Response('', {status: 504});
+      } catch (err) {
+        return new Response('', {status: 504});
+      }
     })());
     return;
   }
 
   e.respondWith((async () => {
-    const c = await caches.open(IMGC);
+    const c = await caches.open(IMGB);
     const hit = await c.match(req);
     if (hit) return hit;
     try {

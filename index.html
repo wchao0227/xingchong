@@ -59,7 +59,7 @@ body{
 .who{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}
 .avatar{width:38px;height:38px;border-radius:50%;background:var(--head);display:flex;
   align-items:center;justify-content:center;font-size:20px;flex:none;}
-.who .n{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.who .n{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--blue-t);}
 .who .r{font-size:12px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .switch-btn{border:0;background:var(--head);color:var(--accent-d);border-radius:999px;
   height:34px;padding:0 14px;font-size:13px;font-family:inherit;flex:none;white-space:nowrap;}
@@ -527,8 +527,11 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   transition:opacity .2s;pointer-events:none;max-width:80%;text-align:center;}
 .toast.on{opacity:1;}
 .empty{text-align:center;color:var(--ink3);font-size:13px;padding:28px 0;}
-.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
-.kpi > div{min-width:0;background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:12px;}
+/* v3.52：auto-fit 让 2 张卡不再挤成 1/3 宽；每张带左侧色条，三排视觉对齐 */
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;}
+.kpi > div{min-width:0;background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:12px 12px 12px 14px;border-left:4px solid var(--accent);}
+.kpi > div:nth-child(2){border-left-color:#7FB89A;}
+.kpi > div:nth-child(3){border-left-color:var(--blue-t);}
 .kpi .v{font-size:19px;font-weight:700;color:var(--money);white-space:nowrap;}
 .kpi .l{font-size:11px;color:var(--ink3);margin-top:4px;}
 .hr{height:1px;background:var(--line);margin:14px 0;}
@@ -1199,509 +1202,9 @@ body.lowfx .stage.lv8 .halo{animation:none}
 </style>
 </head>
 <body>
-<div id="packManifest" style="display:none" aria-hidden="true" data-pack="1">
-<img src="pets/bird_owl_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-
-<img src="pets/bird_chick.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_owl.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/bird_chick.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/bird_owl.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/bird_parrot.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/bird_penguin.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/bird_swan.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/cat_black.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/cat_calico.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/cat_orange.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/cat_ragdoll.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/cat_tabby.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/dog_corgi.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/dog_frenchie.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/dog_golden.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/dog_husky.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/dog_shiba.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/fantasy_dragon.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/fantasy_elfcat.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/fantasy_firefox.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/fantasy_mooncat.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/fantasy_unicorn.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/forest_bear.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/forest_deer.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/forest_fox.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/forest_raccoon.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/forest_wolf.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/myth_bluedragon.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/myth_ninetails.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/myth_phoenix.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/myth_pixiu.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/myth_qilin.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/nature_bamboo.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/nature_cloud.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/nature_dandelion.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/nature_moss.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/nature_sunflower.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/rabbit_dwarf.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/rabbit_grey.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/rabbit_lop.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/rabbit_panda.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/rabbit_white.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/sea_clownfish.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/sea_dolphin.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/sea_jellyfish.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/sea_turtle.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/sea_whale.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/small_chinchilla.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/small_guinea.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/small_hamster.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/small_hedgehog.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/thumb/small_squirrel.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_chick_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_chick_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_chick_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_chick_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_chick_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_chick_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_chick_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_owl_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_owl_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_owl_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_owl_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_owl_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_owl_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_owl_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel_l2.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel_l3.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel_l4.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel_l5.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_chick_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster_l1.webp?v=3.51" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-</div>
+<!-- v3.52：删掉 #packManifest 里 500 个 1x1 隐藏 img：每次打开都会真去下 500 张旧 pets/ 图（约 7.7MB）。
+     素材早已全量迁到 pets_clean/*，cdnify() 的 packedMap 分支只对旧 pets/ 路径生效、已不再命中；
+     平台托管下 pets_clean/*.webp 走同域相对路径即可。 -->
 <div class="wrap"><div id="app"></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -1869,7 +1372,7 @@ function cloudTip(){
   const p=c.lastPush? new Date(c.lastPush).toLocaleString('zh-CN',{hour12:false}) : '（还没上传过）';
   const head=c.builtin? '内置同步已就绪（无需设置）· 数据已加密存储' : '仓库 '+GH.owner+'/'+GH.repo;
   const s=m.at? new Date(m.at).toLocaleString('zh-CN',{hour12:false}) : '（还没同步过）';
-  return head+' · 自动同步 '+(cloudAuto()?'开':'关')+'（每 5 秒检查一次，失败会逐步退避到 60 秒）'
+  return head+' · 自动同步 '+(cloudAuto()?'开':'关')+'（每 5 秒检查一次，失败会逐步放慢，最慢 5 分钟一次）'
     +'<br>上次上传：'+p+'　上次同步：'+s
     +'<br>本机数据指纹 '+(m.hash?m.hash.length+' 字符':'未记录')
     +'　在用设备 '+((DB.devices&&DB.devices.length)||1)+' 台'
@@ -2154,7 +1657,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.51';
+const GVER = '3.52';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -2471,122 +1974,6 @@ function petFilesForCache(){
     return { r:r, u:rel, alt:alt };
   });
   return out;
-}
-async function precachePetsOld(opts){
-  const silent=!!(opts&&opts.silent);
-  if(!('caches' in window)){ if(!silent) toast('这台设备/浏览器不支持离线缓存'); return; }
-  if(PC_BUSY){ if(!silent) toast('正在存，进度看按钮下面的小字'); return; }
-  const items=petFilesForCache();
-  const total=items.length;
-  if(!total){ toast('没有需要存的图'); return; }
-  PC_BUSY=true;
-  const T0=Date.now();
-  const st={done:0,total:total,ok:0,skip:0,fail:0,fails:[],errs:[],ms:0};
-  PC_LAST=st;
-  pcPaint(st);
-  if(!silent) toast('开始存 '+total+' 张宠物图，边用边存（可以切页面）');
-  let c=null;
-  try{ c=await caches.open(IMG_CACHE); }
-  catch(e){ PC_BUSY=false; toast('打不开本机缓存：'+String(e).slice(0,40)); return; }
-  try{ await imgCacheClean(); }catch(e){}
-  const base=document.baseURI||location.href;
-  const absOf=(u)=>{ try{ return new URL(u,base).href; }catch(e){ return u; } };
-  const grab=async(it)=>{
-    const abs=absOf(it.u);
-    try{ const hit=await c.match(abs); if(hit) return {hit:true}; }catch(e){}
-    const once=async(u)=>{
-      const ctrl=new AbortController();
-      const tm=setTimeout(()=>{ try{ctrl.abort();}catch(e){} },12000);
-      let r=null;
-      try{ r=await fetch(u,{signal:ctrl.signal}); }
-      catch(e){ clearTimeout(tm); return {err:String((e&&e.name)||e).slice(0,24)}; }
-      clearTimeout(tm);
-      if(!(r.status>=200 && r.status<300) && r.status!==0) return {status:r.status};
-      try{ await c.put(u,r.clone()); return {ok:true}; }
-      catch(e2){ return {ok:true, putWarn:String(e2.name||e2).slice(0,24)}; }
-    };
-    let r1=await once(abs);
-    if(r1.ok || r1.hit) return r1;
-    if(it.alt){   /* 同源失败（旧部署没这个文件 / 离线）再试打包清单地址，命中后仍按同源键缓存 */
-      const altAbs=absOf(it.alt);
-      const r2=await once(altAbs);
-      if(r2.ok){ try{ const r=await c.match(altAbs); if(r){ const b=await r.blob(); await c.put(abs,new Response(b,{headers:{'Content-Type':r.headers.get('Content-Type')||'image/webp'}})); } }catch(e){} return {ok:true, viaAlt:true}; }
-      return r1;
-    }
-    return r1;
-  };
-  const CONC=5, GAP=0;   /* 并发 5、去掉每条之间的固定等待；单张 15s 硬超时，避免一张卡死拖住整批 */
-  const wt=(p,ms)=>Promise.race([p,new Promise(function(res){ setTimeout(function(){ res({err:'timeout'}); },ms); })]);
-  let idx=0, consec=0;
-  const worker=async()=>{
-    while(idx<total){
-      const it=items[idx++];
-      let r=await wt(grab(it),15000);
-      if(!r.ok && !r.hit && (r.status===429||r.status===403||r.err)){
-        consec++;
-        if(consec>=3) await pcSleep(2500);
-        if(consec>=6) await pcSleep(6000);
-        r=await wt(grab(it),15000);
-      }
-      let good=false;
-      if(r.hit){ st.skip++; good=true; }
-      else if(r.ok){ st.ok++; good=true; }
-      else {
-        st.fail++;
-        if(st.fails.length<300) st.fails.push(it.r);
-        let why = r.status ? ('HTTP '+r.status) : (r.err || '?');
-        if(st.errs.length<4) st.errs.push(it.r+' -> '+why);
-      }
-      consec = good ? 0 : consec;
-      st.done++;
-      if(st.done%10===0 || st.done===total) pcPaint(st);
-      if(st.done%120===0) await pcSleep(600);   /* 每 120 张歇一下，避开 CDN 单域限流 */
-      await pcSleep(GAP);
-    }
-  };
-  await Promise.all(Array.from({length:CONC},function(){ return worker(); }));
-  /* 失败项再补一轮（只补缺的，不重复下载），网络抖一下就基本能干完 */
-  if(st.fail && st.fails.length){
-    const retryList=st.fails.slice(0,400).map(r=>items.filter(x=>x.r===r)[0]).filter(Boolean);
-    let ridx=0; st.fail=0; st.fails=[];
-    const rw=async()=>{
-      while(ridx<retryList.length){
-        const it=retryList[ridx++];
-        const r=await grab(it);
-        if(r.hit) st.skip++;
-        else if(r.ok) st.ok=(st.ok||0)+1;
-        else { st.fail++; if(st.fails.length<200) st.fails.push(it.r); if(st.errs.length<4){ let why=r.status?('HTTP '+r.status):(r.err||'?'); st.errs.push(it.r+' -> '+why); } }
-        st.done=Math.min(st.total,st.done+1);
-        if(st.done%10===0||st.done===st.total) pcPaint(st);
-        await pcSleep(GAP);
-      }
-    };
-    await Promise.all([rw(),rw()]);
-  }
-  let probeN=0, probeHit=0;
-  try{
-    const step=Math.max(1,Math.floor(total/10));
-    for(let i=0;i<total&&probeN<10;i+=step){
-      probeN++;
-      try{ if(await c.match(absOf(items[i].u))) probeHit++; }catch(e){}
-    }
-  }catch(e){}
-  try{ await primeBlobs(true); }catch(e){}
-  const good=st.ok+st.skip;
-  const pk={ver:IMG_VER,ok:good,fail:st.fail,total:total,at:Date.now(),probeHit:probeHit,probeN:probeN};
-  try{ localStorage.setItem('xingchong_imgcache', JSON.stringify(pk)); }catch(e){}
-  try{ localStorage.setItem('xingchong_imgerr', JSON.stringify({at:Date.now(),errs:st.errs,fails:st.fails.slice(0,60)})); }catch(e){}
-  st.ms=Date.now()-T0; PC_LAST=st;
-  PC_BUSY=false;
-  if(!silent){ try{ render(); }catch(e){} }
-  pcPaint(PC_LAST,true);
-  if(silent) return;
-  const secs=Math.max(1,Math.round(((PC_LAST&&PC_LAST.ms)||1)/1000));
-  if(probeN && probeHit<2){
-    toast('图已下载，但这台设备不允许写入离线缓存（浏览器限制），下次打开仍会请求一部分。');
-  }else{
-    toast('宠物图存好了：'+good+'/'+total+'，用时 '+secs+' 秒'+(st.fail?('，'+st.fail+' 张没成功（再点一次只补缺的）'):'')+'\n存在这台设备的浏览器离线缓存里（设置 → 本机与图标 可查看桶名），不占相册。');
-  }
 }
 function autoWarm(){
   try{
@@ -6275,20 +5662,42 @@ document.addEventListener('click', e=>{
       if(wasUp) setTimeout(()=>petVoice('level'),420); break; }
     case 'maskclose': if(e.target===el) closeModal(); break;
     case 'install': doInstall(); break;
-    case 'cachepets': pcEnsureScan(); precachePets().catch(()=>toast('缓存失败，检查一下网络')); break;
+    /* v3.52：删掉三个早已没有入口的死分支（cachepets / movepet / firstpet），
+       对应的 precachePetsOld / movePet / firstPet 一并清理，见下方注释。 */
     /* ==== 存图面板：全部 / 筛选 / 按等级批量 / 单张 ==== */
     case 'pcall': { pcEnsureScan(); pcRun(null,{only:'main'}); break; }
+    /* v3.52：存图面板里点某一格 = 只存/重存这一张（以前这个按钮没接上，点了没反应） */
+    case 'pcitem': {
+      const k=el.dataset.key, s=el.dataset.s;
+      pcEnsureScan();
+      if(s==='down'){ toast('这张正在下载，等它一下'); break; }
+      const it=pcList().filter(function(x){ return x.key===k; })[0];
+      if(!it){ toast('这张图还没对上号，稍等两秒再点'); break; }
+      if(s==='done'){ toast('「'+it.name+'」L'+it.lv+' 已经在这台设备上了，离线也能看'); break; }
+      pcRun([it],{}); break;
+    }
     case 'pcdel': {
-      if(!confirm('只清这台设备存的宠物图（页面、孩子名字、任务、积分、宠物等级、记录都不动），确定清？')){ break; }
-      (async()=>{
-        try{
-          const c=await caches.open(IMG_CACHE); const ks=await c.keys();
-          for(const r of ks){ try{ await c.delete(r.url); }catch(err){} }
-          PCS.items={}; PCS.thu=0; pcSaveState(); await pcScan(true); pcPaint(true); render();
-          toast('已清掉本机图片 '+ks.length+' 个文件；孩子的数据一点没动。');
-        }catch(err){ toast('清理失败：'+String(err).slice(0,40)); }
-      })();
-      break;
+      /* v3.52：浏览器原生 confirm 换成应用内两级弹层（全站统一，且删东西要两步） */
+      MODAL={type:'confirm',title:'清理本机图片（第 1 步 / 共 2 步）',
+        desc:'只清这台设备存的宠物图。页面、孩子名字、任务、积分、宠物等级、记录都不动；清完第一次看某只宠物会重新下载那几张图。',
+        okText:'下一步',
+        next:()=>{
+          MODAL={type:'confirm',title:'再确认一次：真的要清图片吗？（第 2 步 / 共 2 步）',
+            desc:'这一步会删掉本机图片缓存里的全部文件，之后按需重新下载；孩子的数据一点不受影响。',
+            okText:'确认清理', danger:true,
+            next:()=>{
+              (async()=>{
+                try{
+                  const c=await caches.open(IMG_CACHE); const ks=await c.keys();
+                  for(const r of ks){ try{ await c.delete(r.url); }catch(err){} }
+                  PCS.items={}; PCS.thu=0; pcSaveState(); await pcScan(true); pcPaint(true); render();
+                  toast('已清掉本机图片 '+ks.length+' 个文件；孩子的数据一点没动。');
+                }catch(err){ toast('清理失败：'+String(err).slice(0,40)); }
+              })();
+            }};
+          render();
+        }};
+      render(); break;
     }
     case 'pickphoto': { const f=$('#f_photo'); if(f) f.click(); break; }
     case 'clearphoto': if(MODAL&&MODAL.type==='submit'){ MODAL.note=($('#f_note')&&$('#f_note').value||''); MODAL.photo=''; render(); } break;
@@ -6350,8 +5759,6 @@ document.addEventListener('click', e=>{
     case 'growthcard': growthCard(); break;
     case 'bonusnote': { const i=$('#f_bonusnote'); if(i){ i.value=el.dataset.id||''; } break; }
     case 'delpet': delPet(el.dataset.id); break;
-    case 'movepet': movePet(el.dataset.id, Number(el.dataset.d)); break;
-    case 'firstpet': firstPet(el.dataset.id); break;
     case 'perfmode': {
       const m=DB.perfMode||'auto';
       DB.perfMode = (m==='auto')?'on':((m==='on')?'off':'auto');
@@ -6709,7 +6116,6 @@ document.addEventListener('click', e=>{
     case 'petdiag': MODAL={type:'petdiag'}; render(); break;
     case 'shiftview': { DB.petShift=(DB.petShift? 0 : -28); save(); render();
       toast(DB.petShift?'取景上移，脚下的法阵完整入镜':'取景已复位'); break; }
-    case 'atlasall': { UI.atlasAll=true; render(); break; }
     case 'snapnow': { cloudSnapshot().then(()=>toast('今天的云端快照已保存')).catch(()=>toast('快照没成功，检查网络或令牌')); break; }
     case 'ghclear': {
       MODAL={type:'confirm',title:'清除内置令牌',desc:'这台设备将停止自动同步（本机数据还在）。之后可换自己的令牌，或重新点「一键开启自动同步」恢复。',okText:'确认清除',danger:true,
@@ -7549,6 +6955,9 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 
   /* ---------- 13) 覆盖层：全屏 / 回放 / 看下一级（42,40,15） ---------- */
   function overlay(inner){
+    /* v3.52：先清掉已有的覆盖层——连点「看下一级」以前会叠出十几张弹窗 */
+    try{ qa('.v4mask').forEach(function(b){ b.remove(); }); }catch(e){}
+    try{ clearOvTimers(); }catch(e){}
     var box=mk('div','v4mask'); box.id='v4ov'; box.innerHTML=inner; document.body.appendChild(box); return box;
   }
   var _rpIv=null, _ovTo=null;
@@ -7629,9 +7038,10 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     }
     function step(ev){
       if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+      /* v3.52：去掉「先透明 150ms 再显示」的做法——那会闪一下白；
+         现在直接换 src，浏览器会保留旧图直到新图解码完，连点也不会空窗。 */
       lv = (lv>=max) ? 1 : lv+1;
-      img.style.opacity='0';
-      _ovTo=setTimeout(function(){ paint(); img.style.opacity='1'; },150);
+      paint();
     }
     paint();
     img.addEventListener('click', step);
@@ -8043,7 +7453,6 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
       e.preventDefault(); e.stopPropagation();
       var id=t.getAttribute('data-t'); var el=document.getElementById(id);
       if(el){ el.scrollIntoView({behavior:'smooth',block:'start'}); }
-      try{ var p=document.querySelector('[data-nact="qa"]'); }catch(err){}
       return;
     }
     if(k==='updnow'){

@@ -184,7 +184,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   drop-shadow(0 0 34px rgba(255,190,110,.5)) drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.07);}
 .stage.lv7 .petimg{filter:drop-shadow(0 0 4px rgba(255,255,255,.96)) drop-shadow(0 0 18px rgba(255,150,190,.9))
   drop-shadow(0 0 34px rgba(150,190,255,.7)) drop-shadow(0 18px 24px rgba(110,70,40,.26)) saturate(1.08);}
-.stage.lv8 .petimg{animation:lvIdle8 4s ease-in-out infinite, hueCycle 6s linear infinite;
+.stage.lv8 .petimg{animation:lvIdle8 4s ease-in-out infinite;
   filter:drop-shadow(0 0 5px rgba(255,255,255,.98)) drop-shadow(0 0 20px rgba(255,225,150,1))
   drop-shadow(0 0 38px rgba(160,210,255,.85)) drop-shadow(0 0 52px rgba(255,170,210,.7)) saturate(1.1);}
 /* 干净版立绘放大 10% 后，大半径光晕会跟着放大、容易糊掉轮廓，半径等比收 10% */
@@ -1072,9 +1072,7 @@ body.perf .btn{transition-duration:.12s!important;}
 /* 11 升级白闪 */
 .stage.justup .flash{animation:fxflash .18s ease-out}
 @keyframes fxflash{0%{opacity:.2}100%{opacity:0}}
-/* 13 Lv8 常驻虹彩 + 双环反向 */
-.stage.lv8 .petimg{animation:hueCycle 6s linear infinite}
-@keyframes hueCycle{0%{filter:hue-rotate(0deg)}50%{filter:hue-rotate(14deg)}100%{filter:hue-rotate(0deg)}}
+/* 13 Lv8 常驻虹彩已取消：满级改金色细边 + 低频星尘，不再整图 hue-rotate（见 fx7css） */
 .stage.lv8 .magicring2{animation-direction:reverse}
 /* 14 跨形态冲击定格 0.15s */
 .stage.crossform.justup{animation:fxhold .15s steps(1,end)}
@@ -1203,45 +1201,45 @@ body.lowfx .stage.lv8 .halo{animation:none}
 </head>
 <body>
 <div id="packManifest" style="display:none" aria-hidden="true" data-pack="1">
-<img src="pets/bird_owl_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_parrot_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_penguin_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_swan_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_calico_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_tabby_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_frenchie_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_golden_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_husky_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_dragon_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_elfcat_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_firefox_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_mooncat_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_bear_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_deer_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_raccoon_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_wolf_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_bluedragon_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_phoenix_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_pixiu_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_qilin_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_bamboo_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_cloud_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_dandelion_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_moss_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/nature_sunflower_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_dwarf_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_grey_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_lop_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_panda_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_clownfish_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_dolphin_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_jellyfish_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_turtle_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/sea_whale_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_chinchilla_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_guinea_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hedgehog_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_squirrel_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/bird_owl_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/bird_parrot_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/bird_penguin_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/bird_swan_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/cat_calico_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/cat_tabby_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/dog_frenchie_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/dog_golden_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/dog_husky_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/fantasy_dragon_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/fantasy_elfcat_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/fantasy_firefox_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/fantasy_mooncat_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/forest_bear_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/forest_deer_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/forest_raccoon_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/forest_wolf_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/myth_bluedragon_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/myth_phoenix_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/myth_pixiu_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/myth_qilin_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/nature_bamboo_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/nature_cloud_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/nature_dandelion_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/nature_moss_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/nature_sunflower_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/rabbit_dwarf_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/rabbit_grey_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/rabbit_lop_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/rabbit_panda_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/sea_clownfish_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/sea_dolphin_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/sea_jellyfish_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/sea_turtle_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/sea_whale_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/small_chinchilla_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/small_guinea_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/small_hedgehog_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/small_squirrel_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
 
 <img src="pets/bird_chick.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
 <img src="pets/bird_owl.png" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
@@ -1693,17 +1691,17 @@ body.lowfx .stage.lv8 .halo{animation:none}
 <img src="pets/small_squirrel_l6.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
 <img src="pets/small_squirrel_l7.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
 <img src="pets/small_squirrel_l8.webp" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/bird_chick_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_black_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_orange_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/cat_ragdoll_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_corgi_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/dog_shiba_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/fantasy_unicorn_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/forest_fox_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/myth_ninetails_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/rabbit_white_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
-<img src="pets/small_hamster_l1.webp?v=3.28" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/bird_chick_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/cat_black_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/cat_orange_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/cat_ragdoll_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/dog_corgi_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/dog_shiba_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/fantasy_unicorn_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/forest_fox_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/myth_ninetails_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/rabbit_white_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
+<img src="pets/small_hamster_l1.webp?v=3.29" loading="lazy" decoding="async" alt="" width="1" height="1" draggable="false">
 </div>
 <div class="wrap"><div id="app"></div></div>
 <div class="toast" id="toast"></div>
@@ -2151,7 +2149,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.28';
+const GVER = '3.29';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -4245,7 +4243,7 @@ function petImg(sp, lv){
   /* 只负责图片本身：配饰显隐交给 fxLayer 统一决定。
      以前用 src 里有没有 "_l" 猜"这是形态图"，换成 blob 缓存地址后判断失效，
      会出现 emoji 配饰和形态图重复叠放，所以整段隐藏逻辑已移除 */
-  return `<img class="petimg${CLEAN_FAMS[sp.base]?' cl':''}" style="background-image:url('${lvThumb(sp,lv)}')${CLEAN_FAMS[sp.base]&&CL_ZOOM[sp.base]?`;--clz:${CL_ZOOM[sp.base]}`:''}" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
+  return `<img class="petimg${CLEAN_FAMS[sp.base]?' cl':''}" style="background-image:url('${lvImg(sp,lv)}')${CLEAN_FAMS[sp.base]&&CL_ZOOM[sp.base]?`;--clz:${CL_ZOOM[sp.base]}`:''}" src="${lvImg(sp,lv)}" data-fb="${sp.img}"
     data-base="${sp.base}" data-lv="${lv}" data-fx="${HAS_FORMS.has(sp.base)?0:1}"
     fetchpriority="high" decoding="async" loading="eager"
     onload="this.classList.add('ld')" onerror="imgFallback(this)"
@@ -4489,7 +4487,7 @@ function viewPet(){
   <div class="atlas" id="petAtlas" data-ordergroup="1">
     ${DB.pets.map(p=>{const sp=SP(p.speciesId);const s=54+LEVEL_SCALE[p.level-1]*12;
       return `<div class="sp ${p.id===DB.activePet?'cur':''}" data-act="usepet" data-id="${p.id}" data-spdrag="1"${DB.pets.length>1?' title="按住可拖动排序"':''}>
-      <img class="ei" src="${lvImg(sp,p.level)}" srcset="${lvThumb(sp,p.level)} 1x, ${lvImg(sp,p.level)} 2x" data-fb="${sp.img}"
+      <img class="ei" src="${lvImg(sp,p.level)}" srcset="${lvThumb(sp,p.level)} 1x, ${lvImg(sp,p.level)} 2x" sizes="(max-width:480px) 72px, 96px" data-fb="${sp.img}"
         onerror="this.onerror=null;this.src=this.dataset.fb" decoding="async" fetchpriority="high"
         alt="${esc(sp.name)}" style="width:${s}px;height:${s}px" draggable="false">
       <div class="nm">${esc(petLabel(p))}</div><div class="lv">Lv${p.level} · ${LEVEL_NAME[p.level-1]}</div>
@@ -4559,7 +4557,7 @@ function viewAtlas(){
       const famHead=(UI.atlasGroup&&firstOfFam)?`<div class="famsep" data-act="atlasfold" data-fam="${sp.fam}"><b>${sp.fam}</b><em>${famN} 只</em><i>${foldOf(sp.fam)?'▸ 展开':'▾ 收起'}</i></div>`:'';
       if(UI.atlasGroup&&foldOf(sp.fam)) return famHead;
       return famHead+`<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
-        <img class="ei" src="${own?lvImg(sp,own.level):thumbOf(sp)}"${own?` srcset="${lvThumb(sp,own.level)} 1x, ${lvImg(sp,own.level)} 2x"`:''} data-fb="${sp.img}"
+        <img class="ei" src="${own?lvImg(sp,own.level):thumbOf(sp)}"${own?` srcset="${lvThumb(sp,own.level)} 1x, ${lvImg(sp,own.level)} 2x" sizes="(max-width:480px) 96px, 132px"`:''} data-fb="${sp.img}"
           data-thumb="${CLEAN_FAMS[sp.base]?(PETS_CDN+'pets_clean/thumb/'+sp.base+'_l1.webp'):(PETS_CDN+'pets/thumb/'+sp.base+'.webp')}" data-cdn="${IMG_REMOTE[sp.base]||''}"
           onerror="if(!this.dataset.f1){this.dataset.f1=1;this.src=this.dataset.thumb||this.dataset.fb;}
             else if(!this.dataset.f2){this.dataset.f2=1;this.src=this.dataset.fb;}
@@ -4905,215 +4903,278 @@ function syncTip(){
   return '上次备份：'+(days<=0?'今天':days+' 天前')+'。同步码用于在两台设备之间搬数据，不需要账号。';
 }
 function viewParentMore(){
+  const pend=(DB.instances||[]).filter(i=>i.state==='submitted').length;
+  let syn='未开启';
+  try{ syn = ghTok() ? (cloudAuto()?'自动同步':'手动同步') : '未开启'; }catch(e){}
+  const devN=((DB.devices||[]).length)||1;
+  const qq='<span class="muted" style="font-size:12px">按住拖动排序 · ✕ 删除</span>';
   return `<h2>设置</h2>
-  <h3>名称</h3>
-  <div class="card" style="padding:14px 16px;">
-    <div class="field"><label>孩子昵称</label>
-      <input id="nm_child" value="${esc(DB.child.name)}" maxlength="12" placeholder="如 小雨"></div>
-    <div class="field"><label>要改名的宠物</label>
-      <select id="nm_pet">${DB.pets.map(p=>`<option value="${p.id}">${esc(SP(p.speciesId).name)}${p.nick?'（'+esc(p.nick)+'）':''}</option>`).join('')||'<option value="">还没领养宠物</option>'}</select></div>
-    <div class="field"><label>宠物昵称</label>
-      <input id="nm_petname" maxlength="10" placeholder="如 团子、小橘"></div>
-    <div class="row" style="gap:8px;">
-      <button class="btn pri" style="flex:1" data-act="savenames">保存名称</button>
-      <button class="btn ghost" style="flex:1" data-act="clearpetname">改回品种名</button>
-    </div>
-    <div class="muted" style="margin-top:8px;">改完孩子端首页、宠物卡、图鉴、升级弹窗都会换成新名字。</div>
+  <div class="stbar">
+    <span class="stc">👧 ${esc(DB.child.name||'孩子')}</span>
+    <span class="stc">🐾 ${DB.pets.length} 只</span>
+    <span class="stc${pend?' warn':''}">📨 待审 ${pend}</span>
+    <span class="stc${syn==='未开启'?' warn':''}">☁️ ${syn}</span>
+    <span class="stc">v${GVER}</span>
   </div>
-  <h3>积分</h3>
-  <div class="card" style="padding:14px 16px;">
-    <div class="between" style="margin-bottom:8px;"><span>随意加减分</span><span class="muted">当前余额 ${balance()}</span></div>
-    <div class="row" style="gap:8px;">
-      <input id="adjv" class="inp" type="number" inputmode="numeric" placeholder="输入分数，如 50 或 -20">
-      <button class="btn pri" data-act="adjgo" style="flex:none;min-width:92px;">记一笔</button>
-    </div>
-    <div class="muted" style="margin-top:8px;">正数加分、负数扣分；会写进积分明细（家长调整）。</div>
-    <div class="hr"></div>
-    <div class="row" style="gap:8px;">
-      <button class="btn ghost" style="flex:1" data-act="adj" data-d="20">＋20 分</button>
-      <button class="btn ghost" style="flex:1" data-act="adj" data-d="-10">－10 分</button>
-      <button class="btn ghost" style="flex:1" data-act="go" data-to="#parent/more/ledger">明细</button>
-    </div>
-  </div>
-  <h3>奖励</h3>
-  <button class="btn ghost block" data-act="go" data-to="#parent/more/rewards" style="margin-bottom:10px;">奖励管理（${DB.rewards.length} 个）</button>
-  <h3>任务</h3>
-  <div class="card" style="padding:14px 16px;margin-bottom:10px;">
-    <div class="between"><span>每项任务每天最多几次</span>
-      <span class="row" style="gap:6px">
-        <button class="btn sm ghost" data-act="maxperday" data-d="-1">－</button>
-        <b style="min-width:56px;text-align:center">${Number(DB.maxPerDayDefault)||1} 次</b>
-        <button class="btn sm ghost" data-act="maxperday" data-d="1">＋</button>
-      </span></div>
-    <div class="muted" style="margin-top:6px;">默认 1 次（做完一次就打卡成功）。调到 2 次以上，孩子可以一天做多次、做满次数为止；每项任务还能单独设次数（新建任务时）。</div>
-  </div>
-  <button class="btn ghost block" data-act="tplopen" style="margin-bottom:10px;">任务模板库（一键套用）</button>
-  <h3>宠物</h3>
-  <div class="card" style="padding:14px 16px;">
-    <div class="between"><span>领养上限</span>
-      <span class="row" style="gap:6px">
-        <button class="btn sm ghost" data-act="petlimit" data-d="-1">－</button>
-        <b style="min-width:44px;text-align:center">${DB.petLimit||3} 只</b>
-        <button class="btn sm ghost" data-act="petlimit" data-d="1">＋</button>
-      </span></div>
-    <div class="muted" style="margin-top:6px;">当前已领养 ${DB.pets.length} 只。默认 3 只，1~50 可调；调低不会收走已领养的宠物，只是不许再新增。</div>
-    <div class="hr"></div>
-    <div class="between"><span>已领养的宠物</span><span class="muted" style="font-size:12px">按住拖动排序 · ✕ 删除</span></div>
-    <div class="sprows" data-ordergroup="1">
-    ${(DB.pets||[]).map((p,idx)=>`<div class="sprow between" data-spdrag="1" data-id="${p.id}" style="margin-top:10px;gap:8px;">
-      <span style="flex:1;min-width:0;font-size:14px;"><span class="muted" style="display:inline-block;width:22px;">${idx===0?'📌':'⠿'}</span>${esc(petLabel(p))} <span class="muted">Lv${p.level}</span></span>
-      <span style="display:flex;gap:6px;">
-        <button class="btn sm ghost" data-act="delpet" data-id="${p.id}" title="删除" style="color:#C0392B">✕</button>
-      </span></div>`).join('') || '<div class="muted" style="margin-top:8px;">还没有领养宠物</div>'}
-    </div>
-    <div class="muted" style="margin-top:10px;">按住任意一只拖到别的位置就能调顺序，排第一（📌）的就是桌面图标用的那只。删除需要家长验证码，它已投入的积分不退回，别的宠物不受影响。</div>
-    <div class="between"><span>形象</span>
-      <span class="row" style="gap:6px">
-        <button class="btn sm ghost" data-act="petwall">🖼 立绘预览墙</button>
-        <button class="btn sm ghost" data-act="petdiag">🩺 形象自检</button>
-      </span></div>
-    <div class="muted" style="margin-top:6px;">预览墙按族把 50 只 × 1~8 级一次排开，用来核对每只形象是否齐全、有没有错位。</div>
-    <div class="hr"></div>
-    <div class="between"><span>自动升级</span>
-      <span class="row" style="gap:6px">
-        <button class="btn sm ghost" data-act="autocap" title="自动升级停在几级">上限 Lv${Number(DB.autoEvolveMax)||8}</button>
-        <button class="btn sm ${DB.autoEvolve?'mint':'ghost'}" data-act="toggleauto">${DB.autoEvolve?'已开启':'关闭'}</button>
-      </span></div>
-    <div class="muted" style="margin-top:8px;">默认由孩子手动点升级；开启后积分够即自动进化，到上限就停下，剩下的分留给孩子自己点。</div>
-    <div class="hr"></div>
-    <div class="between"><span>更换宠物消耗</span>
-      <span class="row" style="gap:6px">
-        <button class="btn sm ghost" data-act="swapcost" data-d="-10">－</button>
-        <b style="min-width:56px;text-align:center">${Number(DB.swapCost)||0} 分</b>
-        <button class="btn sm ghost" data-act="swapcost" data-d="10">＋</button>
-      </span></div>
-    <div class="muted" style="margin-top:6px;">0 = 免费换；默认 30 分。孩子每次从一只换到另一只就扣一次，会记进积分明细（更换宠物）。</div>
-    <div class="hr"></div>
-    <button class="btn danger block" data-act="resetpet">重置当前宠物进度</button>
-  </div>
-  <h3>显示</h3>
-  <div class="card" style="padding:14px 16px;">
-    <div class="between"><span>幼儿大字号</span>
-      <button class="btn sm ${DB.bigText?'mint':'ghost'}" data-act="bigtext">${DB.bigText?'已开启':'关闭'}</button></div>
-    <div class="muted" style="margin-top:6px;">整体放大 12%，字和按钮更好点，手机、平板都生效。</div>
-    <div class="hr"></div>
-    <div class="between"><span>低配电量模式</span>
-      <button class="btn sm ${DB.lowFx?'mint':'ghost'}" data-act="lowfx">${DB.lowFx?'已开启':'关闭'}</button></div>
-    <div class="muted" style="margin-top:6px;">关掉星星、光斑、模糊与粒子，老平板/老手机更顺、更省电；宠物和动画照常。</div>
-    <div class="hr"></div>
-    <div class="between"><span>流畅优先（性能模式）</span>
-      <button class="btn sm ${(DB.perfMode==='off')?'ghost':((DB.perfMode==='on'||perfShould())?'mint':'ghost')}" data-act="perfmode">${(DB.perfMode==='off')?'已关闭':(DB.perfMode==='on'?'强制开启':'自动判断')}</button></div>
-    <div class="muted" style="margin-top:6px;">平板、手机自动开启：去掉最耗性能的发光、模糊与粒子，动画只动位置，滑动和切换更顺更省电。桌面电脑想全特效就点成「已关闭」。</div>
-  </div>
-  <h3>本机与图标</h3>
-  ${isStandalone()?'':'<button class="btn pri block" data-act="install" style="margin-bottom:10px;">📲 装到桌面 / 主屏幕（点图标直接进）</button>'}
-  <button class="btn ghost block" data-act="newicon" style="margin-bottom:6px;">🔄 让桌面图标换成第一只宠物</button>
-  <div class="muted" style="text-align:center;margin:0 0 12px;font-size:12px;">已装到桌面的图标，要删掉重新添加一次才会变成新图（安卓、苹果都一样）；之后换宠物会自动跟着变。</div>
-  <h3>鼓励与陪伴</h3>
-  <div class="card" style="padding:14px 16px;">
-    <div class="field"><label>给孩子的一句话（升级时宠物会念出来）</label>
-      <input id="pn_note" maxlength="40" value="${esc(DB.parentNote||'')}" placeholder="如 你今天的努力，妈妈都看见了"></div>
-    <div class="row" style="gap:8px;">
-      <button class="btn pri" style="flex:1" data-act="savenote">保存这句话</button>
-      <button class="btn ghost" style="flex:1" data-act="clearnote">清空</button>
-    </div>
-    <div class="muted" style="margin-top:6px;">这句话会出现在宠物卡下方，升级弹窗里由宠物"念"出来，最多 40 字。</div>
-    <div class="hr"></div>
-    <div class="between"><span>很久不玩时宠物睡觉</span>
-      <button class="btn sm ${DB.longSleep===false?'ghost':'mint'}" data-act="longsleep">${DB.longSleep===false?'已关闭':'已开启'}</button></div>
-    <div class="muted" style="margin-top:6px;">连续 14 天没有任务、投分或抚摸，宠物会睡觉等你（不会降级）。关掉后不再显示这个提示。</div>
-    <div class="hr"></div>
-    <button class="btn ghost block" data-act="diary">📖 成长日记（每次升级都有记录）</button>
-    <div class="hr"></div>
-    <button class="btn ghost block" data-act="stickers">🏷️ 图鉴贴纸册（可打印）</button>
-  </div>
-  <h3>设备与使用</h3>
-  <div class="card" style="padding:14px 16px;">
-    <div class="between"><span>在用设备</span><b class="muted" style="font-size:12px">${((DB.devices||[]).length)||1} 台</b></div>
-    <div class="muted" style="margin-top:6px;">${((DB.devices||[]).slice().sort((a,b)=>b.lastAt-a.lastAt).map(d=>'· '+esc(d.n)+'（'+new Date(d.lastAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})+' 活跃）').join('<br>'))||'· 还没有记录'}</div>
-    <div class="muted" style="margin-top:8px;">三端共用一个云端数据；发现不认识的设备，说明有人拿你的网址在用——可换令牌并清空同步（见下方云同步）。</div>
-    <div class="hr"></div>
-    <div class="between"><span>最常使用的页面</span><span class="muted" style="font-size:12px">只统计本机，不上报</span></div>
-    <div class="muted" style="margin-top:6px;">${usageTop(4).map(([k,v])=>{const nm=({'child/pet':'宠物','child/tasks':'任务','child/points':'积分','child/me':'我的','parent/home':'家长总览','parent/manage':'任务管理','parent/audit':'审核','parent/more':'设置'})[k]||k;return '· '+nm+' '+v+' 次';}).join('　')||'还没统计'}</div>
-    <div class="hr"></div>
-    <div class="between"><span>清空设备记录</span><span class="muted" style="font-size:12px">只清本机记录，不动云端</span></div>
-    <button class="btn ghost block" data-act="devclear" style="margin-top:6px;">清空设备记录</button>
-  </div>
-  <h3>版本与更新</h3>
-  <div class="card" style="padding:14px 16px;">
-    <div class="between"><span>全局版本</span><b id="verBadge" style="font-size:12px;color:var(--mint-t)">全局 v${GVER}</b></div>
-    <div class="muted" style="margin-top:4px;">v3.26 起只有一个全局版本号：程序、样式、素材、配置、缓存清单、缓存桶名全认这一个号。这里跟更新弹窗、云端 version.json 同源；对不上就是这台设备还在吃旧缓存，点下面的按钮重建一次，不用重装，也不影响孩子的宠物和积分。</div>
-    <div class="between" style="margin-top:8px;"><span>本机图片缓存桶</span><b id="bucketBadge" style="font-size:12px;color:var(--mint-t)">${IMG_CACHE}</b></div>
-    <div class="muted" style="margin-top:4px;">这台设备实际在用的缓存桶名，由全局版本派生（xingchong-pets-v 全局号）。跟上面不一致就是没同步到，重开一次或点下面的按钮。</div>
-    <button class="btn ghost block" data-act="imgbucket" style="margin-top:8px;">🧹 只清图片缓存（页面不动）</button>
-    <button class="btn pri block" data-act="imgcache" style="margin-top:8px;">🔄 按全局 v${GVER} 重建图片缓存</button>
-  </div>
-  <h3>云同步（全自动）</h3>
-  <div class="card" style="padding:14px 16px;">
-    <div class="between"><span>数据仓库</span><b class="muted" style="font-size:12px">${GH.owner}/${GH.repo}</b></div>
-    <div class="between" style="margin-top:8px;"><span>同步状态</span>
-      <b style="color:${ghTok()?'var(--mint-t)':'#c0392b'};font-size:13px">${ghTok()?'已开启 · 三端自动同步':'未开启'}</b></div>
-    <div class="muted" style="margin-top:8px;">${cloudTip()}</div>
-    ${ghTok()?'':'<button class="btn pri block" data-act="ghauto" style="margin-top:8px;">粘贴令牌并开启同步</button>'}
-    ${ghTok()?'<button class="btn ghost block" data-act="pairmake" style="margin-top:8px;">生成设备对接码（给手机 / 平板接上云端）</button>':''}
-    <div class="muted" style="margin-top:8px;">本次打开已发请求 <b>${SYNC.req||0}</b> 次${SYNC.rate?('，其中被限流 <b style="color:#c0392b">'+SYNC.rate+'</b> 次（已自动冷却）'):''}${(SYNC.cool&&Date.now()<SYNC.cool)?('　·　冷却剩 '+Math.ceil((SYNC.cool-Date.now())/60000)+' 分钟'):''}</div>
-    <div class="row" style="gap:8px;margin-top:8px;">
-      <button class="btn ghost" style="flex:1" data-act="ghpush">立即上传</button>
-      <button class="btn ghost" style="flex:1" data-act="ghpull">立即拉取</button>
-      <button class="btn ghost" style="flex:1" data-act="ghtoggle">${cloudAuto()?'自动：开':'自动：关'}</button>
-    </div>
-    <div class="muted" style="margin-top:8px;">手机、平板、电脑打开同一个网址就共用一份数据，任何一台改动，其它设备很快自动更新。为了不让网址公开就带着仓库权限，<b>令牌只存在这台设备本地</b>：换新设备或清了缓存，第一次用同步时在下面粘一次令牌即可。数据在云端是加密存放的。</div>
-    <div class="muted" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);">想用自己仓库的高级用户：可在下面换令牌（普通使用不用管）</div>
-    <div class="row" style="gap:8px;margin-top:6px;">
-      <input id="ghtok" class="inp" type="password" autocomplete="off" placeholder="可选：换成自己的 GitHub 令牌">
-      <button class="btn ghost" data-act="ghsave" style="flex:none;min-width:76px;">保存</button>
-    </div>
-    <div class="hr"></div>
-    <div class="between"><span>每天云端快照</span><b class="muted" style="font-size:12px">自动 · 保留 5 份</b></div>
-    <div class="muted" style="margin-top:6px;">每天第一次同步时，会在仓库 _backup 目录存一份当天数据，改坏了可以找回前一天。不需要你操作。</div>
-    <div class="row" style="gap:8px;margin-top:8px;">
-      <button class="btn ghost" style="flex:1" data-act="snapnow">立刻存一份快照</button>
-      <button class="btn danger" style="flex:1" data-act="ghclear">清除内置令牌并停止同步</button>
-    </div>
-    <div class="muted" style="margin-top:6px;">清除后这台设备不再自动同步（数据仍在本机）；换自己的令牌或点「一键开启自动同步」可恢复。</div>
-  </div>
-  <h3>家庭配对码（加一层锁）</h3>
-  <div class="card" style="padding:14px 16px;">
-    <div class="between"><span>状态</span>
-      <b style="font-size:13px;color:${famCode()?'var(--mint-t)':'var(--ink3)'}">${famCode()?'已开启 · '+famCode():'未开启'}</b></div>
-    <div class="field" style="margin-top:10px;"><label>6 位家庭配对码</label>
-      <input id="f_famcode" class="inp" inputmode="numeric" maxlength="6" placeholder="例如 258096" value="${famCode()||''}"></div>
-    <div class="muted">开启后云端数据用这个码再加密一层。别人就算拿到网址和令牌，也只能看到乱码。手机、平板第一次打开要输入一次同样的码，之后自动记住。</div>
-    <div class="row" style="gap:8px;margin-top:10px;">
-      <button class="btn pri" style="flex:1" data-act="famset">开启 / 更新</button>
-      <button class="btn ghost" style="flex:1" data-act="famoff">关闭</button>
-    </div>
-  </div>
-  <h3>数据</h3>
-  <button class="btn ghost block" data-act="go" data-to="#parent/more/report" style="margin-bottom:10px;">本周学习报告</button>
-  <button class="btn ghost block" data-act="export" style="margin-bottom:10px;">导出备份 JSON</button>
-  <button class="btn ghost block" data-act="import" style="margin-bottom:10px;">导入备份</button>
-  <div class="row" style="gap:8px;">
-    <button class="btn ghost" style="flex:1" data-act="syncmake">生成同步码</button>
-    <button class="btn ghost" style="flex:1" data-act="syncapply">粘贴同步码</button>
-  </div>
-  <div class="muted" style="margin-top:8px;">${syncTip()}${memoryOnly?'<div style="margin-top:10px;color:var(--red-t)">当前环境无法写入本地存储，数据仅保存在内存中，关闭页面会丢失。</div>':''}</div>
-  <h3>安全</h3>
-  <button class="btn ghost block" data-act="setpin" style="margin-bottom:10px;">修改家长验证码（当前 ${DB.pin}）</button>
-  <h3>一键重来</h3>
-  <div class="card" style="padding:14px 16px;">
-    <button class="btn danger block" data-act="clearpts" style="margin-bottom:10px;">清零全部积分（保留宠物）</button>
-    <div class="muted" style="margin-top:6px;">只把可用积分归零；宠物等级和已投入的分不受影响。</div>
-    <div class="hr"></div>
-    <button class="btn ghost block" data-act="wipe" data-mode="soft">重置宠物与积分（保留任务和奖励）</button>
-    <div class="muted" style="margin-top:6px;">清空全部宠物、积分、打卡与兑换记录，任务和家长设的奖励保留。适合"孩子重新养一只"。</div>
-    <div class="hr"></div>
-    <button class="btn danger block" data-act="wipe" data-mode="hard">清空全部数据（含任务、奖励、昵称）</button>
 
-    <div class="muted" style="margin-top:6px;">回到刚装好的样子：名字恢复默认、任务与奖励清空、宠物全部退回图鉴。验证码、领养上限、换宠费用保留。</div>
-    <div class="muted" style="margin-top:6px;">两者都会把云端 data.json 一起清空（其它设备下次打开也是空的），清空前建议先「导出备份」。</div>
-    <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v${GVER} · 全局版本<br>三端同一份数据，一端改动其余自动更新 · 桌面图标点开即进</div>
-  </div>`;
+  <details class="setgrp" open>
+  <summary>常用操作</summary>
+  <div class="sbody">
+    <div class="card sx">
+      <div class="between" style="margin-bottom:8px;"><span>积分记一笔</span><span class="muted">余额 ${balance()}</span></div>
+      <div class="row" style="gap:8px;">
+        <input id="adjv" class="inp" type="number" inputmode="numeric" placeholder="正数加分，负数扣分">
+        <button class="btn pri" data-act="adjgo" style="flex:none;min-width:86px;">记一笔</button>
+      </div>
+      <div class="row" style="gap:8px;margin-top:8px;">
+        <button class="btn ghost" style="flex:1" data-act="adj" data-d="20">＋20</button>
+        <button class="btn ghost" style="flex:1" data-act="adj" data-d="-10">－10</button>
+        <button class="btn ghost" style="flex:1" data-act="go" data-to="#parent/more/ledger">明细</button>
+      </div>
+      <div class="quick3">
+        <button class="btn ghost" data-act="go" data-to="#parent/audit">待审 ${pend}</button>
+        <button class="btn ghost" data-act="go" data-to="#parent/more/rewards">奖励 ${DB.rewards.length}</button>
+        <button class="btn ghost" data-act="newtask">＋ 新建任务</button>
+      </div>
+    </div>
+  </div>
+  </details>
+
+  <details class="setgrp" open>
+  <summary>孩子与宠物</summary>
+  <div class="sbody">
+    <div class="card sx">
+      <details class="sd">
+        <summary><span class="sl">孩子昵称 / 宠物改名</span><span class="sv">${esc(DB.child.name)}</span><span class="sb">修改</span></summary>
+        <div class="sdbody">
+          <div class="field"><label>孩子昵称</label>
+            <input id="nm_child" value="${esc(DB.child.name)}" maxlength="12" placeholder="如 小雨"></div>
+          <div class="field"><label>要改名的宠物</label>
+            <select id="nm_pet">${DB.pets.map(p=>`<option value="${p.id}">${esc(SP(p.speciesId).name)}${p.nick?'（'+esc(p.nick)+'）':''}</option>`).join('')||'<option value="">还没领养宠物</option>'}</select></div>
+          <div class="field"><label>宠物昵称</label>
+            <input id="nm_petname" maxlength="10" placeholder="如 团子、小橘"></div>
+          <div class="row" style="gap:8px;">
+            <button class="btn pri" style="flex:1" data-act="savenames">保存名称</button>
+            <button class="btn ghost" style="flex:1" data-act="clearpetname">改回品种名</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="srow"><span class="sl">领养上限</span>
+        <span class="sv">${DB.petLimit||3} 只 · 已养 ${DB.pets.length}</span>
+        <span class="sc">
+          <button class="btn sm ghost" data-act="petlimit" data-d="-1">－</button>
+          <button class="btn sm ghost" data-act="petlimit" data-d="1">＋</button>
+        </span></div>
+
+      <details class="sd">
+        <summary><span class="sl">已领养的宠物</span><span class="sv">${DB.pets.length} 只</span><span class="sb">管理</span></summary>
+        <div class="sdbody">
+          <div class="muted" style="font-size:12px;margin-bottom:4px">${qq}</div>
+          <div class="sprows" data-ordergroup="1">
+          ${(DB.pets||[]).map((p,idx)=>`<div class="sprow between" data-spdrag="1" data-id="${p.id}" style="margin-top:8px;gap:8px;">
+            <span style="flex:1;min-width:0;font-size:14px;"><span class="muted" style="display:inline-block;width:22px;">${idx===0?'📌':'⠿'}</span>${esc(petLabel(p))} <span class="muted">Lv${p.level}</span></span>
+            <span style="display:flex;gap:6px;">
+              <button class="btn sm ghost" data-act="delpet" data-id="${p.id}" title="删除" style="color:#C0392B">✕</button>
+            </span></div>`).join('') || '<div class="muted">还没有领养宠物</div>'}
+          </div>
+        </div>
+      </details>
+
+      <div class="srow"><span class="sl">自动升级</span>
+        <span class="sv">${DB.autoEvolve?('开启 · 上限 Lv'+(Number(DB.autoEvolveMax)||8)):'关闭（孩子手动点）'}</span>
+        <span class="sc">
+          <button class="btn sm ghost" data-act="autocap">上限 Lv${Number(DB.autoEvolveMax)||8}</button>
+          <button class="btn sm ${DB.autoEvolve?'mint':'ghost'}" data-act="toggleauto">${DB.autoEvolve?'已开启':'开启'}</button>
+        </span></div>
+
+      <div class="srow"><span class="sl">更换宠物消耗</span>
+        <span class="sv">${Number(DB.swapCost)||0} 分 / 次</span>
+        <span class="sc">
+          <button class="btn sm ghost" data-act="swapcost" data-d="-10">－</button>
+          <button class="btn sm ghost" data-act="swapcost" data-d="10">＋</button>
+        </span></div>
+
+      <details class="sd">
+        <summary><span class="sl">给孩子的一句话</span><span class="sv">${DB.parentNote?esc(DB.parentNote).slice(0,14):'未设置'}</span><span class="sb">编辑</span></summary>
+        <div class="sdbody">
+          <div class="field"><label>升级时宠物会念出来（40 字内）</label>
+            <input id="pn_note" maxlength="40" value="${esc(DB.parentNote||'')}" placeholder="如 你今天的努力，妈妈都看见了"></div>
+          <div class="row" style="gap:8px;">
+            <button class="btn pri" style="flex:1" data-act="savenote">保存这句话</button>
+            <button class="btn ghost" style="flex:1" data-act="clearnote">清空</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="srow"><span class="sl">很久不玩时宠物睡觉</span>
+        <span class="sv">${DB.longSleep===false?'关闭':'开启（14 天无互动才睡）'}</span>
+        <span class="sc"><button class="btn sm ${DB.longSleep===false?'ghost':'mint'}" data-act="longsleep">${DB.longSleep===false?'关闭':'已开启'}</button></span></div>
+
+      <div class="row" style="gap:8px;margin-top:4px;">
+        <button class="btn ghost" style="flex:1" data-act="diary">📖 成长日记</button>
+        <button class="btn ghost" style="flex:1" data-act="stickers">🏷️ 贴纸册</button>
+      </div>
+    </div>
+  </div>
+  </details>
+
+  <details class="setgrp">
+  <summary>任务与规则</summary>
+  <div class="sbody">
+    <div class="muted one">管理任务次数、模板和奖励。</div>
+    <div class="card sx">
+      <div class="srow"><span class="sl">每项任务每天最多几次</span>
+        <span class="sv">${Number(DB.maxPerDayDefault)||1} 次</span>
+        <span class="sc">
+          <button class="btn sm ghost" data-act="maxperday" data-d="-1">－</button>
+          <button class="btn sm ghost" data-act="maxperday" data-d="1">＋</button>
+        </span></div>
+      <button class="btn ghost block" data-act="tplopen" style="margin-top:8px;">任务模板库（一键套用）</button>
+      <button class="btn ghost block" data-act="go" data-to="#parent/more/rewards" style="margin-top:8px;">奖励管理（${DB.rewards.length} 个）</button>
+    </div>
+  </div>
+  </details>
+
+  <details class="setgrp">
+  <summary>同步与数据</summary>
+  <div class="sbody">
+    <div class="card sx" style="margin-bottom:10px;"><div id="v4syncSlot"></div>
+      <div class="v4probe" style="margin-top:8px;"><button class="btn ghost block" data-v4b="syncprobe" id="v4probe">🔄 一键复测同步体检</button></div></div>
+    <div class="card sx">
+      <div class="srow"><span class="sl">同步状态</span>
+        <span class="sv" style="color:${ghTok()?'var(--mint-t)':'#c0392b'}">${ghTok()?'已开启 · 三端自动同步':'未开启'}</span>
+        <span class="sc"><button class="btn sm ghost" data-act="ghpush">立即上传</button></span></div>
+      <div class="row" style="gap:8px;margin-top:8px;">
+        <button class="btn ghost" style="flex:1" data-act="ghpull">立即拉取</button>
+        <button class="btn ghost" style="flex:1" data-act="ghtoggle">${cloudAuto()?'自动：开':'自动：关'}</button>
+        <button class="btn ghost" style="flex:1" data-act="syncmake">生成同步码</button>
+      </div>
+      <div class="muted" style="margin-top:8px;">${cloudTip()}</div>
+      ${ghTok()?'<button class="btn ghost block" data-act="pairmake" style="margin-top:8px;">生成设备对接码（给手机 / 平板接上云端）</button>':'<button class="btn pri block" data-act="ghauto" style="margin-top:8px;">粘贴令牌并开启同步</button>'}
+      <div class="row" style="gap:8px;margin-top:8px;">
+        <button class="btn ghost" style="flex:1" data-act="export">导出备份</button>
+        <button class="btn ghost" style="flex:1" data-act="import">导入备份</button>
+        <button class="btn ghost" style="flex:1" data-act="syncapply">粘贴同步码</button>
+      </div>
+      <div class="muted" style="margin-top:8px;">${syncTip()}${memoryOnly?'<div style="margin-top:8px;color:var(--red-t)">当前环境无法写入本地存储，数据仅在内存中，关闭页面会丢失。</div>':''}</div>
+
+      <details class="sd">
+        <summary><span class="sl">家庭配对码</span><span class="sv">${famCode()?('已开启 · '+famCode()):'未开启'}</span><span class="sb">设置</span></summary>
+        <div class="sdbody">
+          <div class="field"><label>6 位家庭配对码</label>
+            <input id="f_famcode" class="inp" inputmode="numeric" maxlength="6" placeholder="例如 258096" value="${famCode()||''}"></div>
+          <div class="muted">开启后云端数据再加密一层；别的设备第一次打开要输一次同样的码。</div>
+          <div class="row" style="gap:8px;margin-top:8px;">
+            <button class="btn pri" style="flex:1" data-act="famset">开启 / 更新</button>
+            <button class="btn ghost" style="flex:1" data-act="famoff">关闭</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="sd">
+        <summary><span class="sl">在用设备</span><span class="sv">${devN} 台</span><span class="sb">查看</span></summary>
+        <div class="sdbody">
+          <div class="muted">${((DB.devices||[]).slice().sort((a,b)=>b.lastAt-a.lastAt).map(d=>'· '+esc(d.n)+'（'+new Date(d.lastAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})+' 活跃）').join('<br>'))||'· 还没有记录'}</div>
+          <button class="btn ghost block" data-act="devclear" style="margin-top:8px;">清空设备记录</button>
+        </div>
+      </details>
+
+      <details class="sd">
+        <summary><span class="sl">同步诊断</span><span class="sv">高级</span><span class="sb">展开</span></summary>
+        <div class="sdbody">
+          <div class="muted" style="font-size:12px;line-height:1.7;">
+            本次已发请求 <b>${SYNC.req||0}</b> 次${SYNC.rate?('，其中被限流 <b style="color:#c0392b">'+SYNC.rate+'</b> 次（已自动冷却）'):''}${(SYNC.cool&&Date.now()<SYNC.cool)?('　·　冷却剩 '+Math.ceil((SYNC.cool-Date.now())/60000)+' 分钟'):''}<br>
+            仓库 ${GH.owner}/${GH.repo}　·　图片缓存桶 ${IMG_CACHE}
+          </div>
+          <div class="field" style="margin-top:8px;"><label>自定义 GitHub 令牌（普通使用不用管）</label>
+            <div class="row" style="gap:8px;">
+              <input id="ghtok" class="inp" type="password" autocomplete="off" placeholder="可选：换成自己的令牌">
+              <button class="btn ghost" data-act="ghsave" style="flex:none;min-width:70px;">保存</button>
+            </div></div>
+          <div class="row" style="gap:8px;margin-top:8px;">
+            <button class="btn ghost" style="flex:1" data-act="snapnow">存一份快照</button>
+            <button class="btn danger" style="flex:1" data-act="ghclear">清除内置令牌</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+  </details>
+
+  <details class="setgrp">
+  <summary>显示与本机</summary>
+  <div class="sbody">
+    <div class="card sx">
+      <div class="srow"><span class="sl">幼儿大字号</span>
+        <span class="sv">${DB.bigText?'整体放大 12%':'默认字号'}</span>
+        <span class="sc"><button class="btn sm ${DB.bigText?'mint':'ghost'}" data-act="bigtext">${DB.bigText?'已开启':'关闭'}</button></span></div>
+
+      <div class="srow"><span class="sl">动效档位</span>
+        <span class="sv">${(DB.perfMode==='off')?'全特效':(DB.perfMode==='on'?'流畅优先':(DB.lowFx?'流畅优先':'自动判断'))}</span>
+        <span class="sc"></span></div>
+      <div class="fxseg">
+        <button class="fsb ${(DB.perfMode!=='on'&&DB.perfMode!=='off'&&!DB.lowFx)?'on':''}" data-act="fxmode" data-m="auto">自动判断</button>
+        <button class="fsb ${(DB.perfMode==='on'||DB.lowFx)?'on':''}" data-act="fxmode" data-m="on">流畅优先</button>
+        <button class="fsb ${(DB.perfMode==='off'&&!DB.lowFx)?'on':''}" data-act="fxmode" data-m="off">全特效</button>
+      </div>
+      <div class="muted" style="margin-top:6px;font-size:12px;">自动判断：按设备能力选档，连续掉帧会自动落到流畅优先。</div>
+
+      <details class="sd">
+        <summary><span class="sl">单项微调</span><span class="sv">很少用</span><span class="sb">展开</span></summary>
+        <div class="sdbody">
+          <div class="between"><span>低配电量模式</span>
+            <button class="btn sm ${DB.lowFx?'mint':'ghost'}" data-act="lowfx">${DB.lowFx?'已开启':'关闭'}</button></div>
+          <div class="hr"></div>
+          <div class="between"><span>流畅优先（性能模式）</span>
+            <button class="btn sm ${(DB.perfMode==='off')?'ghost':((DB.perfMode==='on'||perfShould())?'mint':'ghost')}" data-act="perfmode">${(DB.perfMode==='off')?'已关闭':(DB.perfMode==='on'?'强制开启':'自动判断')}</button></div>
+        </div>
+      </details>
+
+      ${isStandalone()?'':'<button class="btn pri block" data-act="install" style="margin-top:10px;">📲 装到桌面 / 主屏幕</button>'}
+      <button class="btn ghost block" data-act="newicon" style="margin-top:8px;">🔄 让桌面图标换成第一只宠物</button>
+    </div>
+  </div>
+  </details>
+
+  <details class="setgrp">
+  <summary>高级维护</summary>
+  <div class="sbody">
+    <div class="card sx">
+      <div id="verCardSlot"></div>
+      <div id="pcSlot" style="margin-top:10px;"></div>
+      <div class="srow"><span class="sl">全局版本</span><span class="sv" id="verBadge">v${GVER}</span>
+        <span class="sc"><button class="btn sm ghost" data-act="imgcache">重建图片缓存</button></span></div>
+      <div class="srow"><span class="sl">本机图片缓存桶</span><span class="sv" id="bucketBadge">${IMG_CACHE}</span><span class="sc"></span></div>
+      <div class="row" style="gap:8px;margin-top:8px;">
+        <button class="btn ghost" style="flex:1" data-act="imgbucket">只清图片缓存</button>
+        <button class="btn ghost" style="flex:1" data-act="petwall">🖼 立绘预览墙</button>
+        <button class="btn ghost" style="flex:1" data-act="petdiag">🩺 形象自检</button>
+      </div>
+      <div class="row" style="gap:8px;margin-top:8px;">
+        <button class="btn ghost" style="flex:1" data-act="go" data-to="#parent/more/report">本周学习报告</button>
+        <button class="btn ghost" style="flex:1" data-act="setpin">修改家长验证码</button>
+      </div>
+      <details class="sd">
+        <summary><span class="sl">最常使用的页面</span><span class="sv">只统计本机</span><span class="sb">查看</span></summary>
+        <div class="sdbody">
+          <div class="muted">${usageTop(4).map(([k,v])=>{const nm=({'child/pet':'宠物','child/tasks':'任务','child/points':'积分','child/me':'我的','parent/home':'家长总览','parent/manage':'任务管理','parent/audit':'审核','parent/more':'设置'})[k]||k;return '· '+nm+' '+v+' 次';}).join('　')||'还没统计'}</div>
+        </div>
+      </details>
+
+      <div class="dgr">
+        <div class="dgt">危险操作 · 这些操作会影响孩子的数据，建议先「导出备份」再继续。</div>
+        <button class="btn danger block" data-act="clearpts">清零全部积分（保留宠物）</button>
+        <button class="btn ghost block" data-act="resetpet" style="margin-top:8px;">重置当前宠物进度（回到 Lv1）</button>
+        <button class="btn ghost block" data-act="wipe" data-mode="soft" style="margin-top:8px;">重置宠物与积分（保留任务和奖励）</button>
+        <button class="btn danger block" data-act="wipe" data-mode="hard" style="margin-top:8px;">清空全部数据（含任务、奖励、昵称）</button>
+        <div class="muted" style="margin-top:8px;font-size:12px;">后两项会连云端 data.json 一起清空，其它设备下次打开也是空的。验证码、领养上限、换宠费用保留。</div>
+      </div>
+
+      <div class="muted" style="text-align:center;margin-top:14px;font-size:12px;">星宠成长记 v${GVER} · 全局版本<br>三端同一份数据，一端改动其余自动更新</div>
+    </div>
+  </div>
+  </details>`;
 }
 /* ---------- 本周学习报告 ---------- */
 let _touchT=0;
@@ -7668,34 +7729,11 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   }
   function pick(o,k){ return String(o[k]||'').replace(/^<h3>[\s\S]*?<\/h3>/,''); }   /* 组标题统一由 .v4grp 出，块内旧标题去掉，避免同名两行 */
   function groupedMore(){
-    var o=sectionsOf(_vm?_vm():'');
-    /* 去重：设备列表、请求次数这些「同步状态」已并入设置顶部的同步体检卡，这里移除 */
-    var dev=pick(o,'设备与使用');
-    dev=dev.replace(/<div class="between"><span>在用设备[\s\S]*?<\/div>\s*<\/div>/,'<div class="between"><span>在用设备</span><b class="muted" style="font-size:12px">见上方「同步体检」</b></div>')
-             .replace(/<div class="muted" style="margin-top:8px;">三端共用一个云端数据[\s\S]*?<\/div>/,'');
-    var cloud=pick(o,'云同步（全自动）')
-      .replace(/<div class="muted" style="margin-top:8px;">本次打开已发请求[\s\S]*?<\/div>/,'<div class="muted" style="margin-top:8px;">请求次数、上次同步、云端与本机对比都在上方「同步体检」里，这里不再重复显示。</div>');
-    var file=pick(o,'家庭配对码（加一层锁）');
-    var data=pick(o,'数据');
-    var wipe=pick(o,'一键重来');
-    var ver=pick(o,'版本与更新');
-    /* 「帮助与关于」不再重复版本号：版本只在「版本与更新」出现一处 */
-    var about='<div class="card" style="padding:14px 16px;">'
-      +'<div class="between"><span>星宠成长记</span><b style="font-size:12px;color:var(--mint-t)">孩子的成长陪练</b></div>'
-      +'<div class="muted" style="margin-top:6px;">任务打卡 → 家长审核 → 积分 → 宠物升级。数据只存在这台设备和你们自己的云端仓库，不上传第三方。</div>'
-      +'<div class="hr"></div>'
-      +'<div class="muted">版本号、云端/本机对比、检查更新入口统一放在上面的「版本与更新」里；装到桌面、换图标在「宠物与素材」里。</div>'
-      +'</div>';
-
-    return (o['__head']||'')
-      +'<div class="v4grp">账号与权限</div>'+pick(o,'名称')+pick(o,'安全')+file
-      +'<div class="v4grp">同步与数据</div><div id="v4syncSlot"></div>'
-      +'<div class="v4probe"><button class="btn sm" data-v4b="syncprobe" id="v4probe">🔄 一键复测同步体检</button></div>'+cloud+data+dev
-      +'<div class="v4grp">显示与配色</div>'+pick(o,'显示')+pick(o,'鼓励与陪伴')
-      +'<div class="v4grp">审核与任务</div>'+pick(o,'积分')+pick(o,'奖励')+pick(o,'任务')
-      +'<div class="v4grp">宠物与素材</div>'+pick(o,'宠物')+pick(o,'本机与图标')+pcPanelHtml()
-      +'<div class="v4grp">版本与更新</div><div class="card" style="padding:14px 16px;">'+verCard()+'</div>'+ver
-      +'<div class="v4grp">帮助与关于</div>'+about+wipe;
+    var base=_vm?_vm():'';
+    base=base.replace('<div id="v4syncSlot"></div>','<div id="v4syncSlot"></div>')
+              .replace('<div id="pcSlot" style="margin-top:10px;"></div>', pcPanelHtml())
+              .replace('<div id="verCardSlot"></div>','<div class="card" style="padding:12px 12px 10px;margin-bottom:10px;">'+verCard()+'</div>');
+    return base;
   }
 
   window.viewParentHome=function(){ try{ return mergedHome(); }catch(e){ return _vh?_vh():''; } };
@@ -8126,6 +8164,336 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   window.addEventListener('load',bootRerender);
 })();
 </script>
+<style id="fx6css">
+/* ===== 家长端设置页：状态条 / 分组 / 行 ===== */
+.stbar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
+.stc{flex:none;font-size:12px;padding:5px 10px;border-radius:11px;background:#FFF6EA;border:1px solid #F2DFC8;color:#6B5745;white-space:nowrap}
+.stc.warn{background:#FFEEDD;border-color:#F2C79A;color:#A85B12}
+.setgrp{margin:0 0 10px;border:1px solid var(--line,#EFE2D4);border-radius:16px;background:#FFFDFA;overflow:hidden}
+.setgrp>summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:14px;font-weight:800;color:#5B4A38;
+  display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#FFF8EE,#FFF3E6)}
+.setgrp>summary::-webkit-details-marker{display:none}
+.setgrp>summary::before{content:'▸';font-size:12px;color:#B08A5A;transition:transform .18s}
+.setgrp[open]>summary::before{transform:rotate(90deg)}
+.sbody{padding:10px 12px 12px}
+.card.sx{padding:12px 12px 10px;margin:0}
+.srow{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px dashed #F0E3D2;flex-wrap:wrap}
+.srow:last-child{border-bottom:0}
+.sl{flex:1;min-width:110px;font-size:13.5px;color:#5B4A38}
+.sv{font-size:12.5px;color:#9A8771;text-align:right;max-width:56%}
+.sc{display:flex;gap:6px;flex:none}
+.sd{border-bottom:1px dashed #F0E3D2}
+.sd:last-of-type{border-bottom:0}
+.sd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 2px}
+.sd>summary::-webkit-details-marker{display:none}
+.sb{flex:none;font-size:11.5px;color:#B0814A;border:1px solid #EBD5B8;border-radius:9px;padding:2px 9px;background:#FFF9EF}
+.sdbody{padding:4px 2px 12px}
+.quick3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.quick3 .btn{font-size:12.5px;padding:9px 4px}
+.fxseg{display:flex;gap:6px;margin-top:8px}
+.fsb{flex:1;border:1px solid #EBD9C2;background:#FFFBF3;color:#7A6349;border-radius:11px;padding:9px 4px;font-size:12.5px;font-family:inherit;cursor:pointer}
+.fsb.on{background:#2E6B8A;border-color:#2E6B8A;color:#fff;font-weight:700}
+.muted.one{font-size:12px;margin:0 0 8px;color:#9A8771}
+.dgr{margin-top:12px;padding:10px;border:1px dashed #E9B6A6;border-radius:13px;background:#FFF7F4}
+.dgt{font-size:12px;color:#B4543C;margin-bottom:8px;line-height:1.6}
+
+/* ===== 一、特效分级：等级越低，东西越少 ===== */
+/* Lv1-2：只留呼吸与淡入，去掉旋转光/光环/星轨/光束/星点 */
+.stage.lv1::before,.stage.lv2::before{display:none}
+.stage.lv1 .spark,.stage.lv2 .spark,
+.stage.lv1 .beam,.stage.lv2 .beam,
+.stage.lv1 .stardrop,.stage.lv2 .stardrop,
+.stage.lv1 .magicring,.stage.lv2 .magicring,
+.stage.lv1 .magicring2,.stage.lv2 .magicring2,
+.stage.lv1 .aura2,.stage.lv2 .aura2,
+.stage.lv1 .startrail,.stage.lv2 .startrail{display:none}
+.stage.lv1 .aura,.stage.lv2 .aura{opacity:.42}
+/* Lv3-4：加小星点与轻高光，仍无光环/星轨/光束 */
+.stage.lv1 .grow,.stage.lv2 .grow,.stage.lv3 .grow,.stage.lv4 .grow{display:none}
+.stage.lv3 .aura2,.stage.lv4 .aura2{display:none}
+.stage.lv7 .aura2,.stage.lv8 .aura2{filter:none;
+  background:radial-gradient(ellipse at 50% 46%,rgba(255,226,168,.34) 0%,rgba(196,176,255,.16) 44%,rgba(255,255,255,0) 72%)}
+.stage.lv1 .acc.sparkle,.stage.lv2 .acc.sparkle{display:none}
+.stage.lv3::before,.stage.lv4::before{display:none}
+.stage.lv3 .magicring,.stage.lv4 .magicring,
+.stage.lv3 .magicring2,.stage.lv4 .magicring2,
+.stage.lv3 .startrail,.stage.lv4 .startrail,
+.stage.lv3 .beam,.stage.lv4 .beam,
+.stage.lv3 .stardrop,.stage.lv4 .stardrop{display:none}
+.stage.lv3 .aura,.stage.lv4 .aura{opacity:.55}
+/* Lv5-6：地面光晕 + 外发光，中等强度，不开星轨 */
+.stage.lv5 .grow,.stage.lv6 .grow,.stage.lv7 .grow,.stage.lv8 .grow{filter:none;
+  background:radial-gradient(ellipse at 50% 52%,rgba(255,214,150,.5) 0%,rgba(255,232,190,.2) 46%,rgba(255,244,222,0) 72%)}
+.stage.lv5::before,.stage.lv6::before{opacity:.14;filter:blur(52px)}
+.stage.lv5 .startrail,.stage.lv6 .startrail,
+.stage.lv5 .stardrop,.stage.lv6 .stardrop{display:none}
+.stage.lv5 .beam,.stage.lv6 .beam{opacity:.35}
+/* Lv7-8：完整档（光环/星轨/金边/粒子全开） */
+.stage.lv7 .startrail,.stage.lv8 .startrail{display:block}
+
+/* ===== 五、Lv8：不再整只套滤镜，改金色细边 + 低频星尘 + 地面光带 ===== */
+.stage.lv8 .petimg{animation:lvIdle8 4.8s ease-in-out infinite;
+  filter:drop-shadow(0 0 1px #FFE9BE) drop-shadow(0 0 3px rgba(255,206,134,.95))
+         drop-shadow(0 0 16px rgba(255,214,150,.55)) drop-shadow(0 18px 22px rgba(110,70,40,.22))}
+.stage.lv8 .petimg.cl{filter:drop-shadow(0 0 1px #FFE9BE) drop-shadow(0 0 3px rgba(255,206,134,.9))
+  drop-shadow(0 0 14px rgba(255,214,150,.5)) drop-shadow(0 17px 20px rgba(110,70,40,.2))}
+.stage.lv8 .spark{animation-duration:6.4s;opacity:.8}
+.stage.lv8 .grow{background:radial-gradient(ellipse at 50% 62%,rgba(255,214,150,.72) 0%,rgba(255,236,196,.28) 46%,transparent 72%)}
+.stage.lv8 .magicring{border-color:rgba(255,206,134,.72);box-shadow:0 0 22px rgba(255,196,120,.5) inset}
+
+/* 不再往身上贴穿戴饰品（披风/皇冠/围巾/翅膀/符文/环） */
+.stage .fx{display:none}
+
+/* ===== 二、升级演出：三幕 1.4 秒，不叠白闪/震屏/双环/彩纸 ===== */
+.morphold{animation:moldOut3 1.4s ease-out forwards}
+@keyframes moldOut3{0%{opacity:.95;transform:translate(-50%,-50%) scale(.94)}
+  25%{opacity:.15}100%{opacity:0;transform:translate(-50%,-50%) scale(1.06)}}
+.stage.justup .petimg{animation:act3 1.4s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes act3{0%{opacity:0;transform:scale(.94)}
+  25%{opacity:0;transform:scale(.94)}
+  46%{opacity:1;transform:scale(1.06)}
+  64%{transform:scale(.998)}
+  100%{opacity:1;transform:scale(1)}}
+.stage.justup .aura{animation:auraOnce 1.4s ease-out both}
+@keyframes auraOnce{0%,25%{opacity:.35;transform:translate(-50%,-50%) scale(.88)}
+  52%{opacity:.95;transform:translate(-50%,-50%) scale(1.14)}
+  100%{opacity:.55;transform:translate(-50%,-50%) scale(1)}}
+/* 第三幕：星点依次落位（道具是画在图里的，用星点节奏代替逐件落位） */
+.stage.justup .spark{animation:sparkIn .5s ease-out both;animation-delay:calc(.9s + var(--di,0s))}
+@keyframes sparkIn{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.1)}100%{opacity:.85;transform:scale(1)}}
+
+/* 关掉会打架的旧升级特效：屏幕白闪 / 震屏 / 第二圈 / 彩纸粒子 */
+.fxburst .gold,.fxburst .shake,.fxburst .ring.d2,.fxburst .p{display:none}
+.fxburst .ring{border-width:2px;border-color:rgba(255,236,190,.85);box-shadow:0 0 18px rgba(255,200,120,.55)}
+.upsky .beamgold{opacity:.5}
+.stage.legend::after{opacity:.6}
+
+/* ===== 三、低配：自动/手动都落到这里 ===== */
+body.lowfx .stage::before,
+body.lowfx .startrail,body.lowfx .stardrop,body.lowfx .spark,
+body.lowfx .beam,body.lowfx .magicring2,body.lowfx .fxburst .ring{display:none}
+body.lowfx .stage.lv8 .petimg{animation:lvIdle8 5.5s ease-in-out infinite}
+body.lowfx .morphold{animation-duration:.2s}
+body.lowfx .stage.justup .aura{animation:none}
+@media (prefers-reduced-motion: reduce){
+  .stage::before,.startrail,.stardrop,.spark,.beam,.magicring2,.fxburst .ring{display:none}
+  .stage.lv8 .petimg{animation:none}
+  .stage.justup .petimg,.stage.justup .aura,.morphold{animation-duration:.2s}
+}
+</style>
+<script id="fx6js">
+(function(){
+  "use strict";
+  /* ---- 1) 低配自动判定：系统减少动态 或 连续 3 秒 FPS<45 ---- */
+  var auto=false;
+  function setAuto(v,why){
+    if(v===auto) return;
+    auto=v; window.__fxAuto=v;
+    try{ applyLowFx(); }catch(e){}
+    try{ applyPerf(); }catch(e){}
+  }
+  try{
+    var mq=window.matchMedia('(prefers-reduced-motion: reduce)');
+    if(mq.matches) setAuto(true,'reduced');
+    var onMq=function(){ setAuto(mq.matches,'reduced'); };
+    if(mq.addEventListener) mq.addEventListener('change',onMq); else if(mq.addListener) mq.addListener(onMq);
+  }catch(e){}
+
+  var frames=0,t0=0,slow=0,monOn=true;
+  function tick(ts){
+    if(!monOn) return;
+    if(document.visibilityState==='hidden'){ frames=0; t0=ts; requestAnimationFrame(tick); return; }
+    if(!t0) t0=ts;
+    frames++;
+    var dt=ts-t0;
+    if(dt>=1000){
+      var fps=frames*1000/dt;
+      frames=0; t0=ts;
+      if(fps<45) slow++; else slow=0;
+      if(slow>=3 && !auto){ setAuto(true,'fps'); monOn=false; }
+    }
+    requestAnimationFrame(tick);
+  }
+  try{ requestAnimationFrame(tick); }catch(e){}
+
+  /* 手动关闭低配后，重新监控一次（给老设备第二次机会） */
+  window.__fxRecheck=function(){ slow=0; if(auto) setAuto(false,'manual'); monOn=true; try{requestAnimationFrame(tick);}catch(e){} };
+
+  /* ---- 2) 设置页「动效档位」三选一：一个开关同时管低配/性能，避免两个开关打架 ---- */
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-act="fxmode"]');
+    if(!b) return;
+    e.stopPropagation(); e.preventDefault();
+    var m=b.getAttribute('data-m');
+    try{
+      if(m==='auto'){ DB.perfMode='auto'; DB.lowFx=false; }
+      else if(m==='on'){ DB.perfMode='on'; DB.lowFx=true; }
+      else { DB.perfMode='off'; DB.lowFx=false; }
+    }catch(err){}
+    window.__fxAuto=false;
+    try{ save(); }catch(err){}
+    try{ applyLowFx(); }catch(err){}
+    try{ applyPerf(); }catch(err){}
+    try{ render(); }catch(err){}
+  },true);
+})();
+</script>
+
+<style id="fx7css">
+/* ===== 十、轻场景层：只做舞台，不抢主体 ===== */
+.scenelayer{position:absolute;inset:0;z-index:0;pointer-events:none}
+.scenelayer .pad{position:absolute;left:50%;bottom:9%;width:74%;height:16%;transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 45%,rgba(214,196,172,.42) 0%,rgba(214,196,172,.18) 55%,rgba(255,255,255,0) 76%);
+  border-radius:50%;filter:none}
+.scenelayer .grass{position:absolute;left:50%;bottom:8%;width:64%;height:9%;transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 60%,rgba(140,186,132,.32) 0%,rgba(140,186,132,.12) 52%,rgba(255,255,255,0) 74%);
+  border-radius:50%}
+.scenelayer .fl{position:absolute;font-size:11px;opacity:.4;line-height:1}
+.scenelayer .fxwave{position:absolute;left:50%;top:50%;width:46%;padding-bottom:46%;border-radius:50%;
+  border:2px solid rgba(255,206,150,.5);transform:translate(-50%,-50%) scale(.78);opacity:0;z-index:2}
+.stage.tapwave .fxwave{animation:tapWave .55s ease-out both}
+@keyframes tapWave{0%{opacity:.45;transform:translate(-50%,-50%) scale(.74)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.22)}}
+.scenelayer .starlayer{position:absolute;inset:0;z-index:2}
+.scenelayer .starlayer i{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle,#FFF3D0,#FFD79A 60%,rgba(255,215,154,0) 72%);opacity:0}
+.stage.arriving .starlayer i{animation:landStar 1s ease-in both}
+@keyframes landStar{0%{opacity:0;transform:translate(var(--fx),var(--fy)) scale(.6)}
+  30%{opacity:.95}100%{opacity:0;transform:translate(0,0) scale(1.15)}}
+.scenelayer .combolight{position:absolute;left:50%;top:50%;width:82%;padding-bottom:82%;border-radius:50%;
+  transform:translate(-50%,-50%);background:conic-gradient(from 0deg,rgba(255,214,150,.55),rgba(255,246,214,.15) 22%,rgba(255,214,150,.5) 40%,rgba(255,246,214,.12) 62%,rgba(255,214,150,.5) 82%,rgba(255,246,214,.15));
+  -webkit-mask:radial-gradient(circle,transparent 58%,#000 60%,#000 66%,transparent 68%);
+  mask:radial-gradient(circle,transparent 58%,#000 60%,#000 66%,transparent 68%);
+  opacity:0;z-index:2}
+.stage.combo .combolight{animation:comboSpin 1.6s ease-out both}
+@keyframes comboSpin{0%{opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(.9)}
+  25%{opacity:.85}100%{opacity:0;transform:translate(-50%,-50%) rotate(160deg) scale(1.06)}}
+body.lowfx .stage.tapwave .fxwave,body.lowfx .stage.combo .combolight{animation:none}
+/* 低配模式：饥饿/睡眠态的色相偏移也一并关掉，光晕不再变紫/变灰 */
+body.lowfx .stage.hungry .aura,body.lowfx .stage.sleeping .aura,
+body.lowfx.idle .stage.hungry .aura,body.lowfx.idle .stage.sleeping .aura{filter:none}
+@media (prefers-reduced-motion: reduce){
+  .stage.hungry .aura,.stage.sleeping .aura{filter:none}
+  .stage.tapwave .fxwave,.stage.combo .combolight,.stage.arriving .starlayer i{animation:none}
+}
+</style>
+<script id="fx7js">
+(function(){
+  "use strict";
+  function $s(q){ return document.querySelector(q); }
+
+  /* ---- 轻场景层：软垫 + 草地片 + 少量花 + 点击波纹 + 星光层 + 连击光环 ---- */
+  function ensureScene(){
+    var st=$s('.stage'); if(!st || st.querySelector('.scenelayer')) return;
+    var d=document.createElement('div'); d.className='scenelayer';
+    d.innerHTML='<div class="pad"></div><div class="grass"></div>'
+      +'<em class="fl" style="left:16%;bottom:13%">🌱</em>'
+      +'<em class="fl" style="right:18%;bottom:11%">🌿</em>'
+      +'<em class="fl" style="left:27%;bottom:8%;opacity:.28">🌼</em>'
+      +'<div class="fxwave"></div>'
+      +'<div class="starlayer">'+[0,1,2,3,4,5,6,7].map(function(i){
+          var a=(i/8)*Math.PI*2, r=150;
+          return '<i style="--fx:'+Math.round(Math.cos(a)*r)+'px;--fy:'+Math.round(Math.sin(a)*r*0.72)+'px;animation-delay:'+(i*0.05)+'s"></i>';
+        }).join('')+'</div>'
+      +'<div class="combolight"></div>';
+    st.insertBefore(d, st.firstChild);
+  }
+
+  /* ---- 反馈拆分：点一下 = 一次轻微呼吸波，不要金币/爱心/星光一齐上 ---- */
+  var _pat=window.patPet, _tapN=0, _tapT=0;
+  if(typeof _pat==='function'){
+    window.patPet=function(el,ev){
+      var now=Date.now();
+      if(now-_tapT>1200){ _tapN=0; }
+      _tapT=now; _tapN++;
+      if(_tapN===1){
+        var st=$s('.stage');
+        if(st){ ensureScene(); st.classList.remove('tapwave'); void st.offsetWidth; st.classList.add('tapwave');
+          setTimeout(function(){ st.classList.remove('tapwave'); },560); }
+        try{ petVoice('touch'); }catch(e){}
+        try{ sfx('purr'); }catch(e){}
+        try{ touchReset(); logTouch(); }catch(e){}
+        return;   /* 第一下只给呼吸波，不给爱心和星点 */
+      }
+      return _pat(el,ev);
+    };
+  }
+
+  /* ---- 喂食：咬合 + 金币/食物，去掉爱心星光堆叠 ---- */
+  if(typeof window.feedFx==='function'){
+    window.feedFx=function(n){
+      var st=$s('.stage'); if(!st) return;
+      ensureScene();
+      st.classList.add('eating','full');
+      var food = n>=25?'🎂' : n>=12?'🍬' : '🐟';
+      var k=Math.min(6,Math.max(2,Math.round(n/6)));
+      for(var i=0;i<k;i++){
+        var c=document.createElement('div'); c.className='coin'; c.textContent=(i===0?food:'🪙');
+        c.style.setProperty('--sx',(Math.random()*90-45).toFixed(0)+'px');
+        c.style.setProperty('--d',(i*70)+'ms');
+        st.appendChild(c); (function(c,ms){ setTimeout(function(){ c.remove(); },ms); })(c,1100+i*70);
+      }
+      var t=document.createElement('div'); t.className='fx-text'; t.textContent='+'+n;
+      st.appendChild(t); setTimeout(function(){ t.remove(); },1200);
+      try{ petVoice('feed'); }catch(e){}
+      try{ touchReset(); }catch(e){}
+      window._fullUntil=Date.now()+30000;
+      setTimeout(function(){ st.classList.remove('eating','full'); },900);
+    };
+  }
+
+  /* ---- 领养：1 秒内星光汇聚（靠宠物数量变化触发，不改领养流程） ---- */
+  var _lastN=null;
+  function adoptWatch(){
+    var n=(window.DB&&DB.pets)?DB.pets.length:0;
+    if(_lastN===null){ _lastN=n; return; }
+    if(n>_lastN){
+      _lastN=n;
+      setTimeout(function(){
+        var st=$s('.stage'); if(!st) return;
+        ensureScene();
+        st.classList.add('arriving');
+        setTimeout(function(){ st.classList.remove('arriving'); },1050);
+        try{ sfx('level'); }catch(e){}
+      },120);
+    }
+    _lastN=n;
+  }
+
+  /* ---- 连击光效：连续 3 天完成任务才触发，一天只放一次 ---- */
+  function comboFx(){
+    try{
+      if(typeof streak!=='function') return;
+      if(streak()<3) return;
+      var key='xingchong_combo_day';
+      var today=fmt(new Date());
+      var seen=''; try{ seen=localStorage.getItem(key)||''; }catch(e){}
+      if(seen===today) return;
+      try{ localStorage.setItem(key,today); }catch(e){}
+      var st=$s('.stage'); if(!st) return;
+      ensureScene();
+      setTimeout(function(){
+        st.classList.add('combo');
+        setTimeout(function(){ st.classList.remove('combo'); },1700);
+        try{ toast('连续 3 天完成任务 · 连击光环亮起'); }catch(e){}
+        try{ sfx('happy'); }catch(e){}
+      },900);
+    }catch(e){}
+  }
+
+  var _r=window.render;
+  window.render=function(){
+    var out=_r?_r.apply(this,arguments):undefined;
+    setTimeout(function(){ try{ ensureScene(); adoptWatch(); comboFx(); }catch(e){} },60);
+    return out;
+  };
+
+  /* 页面切换 / 首次渲染兜底 */
+  window.addEventListener('hashchange',function(){ setTimeout(function(){ try{ ensureScene(); adoptWatch(); comboFx(); }catch(e){} },80); });
+  window.addEventListener('load',function(){ setTimeout(function(){ try{ ensureScene(); adoptWatch(); comboFx(); }catch(e){} },120); });
+})();
+</script>
+
 </body>
 </html>
 

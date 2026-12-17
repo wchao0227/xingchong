@@ -6,7 +6,7 @@
      2) 图片地址带「内容指纹」?h=xxxx，图没变地址就不变，缓存直接命中，只补真正改过的；
      3) 删掉旧的按版本分桶（xingchong-imgs-v*），但绝不动 xingchong-pets*（含历史版本桶，
         由页面先搬家到固定桶，再自己清）。 */
-const CACHE = 'xingchong-page-v3.35';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
+const CACHE = 'xingchong-page-v3.36';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
 const IMGB  = 'xingchong-pets';           /* 图片缓存：固定桶，页面与 SW 共用，永不随版本清 */
 const LOCAL = ['./', './index.html', './install.html', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 
@@ -58,7 +58,7 @@ self.addEventListener('fetch', e => {
      imgVer 卡旧 = 全站读旧图；指纹卡旧 = 改了图还读旧图 */
   if (/\/manifest\.json$/.test(u.pathname)) {
     e.respondWith(fetch(req, {cache: 'no-store'}).catch(() =>
-      new Response('{"imgVer":"3.35"}', {headers: {'Content-Type': 'application/json'}})));
+      new Response('{"imgVer":"3.36"}', {headers: {'Content-Type': 'application/json'}})));
     return;
   }
   if (/\/pets_clean\/imgv\.json$/.test(u.pathname)) {

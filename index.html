@@ -42,7 +42,7 @@ body{
   font-variant-numeric:tabular-nums;
 }
 .wrap{max-width:480px;width:100%;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;
-  display:flex;flex-direction:column;overflow-x:hidden;}
+  display:flex;flex-direction:column;overflow-x:clip;}
 @media (min-width:481px){ .wrap{box-shadow:0 0 40px rgba(0,0,0,.06);} }
 /* 平板：放宽版心 */
 @media (min-width:760px){
@@ -54,7 +54,8 @@ body{
 }
 
 /* ---------- 顶栏 ---------- */
-.topbar{position:sticky;top:0;z-index:10;background:var(--bg);padding:14px 18px 10px;
+.topdock{position:sticky;top:0;z-index:30;background:var(--bg);}
+.topbar{position:relative;z-index:1;background:var(--bg);padding:14px 18px 10px;
   display:flex;align-items:center;gap:10px;}
 .who{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}
 .avatar{width:38px;height:38px;border-radius:50%;background:var(--head);display:flex;
@@ -1209,6 +1210,7 @@ body.lowfx .stage.lv8 .halo{animation:none}
 .hero .feed{margin-bottom:2px}
 .hero .btn.pri.block{margin-top:14px !important}
 .hero .statsbar{margin-top:10px}
+html{scroll-padding-top:118px;}
 /* ===== v3.56 平板优化 ===== */
 /* 1) 版心留白统一：去掉 800px 处突然满宽的跳变 */
 @media (min-width:760px){
@@ -1713,7 +1715,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.56';
+const GVER = '3.57';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -4966,6 +4968,7 @@ function shell(body){
   const r=parseHash();
   const tabs = r.role==='child'?CHILD_TABS:PARENT_TABS;
   return `
+  <div class="topdock">
   <div class="topbar">
     <div class="who">
       <div class="avatar">${r.role==='child'?DB.child.avatar:'👨‍👩‍👧'}</div>
@@ -4977,6 +4980,7 @@ function shell(body){
     <button class="switch-btn" data-act="switchrole">${r.role==='child'?'切到家长':'切到孩子'}</button>
   </div>
   <div id="syncBanner" class="sync-banner" hidden></div>
+  </div>
   <main>${body}</main>
   <div class="tabs">
     ${tabs.map(([k,n,i])=>`<a href="#${r.role}/${k}" class="${r.tab===k?'on':''}">

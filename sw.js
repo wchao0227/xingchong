@@ -6,7 +6,7 @@
      2) 图片地址带「内容指纹」?h=xxxx，图没变地址就不变，缓存直接命中，只补真正改过的；
      3) 删掉旧的按版本分桶（xingchong-imgs-v*），但绝不动 xingchong-pets*（含历史版本桶，
         由页面先搬家到固定桶，再自己清）。 */
-const CACHE = 'xingchong-page-v3.53';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
+const CACHE = 'xingchong-page-v3.55';     /* 页面缓存：换版本号会让旧页面缓存整体作废 */
 const IMGB  = 'xingchong-pets';           /* 图片缓存：固定桶，页面与 SW 共用，永不随版本清 */
 const LOCAL = ['./', './index.html', './install.html', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 
@@ -31,20 +31,6 @@ self.addEventListener('activate', e => {
     }));
     await self.clients.claim();
 
-    /* 版本换代：把已经开着的页面整页刷一次，免得用户看到旧版还以为没更新。
-       只在标记变化时触发一次，不会循环刷新。 */
-    try {
-      const mark = 'sw-mark:' + CACHE;
-      if (localStorage.getItem('__xc_sw_mark') !== mark) {
-        localStorage.setItem('__xc_sw_mark', mark);
-        if (localStorage.getItem('__xc_no_nav') === '1') {
-          localStorage.removeItem('__xc_no_nav');   /* 用户刚点过「一键重建」，本身已经在跳转，别再刷第二次 */
-        } else {
-          const cls = await self.clients.matchAll({type: 'window'});
-          for (const cl of cls) { try { await cl.navigate(cl.url); } catch (err) {} }
-        }
-      }
-    } catch (err) {}
   })());
 });
 
@@ -58,7 +44,7 @@ self.addEventListener('fetch', e => {
      imgVer 卡旧 = 全站读旧图；指纹卡旧 = 改了图还读旧图 */
   if (/\/manifest\.json$/.test(u.pathname)) {
     e.respondWith(fetch(req, {cache: 'no-store'}).catch(() =>
-      new Response('{"imgVer":"3.53"}', {headers: {'Content-Type': 'application/json'}})));
+      new Response('{"imgVer":"3.55"}', {headers: {'Content-Type': 'application/json'}})));
     return;
   }
   if (/\/pets_clean\/imgv\.json$/.test(u.pathname)) {
@@ -120,7 +106,7 @@ self.addEventListener('fetch', e => {
     if (hit) return hit;
     try {
       const res = await fetch(req);
-      if (res && res.status === 200) c.put(req, res.clone());
+      if (res && res.status === 200) { try { c.put(req, res.clone()).catch(function(){}); } catch (err) {} }
       return res;
     } catch (err) {
       return new Response('', {status: 504});

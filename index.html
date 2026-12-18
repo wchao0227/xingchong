@@ -75,7 +75,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .money{color:var(--money);font-weight:600;}
 .btn{border:0;border-radius:14px;height:44px;padding:0 18px;font-size:15px;font-family:inherit;
   background:var(--head);color:var(--accent-d);font-weight:500;}
-.btn.pri{background:var(--accent);color:#fff;}
+.btn.pri{background:var(--accent-d);color:#fff;}
 .btn.mint{background:var(--mint);color:var(--mint-t);}
 .btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--line);}
 .btn.danger{background:var(--red);color:var(--red-t);}
@@ -285,7 +285,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 }
 .famsep{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#FFF6EA;border:1px solid #F2DFC8;border-radius:12px;cursor:pointer;user-select:none}
 .famsep b{font-size:14px;color:#6B5745}
-.famsep em{font-style:normal;font-size:12px;color:#9a8b7d}
+.famsep em{font-style:normal;font-size:12px;color:var(--ink2)}
 .famsep i{margin-left:auto;font-style:normal;font-size:12px;color:#B08968}
 .fimgbox{background-size:cover;background-position:center;background-color:#FFF6EA}
 .fimgbox .fb{opacity:0;transition:opacity .26s ease}
@@ -730,7 +730,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .upcmp .uarrow{font-size:16px;color:#C08A54;}
 .tipbar{background:#FFF6E9;border:1px solid #F2DEC2;color:#8A6533;border-radius:12px;
   padding:9px 12px;font-size:13px;line-height:1.6;margin-bottom:10px;}
-.chip.soft{background:#FCEFE3;color:#A4713E;}
+.chip.soft{background:#FCEFE3;color:#7A4E32;}
 .sheet.wide{max-width:520px;width:92vw;}
 .tpls{max-height:56vh;overflow:auto;margin:10px 0 4px;padding-right:2px;}
 .tpl{display:flex;align-items:center;gap:10px;justify-content:space-between;
@@ -1038,6 +1038,7 @@ body.perf .stage::before{filter:none!important;opacity:.5;}
 body.perf .glow,body.perf .star,body.perf .glitter,body.perf .fallstar,
 body.perf .stage .spark,body.perf .stage .stardrop,body.perf .stage .startrail,body.perf .stage .orbit,
 body.perf .stage .magicring2,body.perf .stage .aura2{display:none!important;}
+body.perf .upsky .star,body.perf .upsky .beamgold,body.perf .confetti,body.perf .confetti2{display:none!important;}
 body.perf .mask{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(46,32,24,.42)!important;}
 body.perf .sheet{box-shadow:0 8px 22px rgba(80,52,30,.18)!important;}
 body.perf .fx,body.perf .acc{filter:none!important;}
@@ -1113,7 +1114,7 @@ body.night .stage{filter:saturate(.82)}
 .stage.hungry .aura{filter:hue-rotate(-28deg)}
 .stage.sleeping .aura{filter:hue-rotate(26deg) saturate(.92)}
 /* 92 平板端立绘尺寸上限 220px */
-@media (max-width:900px){.petimg{--p:220px}}
+@media (max-width:900px){.stage[class*="lv"]{--p:220px}}
 /* 低配模式统一关动画 */
 body.lowfx .stage.justup .hero,body.lowfx .stage.justup .flash,body.lowfx .stage.justup .petimg,
 body.lowfx .stage.lv8 .petimg,body.lowfx .stage.lv8::after,body.lowfx .lvchip.lv8{animation:none !important}
@@ -1130,8 +1131,8 @@ body.lowfx .stage.lv8 .petimg,body.lowfx .stage.lv8::after,body.lowfx .lvchip.lv
 body.lowfx .bar.hot i,body.lowfx .legendtag{animation:none !important}
 
 /* ===== v6：高 DPI 出图（编号 108/109）与领养预览条（编号 135） ===== */
-@media (min-resolution: 2dppx){ .petimg{--p:240px} }
-@media (max-width:900px) and (min-resolution: 2dppx){ .petimg{--p:214px} }
+@media (min-resolution: 2dppx){ .stage[class*="lv"]{--p:240px} }
+@media (max-width:900px) and (min-resolution: 2dppx){ .stage[class*="lv"]{--p:214px} }
 .lvstrip{display:flex;gap:4px;justify-content:center;margin:10px 0 4px}
 .lvstrip img{width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;
   box-shadow:0 1px 3px rgba(40,60,80,.10)}
@@ -1447,10 +1448,10 @@ async function cloudPull(force){
   }
   if(r.status===404) return {ok:true,empty:true};
   if(!r.ok){
-    SYNC.reqOk=(SYNC.reqOk||0)+1;
     if(r.status===403 || r.status===429){ SYNC.rate=(SYNC.rate||0)+1; SYNC.cool=Date.now()+8*60*1000; }
     throw new Error('拉取失败 HTTP '+r.status+(r.status===403||r.status===429?'（请求太频繁，稍后自动恢复）':''));
   }
+  SYNC.reqOk=(SYNC.reqOk||0)+1;
   const j=await r.json();
   let data;
   try{ data=JSON.parse(decJson(ghB64d(j.content))); }
@@ -1535,7 +1536,14 @@ async function cloudPush(){
   if(!cloudReady()) throw new Error('还没设置令牌');
   if(cloudBusy) return {ok:false,busy:true};
   /* 保护：本机还没成功取回云端数据前绝不上传，避免空数据覆盖别人的记录 */
-  if(!window._pullOk){ try{ await cloudPull(false); window._pullOk=true; }catch(e){ throw new Error('还没取回云端数据，暂不上传（'+e.message+'）'); } }
+  if(!window._pullOk){
+    let _pr;
+    try{ _pr=await cloudPull(false); }catch(e){ throw new Error('还没取回云端数据，暂不上传（'+e.message+'）'); }
+    /* 只有确实拿到云端（应用/相同/云端尚无）或确认本机较新才允许上传；首采用询问/弹窗延后/冷却都不算已取回 */
+    const _okPush=_pr&&(_pr.applied||_pr.same||_pr.empty||_pr.skipped==='local-newer');
+    if(!_okPush) throw new Error('云端数据还没取回，暂不上传');
+    window._pullOk=true;
+  }
   const h=dbHash(), meta=syncMeta();
   if(h===meta.hash) return {ok:true,skipped:true};     /* 内容没变就不传，避免空写覆盖别人 */
   cloudBusy=true; cloudState.lastErr='';
@@ -1657,7 +1665,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.53';
+const GVER = '3.55';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -1987,25 +1995,6 @@ function autoWarm(){
     window.__pcAuto=1;
     const go=()=>{ try{ imgBgSync({silent:true}).catch(function(){}); }catch(e){} };
     if('requestIdleCallback' in window) requestIdleCallback(go,{timeout:5000}); else setTimeout(go,2500);
-  }catch(e){}
-}
-function pcPaint(st,finished){
-  try{
-    const b=document.getElementById('pcBtn');
-    const el=document.getElementById('pcStat');
-    if(b){
-      b.textContent = (PC_BUSY && st && !finished)
-        ? ('⏳ 正在存 '+st.done+'/'+st.total+'（'+Math.round(st.done*100/(st.total||1))+'%）· 可切页面')
-        : '📥 一键把宠物图存到本机（打开更快）';
-    }
-    if(el && st){
-      const good=st.ok+st.skip;
-      if(PC_BUSY && st.done<st.total){
-        el.textContent='已存 '+good+' 张 · 已试 '+st.done+'/'+st.total+(st.fail?(' · '+st.fail+' 张重试中（网络忙会自动放慢）'):'')+'　·　可切到别的页面，下次再点接着存';
-      }else if(!PC_BUSY && st.done>=st.total && st.done>0){
-        el.textContent='已存 '+good+'/'+st.total+' 张'+(st.fail?('，失败 '+st.fail+' 张（再点一次会补）'):'')+'　·　以后打开基本 0 请求';
-      }
-    }
   }catch(e){}
 }
 function imgCacheInfo(){
@@ -3214,12 +3203,12 @@ function doSubmitProof(){
 }
 function approveMany(ids){
   ids=ids||[]; if(!ids.length) return 0;
-  let sum=0;
+  let sum=0, done=0;
   ids.forEach(id=>{
     const i=DB.instances.find(x=>x.id===id); const t=i?taskById(i.taskId):null;
-    if(i&&t&&i.state==='submitted'){ sum+=t.points; approve(id,true); }
+    if(i&&t&&i.state==='submitted'){ sum+=t.points; done++; approve(id,true); }
   });
-  save(); render(); toast('已通过 '+ids.length+' 条，共 +'+sum+' 分');
+  save(); render(); toast('已通过 '+done+' 条，共 +'+sum+' 分');
   return sum;
 }
 function approve(instId,silent){
@@ -3251,7 +3240,7 @@ function feed(n){
   if(pet.level<8 && pet.pointsIn>=need(pet.level, pet)){
     if(DB.autoEvolve && pet.level < (Number(DB.autoEvolveMax)||8)){
       setTimeout(function(){
-        try{ if(pet.pointsIn>=need(pet.level, pet) && pet.level < (Number(DB.autoEvolveMax)||8)){ evolve(); toast('自动升级：'+petLabel(pet)+'长大了'); } }catch(e){}
+        try{ if(DB.activePet===pet.id && pet.pointsIn>=need(pet.level, pet) && pet.level < (Number(DB.autoEvolveMax)||8)){ evolve(); toast('自动升级：'+petLabel(pet)+'长大了'); } }catch(e){}
       },900);
     } else {
       setTimeout(()=>toast('积分够了，可以升级啦！'),900);
@@ -3709,20 +3698,6 @@ function badgeWall(){
   </div>
   `;
 }
-/* ---------- 宠物顺序（第一只决定桌面图标） ---------- */
-function movePet(pid,d){
-  const arr=DB.pets||[]; const i=arr.findIndex(p=>p.id===pid); if(i<0) return;
-  const j=i+Number(d||0); if(j<0||j>=arr.length) return;
-  arr.splice(j,0,arr.splice(i,1)[0]); save(); render();
-  toast(j===0?'已设为首只宠物（桌面图标跟着变）':'已调整顺序');
-  syncPetIconSoon();
-}
-function firstPet(pid){
-  const arr=DB.pets||[]; const i=arr.findIndex(p=>p.id===pid); if(i<=0) return;
-  arr.unshift(arr.splice(i,1)[0]); save(); render();
-  toast('已设为首只宠物（桌面图标跟着变）');
-  syncPetIconSoon();
-}
 /* ---------- 动态桌面图标：跟随第一只宠物 ---------- */
 function iconKeyNow(){
   const p=(DB.pets||[])[0]; if(!p) return 'none';
@@ -3829,6 +3804,7 @@ function adjustPoints(delta,note){
 }
 function resetPet(){
   const pet=DB.pets.find(p=>p.id===DB.activePet);
+  if(!pet){ toast('还没有宠物，无需重置'); return; }
   pet.level=1; pet.pointsIn=0; pet.evolvedAt=0; save(); toast('已重置为 1 级'); render();
 }
 function clearPoints(){
@@ -4931,8 +4907,9 @@ function viewParentLedger(){
 /* ================= 7. 路由 ================= */
 function parseHash(){
   const h=location.hash.slice(1)||'child/pet';
-  const [role,tab,page]=h.split('/');
-  return {role:role||'child', tab:tab||'pet', page};
+  const [r0,tab,page]=h.split('/');
+  const role=(r0==='parent')?'parent':'child';   /* 白名单：防 hash 注入进 href */
+  return {role, tab:tab||'pet', page};
 }
 const CHILD_TABS=[['pet','宠物','🐾'],['tasks','任务','📝'],['points','积分','🪙'],['me','我的','🙂']];
 const PARENT_TABS=[['home','总览','🏠'],['more','设置','⚙️']];
@@ -5375,7 +5352,7 @@ function modalView(){
           <img src="${lvImg(sp,l)}" data-fb="${sp.img}" data-base="${sp.base}" data-lv="${l}"
             onerror="imgFallback(this)" alt="" loading="lazy" decoding="async" title="Lv${l} ${LEVEL_NAME[l-1]||''}"></div>`).join('')}</div></div>`;
     }).join('');
-    return `<div class="mask center"><div class="sheet wide" style="max-width:560px">
+    return `<div class="mask center" data-act="maskclose"><div class="sheet wide" style="max-width:560px">
       <div class="between"><div style="font-weight:800;font-size:17px;">🖼 立绘预览墙</div>
         <div class="muted" style="font-size:12px;">${fm} · ${arr.length} 只 · 每只 8 级</div></div>
       <div class="famchips" style="margin:8px 0 4px;">${fams.map(x=>`<button class="famchip${x===fm?' on':''}" data-act="wallfam" data-fam="${x}">${x}</button>`).join('')}</div>
@@ -5396,7 +5373,7 @@ function modalView(){
           <div style="font-size:11.5px;color:#8A7768;word-break:break-all;">${tail} ${has?'（有分级图）':'（无分级图·配饰合成）'} ${cached?'· 命中本机缓存':''}</div>
         </div></div>`;
     }).join('') || '<div class="muted">还没有宠物</div>';
-    return `<div class="mask center"><div class="sheet" style="max-width:460px">
+    return `<div class="mask center" data-act="maskclose"><div class="sheet" style="max-width:460px">
       <div style="font-weight:800;font-size:17px;margin-bottom:4px;">🩺 宠物形象自检</div>
       <div class="muted" style="margin-bottom:8px;font-size:12px;">每只宠物现在用哪张图、有没有分级立绘、是否命中本机缓存。图不对时先看这一列。</div>
       <div style="max-height:56vh;overflow:auto">${rows}</div>
@@ -5819,11 +5796,6 @@ document.addEventListener('click', e=>{
       if(!Array.isArray(UI.pick)||!UI.pick.length){ toast('先勾选要提交的任务'); break; }
       submitMany(UI.pick.slice()); break;
     }
-    case 'submitall': {
-      const ids=todayList().filter(x=>canSubmit(x.i)).map(x=>x.i.id);
-      if(!ids.length){ toast('今天没有可以提交的任务'); break; }
-      submitMany(ids); break;
-    }
     case 'ppick': {
       if(!Array.isArray(UI.ppick)) UI.ppick=[];
       const k=UI.ppick.indexOf(id);
@@ -6031,7 +6003,11 @@ document.addEventListener('click', e=>{
       toast(DB.lowFx?'已开启低配模式：更省电、更顺':'已恢复完整特效');
       break;
     }
-    case 'devclear': { DB.devices=[]; save(); render(); toast('设备记录已清空'); break; }
+    case 'devclear': {
+      MODAL={type:'confirm',title:'清空设备记录？',desc:'会清掉所有设备的使用记录（不影响孩子数据、不清云端），且不可恢复。',danger:true, okText:'确认清空',
+        next:()=>{ DB.devices=[]; save(); render(); toast('设备记录已清空'); }};
+      render(); break;
+    }
     case 'imgcache': {
       /* v3.51：改成两步确认，避免手滑一次就把 400 张全量重下 */
       MODAL={type:'confirm',title:'重建本机缓存（第 1 步 / 共 2 步）',
@@ -6120,11 +6096,11 @@ document.addEventListener('click', e=>{
     case 'resetpet': askPin(()=>{
       MODAL={type:'confirm',title:'重置宠物进度',desc:'会把当前宠物退回 Lv1，级内投入积分清零，且不可恢复。',
         danger:true, okText:'确认重置', next:()=>resetPet()}; render();
-    },'重置宠物需要验证'); break;
+    },'重置宠物需要验证',true); break;
     case 'clearpts': askPin(()=>{
       MODAL={type:'confirm',title:'清零全部积分',desc:'将清空 '+balance()+' 分并把所有宠物的级内投入归零，且不可恢复。',
         danger:true, okText:'确认清零', next:()=>clearPoints()}; render();
-    },'清零积分需要验证'); break;
+    },'清零积分需要验证',true); break;
     case 'confirmok': { const n=MODAL.next; MODAL=null; render(); if(n) n(); break; }
     case 'swapcost': {
       const d=parseInt(el.dataset.d||'0',10);
@@ -6173,7 +6149,7 @@ document.addEventListener('click', e=>{
         : '将清空全部宠物、积分、打卡与兑换记录（任务与奖励保留），并同步清空云端。不可恢复！';
       const go=()=>{ MODAL={type:'confirm',title:mode==='hard'?'清空全部数据':'重置宠物与积分',
         desc, danger:true, okText:'确认清空', next:()=>wipeAll(mode)}; render(); };
-      if(mode==='hard') askPin(go,'清空全部数据需要验证',true); else askPin(go,'确认清空');
+      if(mode==='hard') askPin(go,'清空全部数据需要验证',true); else askPin(go,'重置宠物与积分需要验证',true);
       break;
     }
     case 'setpin': MODAL={type:'newpin'}; render(); break;
@@ -6343,6 +6319,8 @@ function importJson(){
     const meta=d._meta||{};
     delete d._meta;
     ['pets','tasks','instances','ledger','rewards','redemptions','touches'].forEach(k=>{ if(!Array.isArray(d[k])) d[k]=[]; });
+    if(!d.pin||!/^\d{6}$/.test(String(d.pin))) d.pin='258096';
+    if(!d.child||!d.child.name) d.child={name:'小雨',avatar:'🐣',age:7};
     DB=d; save(); MODAL=null; render();
     try{ if('caches' in window){ syncImgVer().then(()=>initImgCache()).catch(()=>{}); } }catch(e){}
     toast('导入完成'+(meta.imgVer?('（备份图片版本 v'+meta.imgVer+'）'):'')+'，正在核对宠物图');
@@ -6569,7 +6547,7 @@ setInterval(()=>{
 .stage.v4upc{animation:v4upC 1.1s ease both;}
 
 /* 离线条（17） */
-.v4off{position:fixed;left:0;right:0;bottom:0;z-index:8000;background:#FFF4D6;color:#8A6A18;
+.v4off{position:fixed;left:0;right:0;bottom:72px;z-index:8000;background:#FFF4D6;color:#8A6A18;
   font-size:13px;text-align:center;padding:8px 12px;border-top:1px solid #F0DFAE;}
 
 /* 同步日志时间轴（7） */
@@ -6829,7 +6807,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     if(host&&!q('#app .v4bar')){
       var bar=mk('div','v4bar row');
       bar.innerHTML='<button class="btn ghost sm" data-nact="replay">▶ 成长回放</button>'
-        +'<button class="btn ghost sm" data-nact="peek" style="'+(pet.level>=8?'opacity:.55':'')+'">👀 看下一级</button>'
+        +'<button class="btn ghost sm" data-nact="peek"'+(pet.level>=8?' disabled':'')+'>'+(pet.level>=8?'👀 已是最终形态':'👀 看下一级')+'</button>'
         +'<button class="btn ghost sm" data-nact="full">⛶ 全屏看</button>';
       host.appendChild(bar);
     }
@@ -6864,6 +6842,12 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
       if(!rs.length) return;
       p.style.display = any ? '' : 'none';
     });
+    var anyVisible=rows.some(function(r){ return r.style.display!=='none'; });
+    var em=document.getElementById('ledEmpty');
+    if(!anyVisible && rows.length){
+      if(!em){ em=mk('div','empty'); em.id='ledEmpty'; em.textContent='没有符合这个类型的记录，点「全部」查看完整明细'; var _bar=q('#app .v4filter'); if(_bar&&_bar.parentNode) _bar.parentNode.insertBefore(em,_bar.nextSibling); else q('#app').appendChild(em); }
+      em.style.display='';
+    } else if(em){ em.style.display='none'; }
   }
 
   /* ---------- 10) 任务页：一键全交（14） ---------- */

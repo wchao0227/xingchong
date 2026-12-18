@@ -65,6 +65,9 @@ body{
 .avatar.editable{cursor:pointer;}
 .avatar.editable::after{content:'✎';position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:var(--accent-d);color:#fff;font-size:10px;line-height:16px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.18);}
 .avatar.editable:focus-visible{outline:2px solid var(--accent-d);outline-offset:2px;}
+.avgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:4px;}
+.avpick{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+.avpick.on{border-color:var(--accent-d);background:var(--head);box-shadow:0 0 0 1px var(--accent-d) inset;}
 .who .n{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--blue-t);}
 .who .r{font-size:12px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .switch-btn{border:0;background:var(--head);color:var(--accent-d);border-radius:999px;
@@ -1768,7 +1771,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.62';
+const GVER = '3.63';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -5574,6 +5577,10 @@ function modalView(){
         <span style="display:block;font-weight:600;">${it[1]}${mode===it[0]?' · 当前':''}</span>
         <span style="display:block;font-size:12px;font-weight:400;opacity:.82;margin-top:2px;">${it[2]}</span>
       </button>`).join('')}
+      <div class="muted" style="margin:12px 0 4px;font-size:12px;">默认小图案（点一下换）：</div>
+      <div class="avgrid">
+        ${['🐣','🐾','⭐','🐱','🐶','🐰','🐼','🦊','🐥','🌟','🌈','🎈'].map(e=>`<button class="avpick${(mode==='emoji'&&c.avatar===e)?' on':''}" data-act="avemoji" data-id="${e}" type="button" aria-label="选 ${e} 当头像">${e}</button>`).join('')}
+      </div>
       <div class="actions"><button class="btn ghost" data-act="close">关闭</button></div>
     </div></div>`;
   }
@@ -6024,6 +6031,14 @@ document.addEventListener('click', e=>{
       }
       DB.child.avatarMode='emoji';
       MODAL=null; save(); render(); toast('头像已换成默认图案');
+      break;
+    }
+    case 'avemoji': {
+      const e=String(el.dataset.id||'');
+      if(!e) break;
+      if(!DB.child) DB.child={name:'小雨',avatar:'🐣',age:7};
+      DB.child.avatar=e; DB.child.avatarMode='emoji';
+      MODAL=null; save(); render(); toast('头像已换成 '+e);
       break;
     }
     case 'avatardel': {

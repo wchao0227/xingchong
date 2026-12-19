@@ -1377,7 +1377,10 @@ function applyBig(){
 }
 
 /* ================= 云同步（GitHub Pages 仓库当数据仓） ================= */
-const GH={owner:'wchao0227', repo:'xingchong', branch:'main', path:'data.json'};
+/* 同步数据放私有仓：public 仓只留程序/图片，data.json 与 _backup 不再公开可读。
+   GH = 私有数据仓；GH_PUB = 公开程序仓（图标同步、单张图重取用）。 */
+const GH={owner:'wchao0227', repo:'xingchong-data', branch:'main', path:'data.json'};
+const GH_PUB={owner:'wchao0227', repo:'xingchong', branch:'main'};
 const GKEY='xingchong_gh';
 /* 【第十四轮 建议5】页面里不再写死明文令牌：任何拿到网址的人都能看到源码，
    写死就等于把仓库的读写权限公开。现在令牌只存在本机 localStorage，
@@ -1440,7 +1443,7 @@ function ghTok(){ return String(ghCfg().token||'').trim(); }
 function ghURL(p){ return 'https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/contents/'+GH.path+(p||''); }
 /* 仓库里别的文件（图标等）用这个：不拼 GH.path，否则路径会变成 data.jsonicon-192.png
    —— 客户端同步时曾因此把一批 data.jsonicon-* / data.jsonsplash-* 脏文件写进仓库。 */
-function ghFileURL(p){ return 'https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/contents/'+(p||'').replace(/^\.?\//,''); }
+function ghFileURL(p){ return 'https://api.github.com/repos/'+GH_PUB.owner+'/'+GH_PUB.repo+'/contents/'+(p||'').replace(/^\.?\//,''); }
 function ghHeaders(withAuth){
   const h={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
   const t=ghTok(); if(withAuth && t) h.Authorization='token '+t;
@@ -1771,7 +1774,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.63';
+const GVER = '3.65';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -3148,7 +3151,7 @@ async function cloudSnapshot(){
     const day=today();
     const flag='xingchong_snap_'+day;
     if(localStorage.getItem(flag)) return;
-    const api='https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/contents/';
+    const api='https://api.github.com/repos/'+GH_PUB.owner+'/'+GH_PUB.repo+'/contents/';
     const dir='_backup';
     const name='data-'+day.replace(/-/g,'')+'.json';
     let files=[];
@@ -4800,7 +4803,7 @@ function viewParentMore(){
         <div class="sdbody">
           <div class="muted" style="font-size:12px;line-height:1.7;">
             本次已发请求 <b>${SYNC.req||0}</b> 次${SYNC.rate?('，其中被限流 <b style="color:#c0392b">'+SYNC.rate+'</b> 次（已自动冷却）'):''}${(SYNC.cool&&Date.now()<SYNC.cool)?('　·　冷却剩 '+Math.ceil((SYNC.cool-Date.now())/60000)+' 分钟'):''}<br>
-            仓库 ${GH.owner}/${GH.repo}　·　图片缓存桶 ${IMG_CACHE}
+            数据仓 ${GH.owner}/${GH.repo}（私有）　·　图片缓存桶 ${IMG_CACHE}
           </div>
           <div class="field" style="margin-top:8px;"><label>自定义 GitHub 令牌（普通使用不用管）</label>
             <div class="row" style="gap:8px;">

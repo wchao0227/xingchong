@@ -1772,7 +1772,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.66';
+const GVER = '3.67';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -3923,6 +3923,18 @@ function clearPoints(){
 let MODAL=null;
 function openModal(m){ MODAL=m; render(); }
 function closeModal(){ MODAL=null; render(); }
+/* 家长端会话级解锁：只在通过「切到家长」的 PIN 后设置，刷新页面即失效。
+   直接改 hash 进 #parent/* 时标志为空，必须重新验证，孩子不能自我提权。 */
+function safeImgSrc(v){ return (/^data:image\//.test(String(v||'')) ? String(v) : ''); }
+function cleanPhotos(o){
+  try{
+    if(Array.isArray(o.instances)) o.instances.forEach(function(i){ if(i && i.photo) i.photo=safeImgSrc(i.photo); });
+    if(Array.isArray(o.tasks)) o.tasks.forEach(function(t){ if(t && t.photo) t.photo=safeImgSrc(t.photo); });
+    if(Array.isArray(o.rewards)) o.rewards.forEach(function(x){ if(x && x.photo) x.photo=safeImgSrc(x.photo); });
+    if(o.child && o.child.avatarPhoto) o.child.avatarPhoto=safeImgSrc(o.child.avatarPhoto);
+  }catch(e){}
+  return o;
+}
 function askPin(next,title='需要家长验证',force){
   /* 已经进到家长端：不再二次要密码，直接执行；只有「从孩子端切进家长端」这一次要验证 */
   if(!force && parseHash().role==='parent'){ next(); return; }
@@ -4998,7 +5010,7 @@ function parseSyncCode(str){
   try{
     const d=JSON.parse(b64d(s.slice(4)));
     if(!d||!Array.isArray(d.tasks)||!Array.isArray(d.ledger)||!Array.isArray(d.pets)) return null;
-    return d;
+    return cleanPhotos(d);
   }catch(e){ return null; }
 }
 
@@ -5051,8 +5063,14 @@ function render(){
   /* 先清掉上一次挂到 body 上的弹窗，避免重复叠加 */
   document.querySelectorAll('body > .mask').forEach(n=>n.remove());
   const r=parseHash();
+  /* 家长端门禁：未通过本会话验证，不输出任何家长端内容，只给锁定提示 + PIN 弹窗 */
+  if(r.role==='parent' && !window._parentUnlocked && !MODAL){
+    MODAL={type:'pin', title:'进入家长端需要验证', next:()=>{ window._parentUnlocked=true; render(); }, lock:true};
+  }
   let body='';
-  if(r.role==='child'){
+  if(r.role==='parent' && !window._parentUnlocked){
+    body='<h2>家长端已锁定</h2><div class="card"><div class="muted">请输入 6 位验证码进入家长端；取消则回到孩子端。</div></div>';
+  }else if(r.role==='child'){
     body = r.tab==='tasks'?viewTasks()
       : r.tab==='pet'?(r.page==='atlas'?viewAtlas():r.page==='wall'?viewWall():viewPet())
       : r.tab==='points'?viewPoints()
@@ -5763,7 +5781,9 @@ document.addEventListener('click', e=>{
   const act=el.dataset.act, id=el.dataset.id, to=el.dataset.to;
   switch(act){
     case 'go': location.hash=to; break;
-    case 'close': { const wasUp = MODAL && MODAL.type==='evolve'; closeModal();
+    case 'close': {
+      if(MODAL && MODAL.lock){ window._parentUnlocked=false; location.hash='#child/pet'; }
+      const wasUp = MODAL && MODAL.type==='evolve'; closeModal();
       if(wasUp) setTimeout(()=>petVoice('level'),420); break; }
     case 'maskclose': if(e.target===el) closeModal(); break;
     case 'install': doInstall(); break;
@@ -5987,8 +6007,8 @@ document.addEventListener('click', e=>{
     case 'cal': UI.monthOffset+=Number(el.dataset.d); render(); break;
     case 'switchrole': {
       const r=parseHash();
-      if(r.role==='child'){ askPin(()=>{location.hash='#parent/home';},'切换到家长端需要验证',true); }
-      else { location.hash='#child/pet'; }
+      if(r.role==='child'){ askPin(()=>{ window._parentUnlocked=true; location.hash='#parent/home'; },'切换到家长端需要验证',true); }
+      else { window._parentUnlocked=false; location.hash='#child/pet'; }
       break;
     }
     case 'syncmake': {
@@ -6088,7 +6108,7 @@ document.addEventListener('click', e=>{
         .replace(/\D/g,'').slice(0,6);
       const m=MODAL;
       if(v && v===String(DB.pin)){
-        window._pinFail=0; const next=m.next; MODAL=null; render(); if(next) next();
+        window._pinFail=0; const next=m.next, wasLock=!!m.lock; MODAL=null; if(wasLock) window._parentUnlocked=true; render(); if(next) next();
       } else {
         let lockEnd=0; try{ lockEnd=Number(localStorage.getItem('xc_pinLock')||0); }catch(e){}
         if(lockEnd && Date.now()<lockEnd){
@@ -6313,7 +6333,7 @@ document.addEventListener('click', e=>{
       if(mode==='hard') askPin(go,'清空全部数据需要验证',true); else askPin(go,'重置宠物与积分需要验证',true);
       break;
     }
-    case 'setpin': MODAL={type:'newpin'}; render(); break;
+    case 'setpin': askPin(()=>{ MODAL={type:'newpin'}; render(); },'修改验证码需要验证',true); break;
     case 'savenewpin': {
       const norm=v=>String(v||'')
         .replace(/[\uFF10-\uFF19]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
@@ -6482,6 +6502,7 @@ function importJson(){
     ['pets','tasks','instances','ledger','rewards','redemptions','touches'].forEach(k=>{ if(!Array.isArray(d[k])) d[k]=[]; });
     if(!d.pin||!/^\d{6}$/.test(String(d.pin))) d.pin='258096';
     if(!d.child||!d.child.name) d.child={name:'小雨',avatar:'🐣',age:7};
+    cleanPhotos(d);
     DB=d; save(); MODAL=null; render();
     try{ if('caches' in window){ syncImgVer().then(()=>initImgCache()).catch(()=>{}); } }catch(e){}
     toast('导入完成'+(meta.imgVer?('（备份图片版本 v'+meta.imgVer+'）'):'')+'，正在核对宠物图');

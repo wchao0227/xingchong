@@ -1342,7 +1342,8 @@ function doInstall(){
   toast('点浏览器右上角菜单 →「安装应用 / 添加到主屏幕」');
 }
 function save(){
-  try{ if(DB) DB.updatedAt=Date.now(); localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){ memoryOnly=true; }
+  try{ if(DB) DB.updatedAt=Date.now(); localStorage.setItem(KEY, JSON.stringify(DB)); }
+  catch(e){ memoryOnly=true; try{ toast('本机存储写入失败，改动只在此页面有效，请尽快导出备份'); }catch(e2){} }
   try{ cloudSchedule(); }catch(e){}
 }
 let memoryOnly=false;
@@ -1544,8 +1545,10 @@ async function cloudPull(force){
   SYNC.req=(SYNC.req||0)+1;   /* 建议9：本次打开实际发了多少次请求，家长端可查 */
   const url=ghURL('?ref='+GH.branch+'&t='+Date.now());
   let r;
-  try{ r=await fetch(url,{headers:ghHeaders(SYNC.authOk),cache:'no-store'}); }
+  var _ctl=new AbortController(); var _tm=setTimeout(function(){ try{_ctl.abort();}catch(e){} },12000);
+  try{ r=await fetch(url,{headers:ghHeaders(SYNC.authOk),cache:'no-store',signal:_ctl.signal}); }
   catch(e){ cloudState.lastErr=cloudErrMsg(e); throw new Error(cloudState.lastErr); }
+  finally{ clearTimeout(_tm); }
   /* 匿名额度被限流（403/429）时，用页面内的令牌再试一次，成功就记住以后都带令牌 */
   if(r.status===403 || r.status===429){
     try{
@@ -1559,7 +1562,7 @@ async function cloudPull(force){
     throw new Error('拉取失败 HTTP '+r.status+(r.status===403||r.status===429?'（请求太频繁，稍后自动恢复）':''));
   }
   SYNC.reqOk=(SYNC.reqOk||0)+1;
-  const j=await r.json();
+  let j; try{ j=await r.json(); }catch(e){ throw new Error('云端返回格式异常'); }
   let data;
   try{ data=JSON.parse(decJson(ghB64d(j.content))); }
   catch(e){
@@ -1661,10 +1664,10 @@ async function cloudPush(){
       if(g.ok){ const gj=await g.json(); sha=gj.sha;
         try{ cloudData=JSON.parse(decJson(ghB64d(gj.content))); }catch(e){} }
     }catch(e){}
-    if(cloudData && cloudData.updatedAt && DB.updatedAt &&
-       cloudData.updatedAt>DB.updatedAt+2000 &&
+    /* v3.68：用 rev 优先判断云端是否更新，避免时钟漂移下 force 覆盖本机改动 */
+    if(cloudData && (Number(cloudData.rev)||0) > (Number(DB&&DB.rev)||0) &&
        dbHash(cloudData)!==h && dbHash(cloudData)!==meta.hash){
-      await cloudPull(true).catch(()=>{});
+      await cloudPull(false).catch(()=>{});
       toast('云端已有更新，已先取回最新数据');
       return {ok:false,remoteNewer:true};
     }
@@ -1676,7 +1679,9 @@ async function cloudPush(){
       const txt=await r.text();
       if(r.status===409){
         const g2=await fetch(ghURL('?ref='+GH.branch+'&t='+Date.now()),{headers:ghHeaders(true),cache:'no-store'});
-        if(g2.ok){ body.sha=(await g2.json()).sha;
+        if(g2.ok){ const g2j=await g2.json().catch(()=>null); body.sha=(g2j&&g2j.content&&g2j.content.sha)||body.sha;
+          /* v3.68：409 说明有并发改动，先写冲突备份，绝不静默覆盖 */
+          try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:cloudData||null,reason:'push-409'})); }catch(e){}
           const r2=await fetch(ghURL(),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body)});
           if(r2.ok){ const j2=await r2.json().catch(()=>null);
             ghSet({lastPush:Date.now()});
@@ -1772,7 +1777,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.67';
+const GVER = '3.68';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -2851,7 +2856,15 @@ function seed(){
 (function boot(){
   try{ const raw=localStorage.getItem(KEY); DB = raw?JSON.parse(raw):seed(); }
   catch(e){ DB=seed(); memoryOnly=true; }
+  /* v3.68：JSON.parse 成功但结果非对象（如 "null"/"123"）时也要回退，否则下面 .rewards 抛错白屏 */
+  if(!DB || typeof DB!=='object' || Array.isArray(DB)){ DB=seed(); memoryOnly=true; }
   /* 老数据兼容：补齐奖励相关字段 */
+  /* v3.68：规整任务周期，缺 cycle / weekly 缺 days 时补默认，避免 ensureToday 抛错白屏 */
+  try{ if(Array.isArray(DB.tasks)) DB.tasks.forEach(function(t){
+    if(!t || typeof t!=='object') return;
+    if(!t.cycle || typeof t.cycle!=='object') t.cycle={type:'daily'};
+    if(t.cycle.type==='weekly' && !Array.isArray(t.cycle.days)) t.cycle.days=[];
+  }); }catch(e){}
   if(!DB.rewards) DB.rewards=[
     {id:'r1',emoji:'🍦',name:'一个冰淇淋',cost:60,note:'周末和爸妈一起去买',active:true},
     {id:'r2',emoji:'📺',name:'看动画片 30 分钟',cost:100,note:'要先完成当天任务',active:true},
@@ -2943,9 +2956,10 @@ function taskActiveOn(t,ds){
   const d=ymd(ds), wd=d.getDay(), dom=d.getDate();
   if(ds < t.startDate) return false;
   const span=Math.floor((d - ymd(t.startDate))/86400000);
+  if(!t || !t.cycle || typeof t.cycle!=='object') return false;
   switch(t.cycle.type){
     case 'daily': return true;
-    case 'weekly': return t.cycle.days.includes(wd);
+    case 'weekly': return Array.isArray(t.cycle.days) && t.cycle.days.includes(wd);
     case 'monthly': return dom === t.cycle.dom;
     case 'once': return ds === t.startDate;
     case 'interval': return span>=0 && span % t.cycle.n === 0;
@@ -3303,6 +3317,8 @@ function trimPhotos(){
 }
 function doSubmitProof(){
   const i=DB.instances.find(x=>x.id===(MODAL&&MODAL.instId)); if(!i) return;
+  /* v3.68：与其它提交入口一致，状态已变化则拒绝提交，避免把 approved 回退为 submitted 重复发分 */
+  if(!canSubmit(i)){ MODAL=null; render(); toast('状态已变化，请刷新后重试'); return; }
   i.state='submitted'; i.submittedAt=Date.now(); i.reason='';
   i.note=($('#f_note')&&$('#f_note').value||'').trim().slice(0,120);
   i.photo=(MODAL&&MODAL.photo)||'';
@@ -3327,7 +3343,7 @@ function approve(instId,silent){
   const lim=capOf(i.taskId);
   if(lim>1 && doneToday(i.taskId)<lim &&
      !DB.instances.some(x=>x.taskId===i.taskId&&x.date===i.date&&['pending','submitted','rejected'].includes(x.state)))
-    DB.instances.push({id:uid(),taskId:i.taskId,date:i.date,state:'pending'});
+    DB.instances.push({id:uid(),taskId:i.taskId,date:today(),state:'pending'});
   save(); if(!silent){ toast('已通过，+'+t.points+' 分'); render(); }
   if(!silent) setTimeout(()=>flyCoin(document.querySelector('.topbar'),'🪙'),120);
   checkScholar();
@@ -3706,7 +3722,7 @@ function delPet(pid){
       next:()=>{
         DB.pets=(DB.pets||[]).filter(p=>p.id!==pid);
         if(DB.activePet===pid) DB.activePet=(DB.pets[0]&&DB.pets[0].id)||null;
-        if(Array.isArray(DB.diary)) DB.diary=DB.diary.filter(d=>!(d&&d.petId===pid));
+        if(Array.isArray(DB.diary)) DB.diary=DB.diary.filter(d=>!(d&&(d.pid===pid||d.petId===pid)));
         save(); MODAL=null; render(); toast('已删除 '+nm);
         syncPetIconSoon();
       }};
@@ -3937,7 +3953,7 @@ function cleanPhotos(o){
 }
 function askPin(next,title='需要家长验证',force){
   /* 已经进到家长端：不再二次要密码，直接执行；只有「从孩子端切进家长端」这一次要验证 */
-  if(!force && parseHash().role==='parent'){ next(); return; }
+  if(!force && window._parentUnlocked && parseHash().role==='parent'){ next(); return; }
   MODAL={type:'pin', next, title};
   render();
 }
@@ -5785,7 +5801,11 @@ document.addEventListener('click', e=>{
       if(MODAL && MODAL.lock){ window._parentUnlocked=false; location.hash='#child/pet'; }
       const wasUp = MODAL && MODAL.type==='evolve'; closeModal();
       if(wasUp) setTimeout(()=>petVoice('level'),420); break; }
-    case 'maskclose': if(e.target===el) closeModal(); break;
+    case 'maskclose': {
+      if(e.target!==el) break;
+      if(MODAL && MODAL.lock){ window._parentUnlocked=false; location.hash='#child/pet'; }
+      closeModal(); break;
+    }
     case 'install': doInstall(); break;
     /* v3.52：删掉三个早已没有入口的死分支（cachepets / movepet / firstpet），
        对应的 precachePetsOld / movePet / firstPet 一并清理，见下方注释。 */
@@ -6489,6 +6509,7 @@ function exportJson(){
   const out=Object.assign({},DB,{_meta:{app:'星宠成长记',dataVer:DB.v||'1.3',imgVer:(typeof IMG_VER!=='undefined'?IMG_VER:'1'),exportedAt:Date.now()}});
   const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} },3000);
   a.download='星宠成长记-备份-'+today()+'.json'; a.click(); toast('已导出');
 }
 function importJson(){
@@ -6868,7 +6889,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   };
   window.addEventListener('online',function(){
     try{ SYNC.cool=0; SYNC.state='ok'; syncPaint(); toast('网络回来了，马上补同步');
-      cloudPull(true).catch(function(e){ syncSay(e&&e.message); }); }catch(e){}
+      cloudPull(false).catch(function(e){ syncSay(e&&e.message); }); }catch(e){}
   });
   window.addEventListener('offline',function(){ try{ paintOffline(); }catch(e){} });
 

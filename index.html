@@ -1601,13 +1601,33 @@ async function cloudPull(force){
   }
   const dirty = meta.hash ? (localH!==meta.hash) : true;   /* 没基线按"有过改动"处理：宁可多问一句，也不覆盖 */
   /* P2：优先比 rev 版本号（每台设备每次保存 +1），时间只做兜底 —— 时钟漂移不再能翻转胜负 */
+  /* P1（2026-12-21 用户裁决）：rev 相等时不再退回时间判断（时钟漂移会翻盘），改用设备号字典序裁决。
+     两端对同一组设备 id 得出相同结论，不新增字段、不动数据结构与数据仓。 */
+  function _revTieWinner(mine, peers){
+    try{
+      if(!mine || !Array.isArray(peers) || !peers.length) return null;
+      const ids=peers.map(function(x){ return x&&x.id; }).filter(function(x){ return typeof x==='string'&&x; });
+      if(ids.indexOf(mine)<0) return null;
+      ids.push(mine); ids.sort();
+      return ids[ids.length-1];
+    }catch(e){ return null; }
+  }
   const localRev=Number(DB&&DB.rev)||0, remoteRev=Number(data&&data.rev)||0;
   if(!force && dirty && localRev && remoteRev && remoteRev>localRev){
     syncNote('cloud-wins','云端 rev '+remoteRev+' > 本机 '+localRev+'，采用云端');
   }else if(!force && dirty && localRev && remoteRev && localRev>remoteRev){
     syncNote('local-wins','本机 rev '+localRev+' > 云端 '+remoteRev+'，保留本机并稍后上传');
     return {ok:true,skipped:'local-newer'};
-  }else if(!force && dirty && localT > remoteT + 1500){
+  }else if(!force && dirty && localRev && remoteRev && localRev===remoteRev){
+    var _mine=deviceId(), _win=_revTieWinner(_mine, (data&&data.devices)||[]);
+    if(_win===_mine){
+      syncNote('local-wins','rev 相同 '+localRev+'，设备号裁决本机胜，保留本机');
+      return {ok:true,skipped:'local-newer'};
+    }
+    if(_win) syncNote('cloud-wins','rev 相同 '+localRev+'，设备号裁决 '+_win+' 胜，采用云端');
+    else syncNote('conflict','rev 相同 '+localRev+'，设备表不足，暂用时间兜底');
+  }
+  else if(!force && dirty && localT > remoteT + 1500){
     syncNote('local-wins','本机较新 '+Math.round((localT-remoteT)/1000)+' 秒，保留本机并稍后上传');
     return {ok:true,skipped:'local-newer'};
   }
@@ -1665,10 +1685,18 @@ async function cloudPush(){
         try{ cloudData=JSON.parse(decJson(ghB64d(gj.content))); }catch(e){} }
     }catch(e){}
     /* v3.68：用 rev 优先判断云端是否更新，避免时钟漂移下 force 覆盖本机改动 */
-    if(cloudData && (Number(cloudData.rev)||0) > (Number(DB&&DB.rev)||0) &&
+    /* P1（2026-12-21 裁决）：rev 相等时按设备号裁决，与 cloudPull 同口径 */
+    var _pushTieLose=false;
+    if(cloudData && (Number(cloudData.rev)||0)===(Number(DB&&DB.rev)||0) && (Number(DB&&DB.rev)||0)>0){
+      try{
+        var _pm=deviceId(), _pids=((cloudData&&cloudData.devices)||[]).map(function(x){return x&&x.id;}).filter(function(x){return typeof x==='string'&&x;});
+        if(_pids.indexOf(_pm)>=0){ _pids.push(_pm); _pids.sort(); _pushTieLose=(_pids[_pids.length-1]!==_pm); }
+      }catch(e){ _pushTieLose=false; }
+    }
+    if(cloudData && ((Number(cloudData.rev)||0) > (Number(DB&&DB.rev)||0) || _pushTieLose) &&
        dbHash(cloudData)!==h && dbHash(cloudData)!==meta.hash){
       await cloudPull(false).catch(()=>{});
-      toast('云端已有更新，已先取回最新数据');
+      toast(_pushTieLose?'rev 相同，设备号裁决云端胜，已取回最新数据':'云端已有更新，已先取回最新数据');
       return {ok:false,remoteNewer:true};
     }
     if(DB) DB.updatedAt=Date.now();
@@ -1777,7 +1805,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.6.8';
+const GVER = '3.6.9';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;

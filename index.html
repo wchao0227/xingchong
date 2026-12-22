@@ -273,6 +273,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .stage .fx-ring{opacity:.85;}
 .stage .fx-rune{opacity:.82;}/* 预览格内配饰叠加（严格限制在格内） */
 .fimgbox{position:relative;height:62px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;}
+[hidden]{display:none!important}
 .sync-banner{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:10px 12px;border-radius:12px;background:#FFEDD5;border:1px solid #F5C48B;color:#8A4B14;font-size:12.5px;line-height:1.45}
 .sync-banner span{flex:1;min-width:0}
 .sync-banner button{flex:none;border:0;background:#B08968;color:#fff;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700}
@@ -1625,7 +1626,14 @@ async function cloudPull(force){
       return {ok:true,skipped:'local-newer'};
     }
     if(_win) syncNote('cloud-wins','rev 相同 '+localRev+'，设备号裁决 '+_win+' 胜，采用云端');
-    else syncNote('conflict','rev 相同 '+localRev+'，设备表不足，暂用时间兜底');
+    else{
+      syncNote('conflict','rev 相同 '+localRev+'，设备表不足，回退时间判断');
+      /* 本分支命中后下方 else-if 不再执行：这里必须显式完成时间兜底，否则本机较新数据被覆盖 */
+      if(localT>remoteT+1500){
+        syncNote('local-wins','本机较新 '+Math.round((localT-remoteT)/1000)+' 秒，保留本机并稍后上传');
+        return {ok:true,skipped:'local-newer'};
+      }
+    }
   }
   else if(!force && dirty && localT > remoteT + 1500){
     syncNote('local-wins','本机较新 '+Math.round((localT-remoteT)/1000)+' 秒，保留本机并稍后上传');
@@ -1691,6 +1699,11 @@ async function cloudPush(){
       try{
         var _pm=deviceId(), _pids=((cloudData&&cloudData.devices)||[]).map(function(x){return x&&x.id;}).filter(function(x){return typeof x==='string'&&x;});
         if(_pids.indexOf(_pm)>=0){ _pids.push(_pm); _pids.sort(); _pushTieLose=(_pids[_pids.length-1]!==_pm); }
+        else{
+          /* 设备表缺本机：pull 端回退时间判断，push 端同口径 —— 云端较新则先取回，避免两端结论相反 */
+          var _ct=Number(cloudData&&cloudData.updatedAt)||0, _lt=Number(DB&&DB.updatedAt)||0;
+          if(_ct>_lt+1500) _pushTieLose=true;
+        }
       }catch(e){ _pushTieLose=false; }
     }
     if(cloudData && ((Number(cloudData.rev)||0) > (Number(DB&&DB.rev)||0) || _pushTieLose) &&
@@ -1708,8 +1721,15 @@ async function cloudPush(){
       if(r.status===409){
         const g2=await fetch(ghURL('?ref='+GH.branch+'&t='+Date.now()),{headers:ghHeaders(true),cache:'no-store'});
         if(g2.ok){ const g2j=await g2.json().catch(()=>null); body.sha=(g2j&&g2j.content&&g2j.content.sha)||body.sha;
-          /* v3.68：409 说明有并发改动，先写冲突备份，绝不静默覆盖 */
-          try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:cloudData||null,reason:'push-409'})); }catch(e){}
+          /* 409：解析当时真实云端内容，重跑裁决；备份必须是被覆盖的那一版，不能用预检旧数据 */
+          var _fresh=null;
+          try{ if(g2j&&g2j.content) _fresh=JSON.parse(decJson(ghB64d(g2j.content))); }catch(e){}
+          try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:_fresh||cloudData||null,reason:'push-409'})); }catch(e){}
+          if(_fresh && dbHash(_fresh)!==h){
+            try{ await cloudPull(false); }catch(e){}
+            toast('别的设备刚改过，已取回最新数据，请重试');
+            return {ok:false,remoteNewer:true};
+          }
           const r2=await fetch(ghURL(),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body)});
           if(r2.ok){ const j2=await r2.json().catch(()=>null);
             ghSet({lastPush:Date.now()});
@@ -1805,7 +1825,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.6.9';
+const GVER = '3.7.0';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -2079,6 +2099,8 @@ async function primeBlobs(silent){
     if(bk.length>400){
       bk.slice(0,bk.length-400).forEach(k=>{ try{ URL.revokeObjectURL(map[k]); }catch(e){} delete map[k]; });
     }
+    /* 覆盖前回收旧 map 的 blob URL，避免反复存图内存累积 */
+    try{ Object.keys(IMG_BLOB||{}).forEach(function(k){ try{ URL.revokeObjectURL(IMG_BLOB[k]); }catch(e){} }); }catch(e){}
     IMG_BLOB=map;
     IMG_CACHE_N=nCached;
     const ready=[];
@@ -2904,7 +2926,11 @@ function seed(){
   DB.pin=String(DB.pin);
   if(!DB.child || !DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
   ['tasks','instances','ledger','pets','touches'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
-  if((!DB.activePet || !DB.pets.some(p=>p.id===DB.activePet)) && DB.pets.length) DB.activePet=DB.pets[0].id;
+  /* 异常备份/导入可能含 null 元素：先剔除，否则 ensureToday/balance/activePet 会抛错白屏 */
+  ['tasks','instances','ledger','pets','touches'].forEach(k=>{
+    try{ DB[k]=DB[k].filter(function(x){ return x && typeof x==='object'; }); }catch(e){ DB[k]=[]; }
+  });
+  if((!DB.activePet || !DB.pets.some(p=>p&&p.id===DB.activePet)) && DB.pets.length) DB.activePet=DB.pets[0].id;
   if(DB._lastUp===undefined) DB._lastUp=0;
   if(!DB.petLimit || DB.petLimit<1) DB.petLimit=3;
   if(DB.swapCost===undefined||DB.swapCost===null||isNaN(Number(DB.swapCost))) DB.swapCost=30;
@@ -2978,7 +3004,7 @@ function initFsGate(){
 }
 
 /* ================= 4. 业务 ================= */
-const balance = () => DB.ledger.reduce((a,b)=>a+(Number(b.delta)||0),0);
+const balance = () => DB.ledger.reduce((a,b)=>a+(Number(b&&b.delta)||0),0);
 const taskById = id => DB.tasks.find(t=>t.id===id);
 function taskActiveOn(t,ds){
   const d=ymd(ds), wd=d.getDay(), dom=d.getDate();
@@ -3370,7 +3396,8 @@ function approve(instId,silent){
   /* 允许一天做多次：还没到上限就再补一条，孩子可以接着做 */
   const lim=capOf(i.taskId);
   if(lim>1 && doneToday(i.taskId)<lim &&
-     !DB.instances.some(x=>x.taskId===i.taskId&&x.date===i.date&&['pending','submitted','rejected'].includes(x.state)))
+     !DB.instances.some(x=>x.taskId===i.taskId&&x.date===today()&&['pending','submitted','rejected'].includes(x.state)) &&
+     DB.instances.filter(x=>x.taskId===i.taskId&&x.date===today()).length<lim)
     DB.instances.push({id:uid(),taskId:i.taskId,date:today(),state:'pending'});
   save(); if(!silent){ toast('已通过，+'+t.points+' 分'); render(); }
   if(!silent) setTimeout(()=>flyCoin(document.querySelector('.topbar'),'🪙'),120);
@@ -3378,6 +3405,7 @@ function approve(instId,silent){
 }
 function reject(instId,reason){
   const i=DB.instances.find(x=>x.id===instId); if(!i) return;
+  if(i.state!=='submitted'){ toast('状态已变化'); return; }
   i.state='rejected'; i.reason=reason||'请再认真完成一次'; i.reviewedAt=Date.now();
   i.rejectCount=(i.rejectCount||0)+1; save(); toast('已驳回'); render();
 }
@@ -3926,7 +3954,8 @@ function switchPet(pid){
   MODAL={type:'confirm',title:'更换宠物',
     desc:'换到「'+petLabel(pet)+'」要花 '+cost+' 分（家长设定的换宠费用），确认吗？',
     okText:'花 '+cost+' 分更换',
-    next:()=>{ addLed('swap',-cost,pid,'更换宠物：'+petLabel(pet));
+    next:()=>{ if(balance()<cost){ toast('积分不够，请重新确认'); return; }
+      addLed('swap',-cost,pid,'更换宠物：'+petLabel(pet));
       DB.activePet=pid; save(); render(); waveHi(); toast('已更换到 '+petLabel(pet)); sfx('level'); }};
   render();
 }
@@ -4451,7 +4480,7 @@ function viewCalendar(){
     if(ds===today()) cls+=' today';
     cells.push(`<div class="d ${cls}">${d}</div>`);
   }
-  const monthStat = DB.instances.filter(i=>i.date.startsWith(`${y}-${pad(m+1)}`)&&i.state==='approved').length;
+  const monthStat = DB.instances.filter(i=>String(i&&i.date||'').startsWith(`${y}-${pad(m+1)}`)&&i.state==='approved').length;
   return `<h2 class="between">打卡日历
     <span><button class="btn sm ghost" data-act="cal" data-d="-1">‹</button>
     <button class="btn sm ghost" data-act="cal" data-d="1">›</button></span></h2>
@@ -5147,19 +5176,23 @@ function render(){
 /* 图片预热与淡入兜底：
    ① 已缓存的图 onload 可能早于挂载，这里补打 ld 类，避免一直半透明；
    ② 首页预取当前宠物的下一等级，升级瞬间不用等网络。 */
-let _pfQ=[], _pfRun=0;
+let _pfQ=[], _pfRun=0, _pfSeen=new Set(), _pfTimer=null;
 function preloadSeries(urls){
-  urls.forEach(u=>{ if(u) _pfQ.push(u); });
+  urls.forEach(u=>{ if(u && !_pfSeen.has(u)){ _pfSeen.add(u); _pfQ.push(u); } });
   pumpPreload();
 }
 function pumpPreload(){
+  /* 每次重入先清旧器：render 高频调用时否则线性堆积定时器 */
+  if(_pfTimer){ clearTimeout(_pfTimer); _pfTimer=null; }
   while(_pfRun<6 && _pfQ.length){
     const u=_pfQ.shift(); _pfRun++;
     const im=new Image(); im.decoding='async';
     im.onload=im.onerror=function(){ _pfRun=Math.max(0,_pfRun-1); pumpPreload(); };
     im.src=u;
   }
-  setTimeout(function(){ if(_pfRun>0){ _pfRun=0; pumpPreload(); } }, 8000);
+  if(_pfQ.length || _pfRun>0) _pfTimer=setTimeout(function(){
+    _pfTimer=null; if(_pfRun>0){ _pfRun=0; pumpPreload(); }
+  }, 8000);
 }
 function imgWarm(){
   const ims=document.querySelectorAll('#app .petimg');
@@ -6031,7 +6064,7 @@ document.addEventListener('click', e=>{
     }
     case 'approve': askPin(()=>approve(id),'确认通过并发放积分'); break;
     case 'reject': MODAL={type:'rej',instId:id}; render(); break;
-    case 'rejok': reject(id, $('#f_reason').value.trim()); break;
+    case 'rejok': reject(id, $('#f_reason').value.trim().slice(0,120)); break;
     case 'feed': feed(Number(el.dataset.n)); break;
     case 'poke': patPet(el, e); break;
     case 'feedall': feed(balance()); break;
@@ -6316,7 +6349,7 @@ document.addEventListener('click', e=>{
     case 'petdiag': MODAL={type:'petdiag'}; render(); break;
     case 'shiftview': { DB.petShift=(DB.petShift? 0 : -28); save(); render();
       toast(DB.petShift?'取景上移，脚下的法阵完整入镜':'取景已复位'); break; }
-    case 'snapnow': { cloudSnapshot().then(()=>toast('今天的云端快照已保存')).catch(()=>toast('快照没成功，检查网络或令牌')); break; }
+    case 'snapnow': { cloudSnapshot().then(r=>{ if(r&&r.ok===false) throw 0; toast('今天的云端快照已保存'); }).catch(()=>toast('快照没成功，检查网络或令牌')); break; }
     case 'ghclear': {
       MODAL={type:'confirm',title:'清除内置令牌',desc:'这台设备将停止自动同步（本机数据还在）。之后可换自己的令牌，或重新点「一键开启自动同步」恢复。',okText:'确认清除',danger:true,
         next:()=>{ ghSet({token:'',auto:false,builtin:false,off:true}); render(); toast('已停止同步，数据仍在本机'); }};
@@ -6478,7 +6511,7 @@ document.addEventListener('click', e=>{
     },'确认已经兑现'); break;
     case 'redback': askPin(()=>{
       const r=DB.redemptions.find(x=>x.id===id);
-      if(r){ r.status='rejected'; r.doneAt=Date.now();
+      if(r && r.status==='pending'){ r.status='rejected'; r.doneAt=Date.now();
         addLed('refund',r.cost,r.rewardId,'兑换退回：'+r.name); toast('已退回 '+r.cost+' 分'); render(); }
     },'退回积分需要验证'); break;
   }
@@ -6486,7 +6519,7 @@ document.addEventListener('click', e=>{
 function m0(id){ return DB.instances.find(i=>i.id===id); }
 
 function saveTask(id){
-  const title=$('#f_title').value.trim();
+  const title=$('#f_title').value.trim().slice(0,40);
   if(!title){ toast('请填写任务名称'); return; }
   const points=Math.max(1, Math.min(200, Number($('#f_points').value)||10));
   const cyc=$('#f_cyc').value;
@@ -6496,13 +6529,15 @@ function saveTask(id){
   if(cyc==='weekly'){
     cycle.days=(window._wdays&&window._wdays.length)?window._wdays:[1,3,5];
   }
-  if(cyc==='monthly') cycle.dom=Number($('#f_dom').value)||1;
-  if(cyc==='interval') cycle.n=Math.max(2,Number($('#f_n').value)||2);
+  if(cyc==='monthly') cycle.dom=Math.min(31,Math.max(1,Number($('#f_dom').value)||1));
+  if(cyc==='interval') cycle.n=Math.min(60,Math.max(2,Number($('#f_n').value)||2));
   const mpd=Number($('#f_maxpd')?$('#f_maxpd').value:'')||0;
   const maxPerDay = mpd>0 ? Math.max(1,Math.min(10,Math.round(mpd))) : undefined;
   const oldT=(id && taskById(id)) || null;
   if(oldT){
     Object.assign(oldT,{title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit});
+    /* 编辑成 once 必须重置 startDate，否则旧任务永不激活 */
+    if(cycle && cycle.type==='once') oldT.startDate=today();
     if(maxPerDay) oldT.maxPerDay=maxPerDay; else delete oldT.maxPerDay;
   }else{
     const nt={id:uid(),title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit,
@@ -6520,10 +6555,10 @@ function doRedeem(rid){
   save(); toast('兑换申请发出了，等家长确认 🎁'); sfx('level'); render();
 }
 function saveReward(id){
-  const name=$('#g_name').value.trim(); if(!name){ toast('请填写奖励名称'); return; }
+  const name=$('#g_name').value.trim().slice(0,30); if(!name){ toast('请填写奖励名称'); return; }
   const cost=Math.max(1,Math.min(2000,Number($('#g_cost').value)||100));
   const emoji=window._remoji||'🎁';
-  const note=$('#g_note').value.trim();
+  const note=$('#g_note').value.trim().slice(0,60);
   if(id){
     const r=DB.rewards.find(x=>x.id===id);
     if(r) Object.assign(r,{emoji,name,cost,note});
@@ -6549,6 +6584,10 @@ function importJson(){
     const meta=d._meta||{};
     delete d._meta;
     ['pets','tasks','instances','ledger','rewards','redemptions','touches'].forEach(k=>{ if(!Array.isArray(d[k])) d[k]=[]; });
+    ['pets','tasks','instances','ledger','rewards','redemptions','touches'].forEach(k=>{
+      try{ d[k]=d[k].filter(function(x){ return x && typeof x==='object'; }); }catch(e){ d[k]=[]; }
+    });
+    if((!d.activePet || !d.pets.some(p=>p&&p.id===d.activePet)) && d.pets.length) d.activePet=d.pets[0].id;
     if(!d.pin||!/^\d{6}$/.test(String(d.pin))) d.pin='258096';
     if(!d.child||!d.child.name) d.child={name:'小雨',avatar:'🐣',age:7};
     cleanPhotos(d);
@@ -6561,6 +6600,7 @@ function importJson(){
 
 /* ================= 10. 定时：逾期提示 ================= */
 setInterval(()=>{
+  if(document.hidden) return;
   const r=parseHash();
   if(r.role!=='child') return;
   const late=todayList().filter(({t,i})=>isLate(t,i));
@@ -6568,7 +6608,11 @@ setInterval(()=>{
 }, 30*60*1000);
 
 /* ================= 11. 启动 ================= */
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange',function(){
+  /* 家长→孩子（含后退/手改 hash）必须清会话解锁态，否则改回 #parent/* 无需 PIN */
+  try{ if(parseHash().role!=='parent') window._parentUnlocked=false; }catch(e){}
+  render();
+});
 if(!location.hash) location.hash='#child/pet';
 ensureToday();
 render();
@@ -6631,6 +6675,7 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 setTimeout(()=>{ window._lastTouch=Date.now(); }, 1500);
 /* 夜间模式：每 5 分钟对时，到 22:00 / 6:00 自动切换 */
 setInterval(()=>{
+  if(document.hidden) return;
   const was=document.body.classList.contains('night');
   if(was!==isNight()){ applyNight(); render(); }
 }, 5*60*1000);
@@ -7494,19 +7539,22 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   var E=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
 
   /* ================= 1. 版本号规则 =================
-     3.0 起递增；版本号任何一位都不许出现数字 4：3.3 → 3.5；3.13 → 3.15
+     三段式 N.N.N，跳 4 递增：3.6.3→3.6.5、3.6.9→3.7.0；任何一位都不含数字 4。
      v3.26 起：全站只有 GVER 一个全局版本号（页面顶部 const GVER），这里派生，不再另写死 */
   var APP_VER = (typeof GVER === 'string' && GVER) ? GVER : '3.25';
-  function vNum(v){ var m=/^(\d+)\.(\d+)$/.exec(String(v||'').trim()); return m? [Number(m[1]),Number(m[2])] : null; }
+  function vNum(v){ var m=/^(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(v||'').trim()); return m? [Number(m[1]),Number(m[2]),Number(m[3]||0)] : null; }
   function vNext(v){
-    var p=vNum(v); if(!p) return '3.1';
-    var a=p[0], b=p[1]+1;
+    var p=vNum(v); if(!p) return '3.0.0';
+    var a=p[0], b=p[1], c=p[2]+1;
+    if(c>9){ c=0; b++; }
+    if(b>9){ b=0; a++; }
+    while(String(c).indexOf('4')>=0) c++;
     while(String(b).indexOf('4')>=0) b++;
-    if(String(a).indexOf('4')>=0){ a++; }
-    return a+'.'+b;
+    while(String(a).indexOf('4')>=0) a++;
+    return a+'.'+b+'.'+c;
   }
   function vCmp(a,b){ var x=vNum(a), y=vNum(b); if(!x||!y) return 0;
-    if(x[0]!==y[0]) return x[0]-y[0]; return x[1]-y[1]; }
+    for(var _i=0;_i<3;_i++){ if(x[_i]!==y[_i]) return x[_i]-y[_i]; } return 0; }
 
   var CLOUD_VER=null, CLOUD_ERR='', CLOUD_NOTE='';
   var CLOUD_LAST=''; try{ CLOUD_LAST=String(localStorage.getItem('xingchong_cloudver')||'').trim(); }catch(e){}
@@ -7765,10 +7813,11 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     }
   },true);
   /* 弹层是独立渲染的，进 DOM 后 400ms 内补算一次 */
-  setInterval(function(){ if(Q('#qaPrev') && !Q('#qaPrev').getAttribute('data-done')){ Q('#qaPrev').setAttribute('data-done','1'); qaPrev(); } },400);
+  setInterval(function(){ if(document.hidden) return; if(Q('#qaPrev') && !Q('#qaPrev').getAttribute('data-done')){ Q('#qaPrev').setAttribute('data-done','1'); qaPrev(); } },400);
 
   /* 设置页挂载后兜底复查云端版本：hashchange 未必经过本层包装，靠轮询补上 */
   setInterval(function(){
+    if(document.hidden) return;
     if((location.hash||'').indexOf('#parent/more')!==0) return;
     if(CLOUD_VER) return;
     if(!Q('#v4ver')) return;

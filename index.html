@@ -93,7 +93,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 .quickrow .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 @media (max-width:400px){ .quickrow .btn{padding:0 8px;font-size:14px;} }
 .chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:8px;
-  font-size:12px;background:var(--head);color:var(--ink3);}
+  font-size:12px;background:var(--head);color:var(--ink2);}
 .chip.mint{background:var(--mint);color:var(--mint-t);}
 .chip.blue{background:var(--blue);color:var(--blue-t);}
 .chip.pink{background:var(--pink);color:var(--pink-t);}
@@ -118,8 +118,8 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
   .task .body{flex:1 1 auto}
   .task .side{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .task .side > .row{margin-top:0!important;justify-content:flex-start!important;flex:1 1 190px;gap:8px!important}
-  .task .side > .row > .btn{flex:1 1 0;min-height:36px}
-  .task .side > .btn{flex:1 1 auto;min-height:36px}
+  .task .side > .row > .btn{flex:1 1 0;min-height:44px}
+  .task .side > .btn{flex:1 1 auto;min-height:44px}
 }
 
 /* ---------- 底部 tab ---------- */
@@ -276,7 +276,7 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
 [hidden]{display:none!important}
 .sync-banner{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:10px 12px;border-radius:12px;background:#FFEDD5;border:1px solid #F5C48B;color:#8A4B14;font-size:12.5px;line-height:1.45}
 .sync-banner span{flex:1;min-width:0}
-.sync-banner button{flex:none;border:0;background:#B08968;color:#fff;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700}
+.sync-banner button{flex:none;border:0;background:#8A5734;color:#fff;border-radius:999px;min-height:44px;padding:0 16px;font-size:13px;font-weight:700}
 .wallrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #EFE2D4}
 .wallname{width:64px;flex:none;font-size:12.5px;font-weight:700;color:#6B5745}
 .wallname i{display:block;font-style:normal;font-weight:400;font-size:10px;color:#9a8b7d}
@@ -1217,7 +1217,7 @@ body.lowfx .stage.lv8 .halo{animation:none}
 .hero .feed{margin-bottom:2px}
 .hero .btn.pri.block{margin-top:14px !important}
 .hero .statsbar{margin-top:10px}
-html{scroll-padding-top:118px;}
+html{scroll-padding-top:78px;}
 /* ===== v3.56 平板优化 ===== */
 /* 1) 版心留白统一：去掉 800px 处突然满宽的跳变 */
 @media (min-width:760px){
@@ -1240,14 +1240,14 @@ html{scroll-padding-top:118px;}
 /* 3) 触屏（手机/平板）：常用可点区域抬到约 44px，减少误触 */
 @media (pointer:coarse){
   .btn{min-height:44px;}
-  .btn.sm{min-height:40px;}
+  .btn.sm{min-height:44px;}
   .tabs a{min-height:52px;display:flex;flex-direction:column;justify-content:center;}
-  .v4chip{min-height:36px;}
+  .v4chip{min-height:44px;}
   .v4x{width:44px;height:44px;}
-  .sp .mini.del,.spord .mini{width:30px;height:30px;line-height:28px;}
+  .sp .mini.del,.spord .mini{width:44px;height:44px;line-height:42px;}
   .task .pick{width:22px;height:22px;transform:none;}
-  .switch-btn{height:40px;}
-  .viewbtn{width:42px;height:42px;}
+  .switch-btn{height:44px;}
+  .viewbtn{width:44px;height:44px;}
 }
 /* 4) 平板触屏字号略升一档 */
 @media (min-width:760px) and (pointer:coarse){
@@ -1591,9 +1591,17 @@ async function cloudPull(force){
         if(!f) dv.push({id:x.id,n:x.n,lastAt:x.lastAt,firstAt:x.firstAt});
         else if((x.lastAt||0)>(f.lastAt||0)){ f.lastAt=x.lastAt; if(x.n) f.n=x.n; }
       });
-      if(dv.length){ dv.sort((a,b)=>(b.lastAt||0)-(a.lastAt||0)); DB.devices=dv.slice(0,12); }
+      if(dv.length){
+        /* 不再按 lastAt 裁到 12 台：各机 lastAt 不同会让两端设备表分叉，裁决基础不一致。
+           统一采用云端设备表顺序，两端收敛，rev 相等时的设备号裁决才有共同依据。 */
+        const cloudIds=(data.devices||[]).filter(x=>x&&x.id).map(x=>x.id);
+        dv.sort((a,b)=>{ const ia=cloudIds.indexOf(a.id), ib=cloudIds.indexOf(b.id);
+          return (ia<0?1e9:ia)-(ib<0?1e9:ib); });
+        DB.devices=dv;
+        try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){}
+      }
     }catch(e){}
-    syncMetaSet({sha:cloudSha,hash:localH,at:Date.now()}); window._pullOk=true;
+    syncMetaSet({sha:cloudSha,hash:dbHash(DB),at:Date.now()}); window._pullOk=true;
     return {ok:true,same:true};
   }
   const localT=(DB&&DB.updatedAt)||0, remoteT=data.updatedAt||0;
@@ -1618,12 +1626,12 @@ async function cloudPull(force){
   }
   var _tieDecided=false;   /* 设备号已裁决云端胜时，后面按时间兜底的分支不能再翻转结论 */
   const localRev=Number(DB&&DB.rev)||0, remoteRev=Number(data&&data.rev)||0;
-  if(!force && dirty && localRev && remoteRev && remoteRev>localRev){
+  if(dirty && localRev && remoteRev && remoteRev>localRev){
     syncNote('cloud-wins','云端 rev '+remoteRev+' > 本机 '+localRev+'，采用云端');
-  }else if(!force && dirty && localRev && remoteRev && localRev>remoteRev){
+  }else if(dirty && localRev && remoteRev && localRev>remoteRev){
     syncNote('local-wins','本机 rev '+localRev+' > 云端 '+remoteRev+'，保留本机并稍后上传');
     return {ok:true,skipped:'local-newer'};
-  }else if(!force && dirty && localRev && remoteRev && localRev===remoteRev){
+  }else if(dirty && localRev && remoteRev && localRev===remoteRev){
     var _mine=deviceId(), _win=_revTieWinner(_mine, (data&&data.devices)||[]);
     if(_win===_mine){
       syncNote('local-wins','rev 相同 '+localRev+'，设备号裁决本机胜，保留本机');
@@ -1633,17 +1641,17 @@ async function cloudPull(force){
     else{
       syncNote('conflict','rev 相同 '+localRev+'，设备表不足，回退时间判断');
       /* 本分支命中后下方 else-if 不再执行：这里必须显式完成时间兜底，否则本机较新数据被覆盖 */
-      if(localT>remoteT+1500){
+      if(dirty && localT>remoteT+1500){
         syncNote('local-wins','本机较新 '+Math.round((localT-remoteT)/1000)+' 秒，保留本机并稍后上传');
         return {ok:true,skipped:'local-newer'};
       }
     }
   }
-  else if(!force && dirty && localT > remoteT + 1500){
+  else if(dirty && localT > remoteT + 1500){
     syncNote('local-wins','本机较新 '+Math.round((localT-remoteT)/1000)+' 秒，保留本机并稍后上传');
     return {ok:true,skipped:'local-newer'};
   }
-  if(!force && dirty && !_tieDecided && Math.abs(localT-remoteT)<=1500 && cloudH!==localH && localT>remoteT){
+  if(dirty && !_tieDecided && Math.abs(localT-remoteT)<=1500 && cloudH!==localH && localT>remoteT){
     syncNote('conflict','时间接近，本机较晚，保留本机');
     return {ok:true,skipped:'local-newer'};
   }
@@ -1834,7 +1842,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.7.2';
+const GVER = '3.7.3';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -2022,8 +2030,14 @@ async function imgBgSync(opts){
     try{ c=await caches.open(IMG_CACHE); }catch(e){ return null; }
     try{ await IMGV_P; }catch(e){}
     const list=imgAskList();
+    const auto=!!opts.silent;
+    const cn=navigator.connection||{};
+    const slowNet=!!cn.saveData || /^(slow-2g|2g)$/.test(String(cn.effectiveType||''));
+    /* 自动预热只补最优先的一小批，省流量；全量离线缓存仍由家长端「存图」按钮触发 */
+    const cap=auto ? (slowNet ? 0 : 24) : list.length;
     const todo=[];
     for(const u of list){
+      if(todo.length>=cap) break;
       const us=pcUrls(u);                            /* [CDN, Pages] 两个源都认 */
       let hit=false;
       for(let i=0;i<us.length && !hit;i++){ try{ if(await c.match(us[i])) hit=true; }catch(e){} }
@@ -2036,6 +2050,7 @@ async function imgBgSync(opts){
     const CONC=6;
     const worker=async()=>{
       while(idx<todo.length){
+        if(auto && document.hidden) break;          /* 切后台立刻停，别偷跑流量 */
         const us=todo[idx++];
         let got=false;
         for(let a=0;a<us.length && !got;a++){
@@ -2049,6 +2064,7 @@ async function imgBgSync(opts){
         }
         if(!got) st.fail++;
         st.done++;
+        if(auto) await pcSleep(120);                /* 自动预热限速，不瞬间拉满带宽 */
         if(Date.now()-saveAt>800){ saveAt=Date.now(); try{ pcSaveState(); }catch(e){} }
       }
     };
@@ -2068,6 +2084,7 @@ function imgBgAuto(){
   try{
     if(!('caches' in window)) return;
     if(!navigator.onLine) return;
+    try{ const cn=navigator.connection||{}; if(cn.saveData || /^(slow-2g|2g)$/.test(String(cn.effectiveType||''))) return; }catch(e){}
     (function go(){
       try{
         if(window.requestIdleCallback) requestIdleCallback(function(){ imgBgSync({silent:true}).catch(function(){}); },{timeout:6000});
@@ -3222,7 +3239,7 @@ function deviceSync(){
     const d=DB.devices.find(x=>x.id===id);
     if(d){ d.lastAt=now; d.n=n; }
     else DB.devices.push({id,n,lastAt:now,firstAt:now});
-    if(DB.devices.length>12){ DB.devices.sort((a,b)=>b.lastAt-a.lastAt); DB.devices=DB.devices.slice(0,12); }
+    /* 设备表不裁剪：保留完整设备 id 集合，保证 rev 相等时的设备号裁决两端同口径 */
   }catch(e){}
 }
 /* 建议 39：同步失败说人话 */
@@ -5159,8 +5176,10 @@ function shell(body){
   ${MODAL?modalView():''}`;
 }
 
+let _lastRenderHTML='';
 function render(){
   /* 先清掉上一次挂到 body 上的弹窗，避免重复叠加 */
+  const hadMask=!!document.querySelector('body > .mask');
   document.querySelectorAll('body > .mask').forEach(n=>n.remove());
   const r=parseHash();
   /* 家长端门禁：未通过本会话验证，不输出任何家长端内容，只给锁定提示 + PIN 弹窗 */
@@ -5181,10 +5200,16 @@ function render(){
       : r.tab==='more'?(r.page==='ledger'?viewParentLedger():r.page==='rewards'?viewRewardManage():r.page==='report'?viewReport():viewParentMore())
       : viewParentHome();
   }
-  const appEl=$('#app'); appEl.innerHTML = shell(body);
-  /* 弹窗挂到 body：不受页面容器影响，永远居中、不会被裁切 */
-  const mEl=appEl.querySelector('.mask');
-  if(mEl) document.body.appendChild(mEl);
+  const appEl=$('#app');
+  const html=shell(body);
+  /* 页面内容与路由都没变、也没有弹窗变化时跳过整页重建，避免高频 render 反复重载图片 */
+  if(html!==_lastRenderHTML || hadMask){
+    _lastRenderHTML=html;
+    appEl.innerHTML=html;
+    /* 弹窗挂到 body：不受页面容器影响，永远居中、不会被裁切 */
+    const mEl=appEl.querySelector('.mask');
+    if(mEl) document.body.appendChild(mEl);
+  }
   const hh=location.hash||'#child/pet';
   if(hh!==window._lastHashSeen){
     window._lastHashSeen=hh;
@@ -5969,9 +5994,12 @@ document.addEventListener('click', e=>{
     }
     case 'catdel': {
       const cid=el.dataset.id; const c=(DB.cats||[]).find(x=>x.id===cid); if(!c) break;
-      MODAL={type:'confirm',title:'删除分类「'+c.name+'」？',desc:'只删除这个分类标签，已有任务不受影响（任务会保留原分类名显示）。',okText:'删除',next:()=>{
-        DB.cats=(DB.cats||[]).filter(x=>x.id!==cid); save(); MODAL={type:'cats'}; render(); toast('已删除'); }};
-      render(); break;
+      askPin(()=>{
+        MODAL={type:'confirm',title:'删除分类「'+c.name+'」？',desc:'只删除这个分类标签，已有任务不受影响（任务会保留原分类名显示）。',okText:'删除',next:()=>{
+          DB.cats=(DB.cats||[]).filter(x=>x.id!==cid); save(); MODAL={type:'cats'}; render(); toast('已删除'); }};
+        render();
+      },'删除分类需要验证',true);
+      break;
     }
     case 'syncretry': {
       SYNC.cool=0; SYNC.state='ok'; SYNC.msg='';
@@ -5988,7 +6016,7 @@ document.addEventListener('click', e=>{
         : '已同步'+(m.at? ' · 上次 '+new Date(m.at).toLocaleTimeString('zh-CN',{hour12:false}) : '')
           +'　（打开期间每 5 秒自动同步）');
       toast(txt);
-      if(cloudReady()) cloudPull(true).then(()=>toast('已取回云端最新数据')).catch(e=>toast('同步失败：'+((e&&e.message)||'网络问题')));
+      if(cloudReady()) cloudPull(true).then(r=>toast(r.skipped==='local-newer'?'本机数据较新，未覆盖':'已取回云端最新数据')).catch(e=>toast('同步失败：'+((e&&e.message)||'网络问题')));
       break;
     }
     case 'growthcard': growthCard(); break;
@@ -6243,7 +6271,7 @@ document.addEventListener('click', e=>{
     case 'deltask': { const t0=taskById(id); if(!t0) break; MODAL={type:'delconfirm',task:t0}; render(); break; }
     case 'delyes': {
       const tid=id; MODAL=null; render();
-      askPin(()=>{ DB.tasks=DB.tasks.filter(t=>t.id!==tid); DB.instances=DB.instances.filter(x=>!(x.taskId===tid && ['pending','submitted','rejected'].includes(x.state))); save(); toast('任务已删除'); render(); },'删除任务需要验证');
+      askPin(()=>{ DB.tasks=DB.tasks.filter(t=>t.id!==tid); DB.instances=DB.instances.filter(x=>!(x.taskId===tid && ['pending','submitted','rejected'].includes(x.state))); save(); toast('任务已删除'); render(); },'删除任务需要验证',true);
       break;
     }
     case 'wday': {
@@ -6488,7 +6516,7 @@ document.addEventListener('click', e=>{
       }
       ghSet({off:false}); ensureSync(); render();
       toast('已开启自动同步，正在取回云端最新数据…');
-      cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据，这台设备的数据已准备上传':(r.same?'已是最新数据':'已取回其它设备的最新数据')); render(); })
+      cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据，这台设备的数据已准备上传':(r.same?'已是最新数据':(r.skipped==='local-newer'?'本机数据较新，稍后会自动上传':'已取回其它设备的最新数据'))); render(); })
         .catch(e=>toast('同步失败：'+e.message));
       if(cloudReady()) cloudPush().catch(()=>{});
       break;
@@ -6500,7 +6528,7 @@ document.addEventListener('click', e=>{
       break;
     }
     case 'ghpull': {
-      cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据':'已拉取云端数据'); render(); })
+      cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据':(r.skipped==='local-newer'?'本机数据较新，未覆盖':'已拉取云端数据')); render(); })
         .catch(e=>toast(e.message));
       break;
     }
@@ -6524,7 +6552,7 @@ document.addEventListener('click', e=>{
       MODAL={type:'confirm',title:'删除奖励',desc:'删除后孩子就看不到这个奖励了。',danger:true,okText:'确认删除',
         next:()=>{ DB.rewards=DB.rewards.filter(r=>r.id!==id); save(); toast('已删除'); render(); }};
       render();
-    },'删除奖励需要验证'); break;
+    },'删除奖励需要验证',true); break;
     case 'savreward': saveReward(id); break;
     case 'redeem': {
       const r=DB.rewards.find(x=>x.id===id); if(!r) break;
@@ -6600,28 +6628,59 @@ function saveReward(id){
 function exportJson(){
   DB.lastBackupAt=Date.now(); save();
   const out=Object.assign({},DB,{_meta:{app:'星宠成长记',dataVer:DB.v||'1.3',imgVer:(typeof IMG_VER!=='undefined'?IMG_VER:'1'),exportedAt:Date.now()}});
+  delete out.pin;   /* 导出文件不含家长验证码明文；导入时保留本机验证码 */
   const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} },3000);
   a.download='星宠成长记-备份-'+today()+'.json'; a.click(); toast('已导出');
 }
+/* 导入备份深层校验：挡住损坏/超大/拼装 JSON，不让坏字段进 DB */
+function validateBackup(d){
+  if(!d || typeof d!=='object' || Array.isArray(d)) return '顶层不是对象';
+  const lim={pets:60,tasks:500,instances:50000,ledger:50000,rewards:300,redemptions:10000,touches:1000,diary:1000,devices:100,cats:100};
+  for(const k in lim){
+    if(d[k]===undefined) continue;
+    if(!Array.isArray(d[k])) return k+' 不是列表';
+    if(d[k].length>lim[k]) return k+' 条数超过上限 '+lim[k];
+  }
+  for(const k of ['pets','tasks','ledger']) if(!Array.isArray(d[k])) return '缺少 '+k+' 列表';
+  for(const p of d.pets){
+    if(!p||typeof p!=='object'||!p.id) return '宠物记录缺 id';
+    if(p.level!==undefined && (!Number.isFinite(Number(p.level))||Number(p.level)<1||Number(p.level)>8)) return '宠物等级超范围';
+  }
+  for(const t of d.tasks){
+    if(!t||typeof t!=='object'||!t.id||typeof t.title!=='string') return '任务记录不完整';
+    if(t.cycle!==undefined && (!t.cycle||typeof t.cycle!=='object'
+      || ['daily','weekly','monthly','once','interval'].indexOf(t.cycle.type)<0)) return '任务周期不认识';
+    if(t.points!==undefined && (!Number.isFinite(Number(t.points))||Number(t.points)<0||Number(t.points)>100000)) return '任务积分超范围';
+  }
+  for(const l of d.ledger) if(!l||typeof l!=='object'||!Number.isFinite(Number(l.delta))) return '积分流水不是数字';
+  for(const i of (d.instances||[])) if(!i||typeof i!=='object'||!i.id) return '打卡记录缺 id';
+  for(const r of (d.rewards||[])) if(!r||typeof r!=='object'||!r.id||typeof r.name!=='string') return '奖励记录不完整';
+  for(const r of (d.redemptions||[])) if(!r||typeof r!=='object'||!r.id||!Number.isFinite(Number(r.cost))) return '兑换记录不完整';
+  return '';
+}
 function importJson(){
-  const f=$('#f_file').files[0]; if(!f){ toast('请选择文件'); return; }
+  const inp=$('#f_file'); const f=inp&&inp.files[0]; if(!f){ toast('请选择文件'); return; }
+  if(f.size>20*1024*1024){ toast('文件太大（超过 20MB），不是本游戏的备份'); return; }
   const fr=new FileReader();
   fr.onload=()=>{ try{
-    const d=JSON.parse(fr.result);
-    if(!d || !Array.isArray(d.pets) || !Array.isArray(d.tasks) || !Array.isArray(d.ledger)) throw 0;
+    const text=String(fr.result||'');
+    if(text.length>20*1024*1024) throw new Error('文件太大');
+    const d=JSON.parse(text);
+    const bad=validateBackup(d);
+    if(bad) throw new Error('备份校验失败：'+bad);
     const meta=d._meta||{};
     delete d._meta;
     cleanDBLists(d);
     if((!d.activePet || !d.pets.some(p=>p&&p.id===d.activePet)) && d.pets.length) d.activePet=d.pets[0].id;
-    if(!d.pin||!/^\d{6}$/.test(String(d.pin))) d.pin='258096';
+    d.pin=String(DB.pin||'258096');   /* 备份不含验证码，保留本机设置 */
     if(!d.child||!d.child.name) d.child={name:'小雨',avatar:'🐣',age:7};
     cleanPhotos(d);
     DB=d; save(); MODAL=null; render();
     try{ if('caches' in window){ syncImgVer().then(()=>initImgCache()).catch(()=>{}); } }catch(e){}
     toast('导入完成'+(meta.imgVer?('（备份图片版本 v'+meta.imgVer+'）'):'')+'，正在核对宠物图');
-  }catch(e){ toast('文件格式不对'); } };
+  }catch(e){ toast(String((e&&e.message)||'文件格式不对').slice(0,60)); } };
   fr.readAsText(f);
 }
 
@@ -7476,7 +7535,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 })();
 </script>
 <style id="v4bcss">
-#app h3[id^="p-sec"]{scroll-margin-top:70px;}
+#app h3[id^="p-sec"]{scroll-margin-top:0;}
 .v4ov{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:var(--head);border-radius:20px;padding:14px 16px;}
 .v4ov .k{font-size:12px;color:var(--ink3);}
 .v4ov .v{font-size:23px;font-weight:800;line-height:1.2;}
@@ -8312,10 +8371,9 @@ body.lowfx .stage.justup .aura{animation:none}
     if(mq.addEventListener) mq.addEventListener('change',onMq); else if(mq.addListener) mq.addListener(onMq);
   }catch(e){}
 
-  var frames=0,t0=0,slow=0,monOn=true;
+  var frames=0,t0=0,slow=0,monOn=true,monRaf=0;
   function tick(ts){
-    if(!monOn) return;
-    if(document.visibilityState==='hidden'){ frames=0; t0=ts; requestAnimationFrame(tick); return; }
+    if(!monOn){ monRaf=0; return; }
     if(!t0) t0=ts;
     frames++;
     var dt=ts-t0;
@@ -8323,14 +8381,22 @@ body.lowfx .stage.justup .aura{animation:none}
       var fps=frames*1000/dt;
       frames=0; t0=ts;
       if(fps<45) slow++; else slow=0;
-      if(slow>=3 && !auto){ setAuto(true,'fps'); monOn=false; }
+      if(slow>=3 && !auto){ setAuto(true,'fps'); monOn=false; monRaf=0; return; }
     }
-    requestAnimationFrame(tick);
+    monRaf=requestAnimationFrame(tick);
   }
-  try{ requestAnimationFrame(tick); }catch(e){}
+  function startMon(){ if(monRaf) return; monOn=true; monRaf=requestAnimationFrame(tick); }
+  /* 后台直接停掉 rAF 循环，前台再恢复；避免隐藏标签页里长期递归轮询 */
+  try{ document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden'){
+      frames=0; t0=0;
+      if(monRaf){ cancelAnimationFrame(monRaf); monRaf=0; }
+    } else startMon();
+  }); }catch(e){}
+  startMon();
 
-  /* 手动关闭低配后，重新监控一次（给老设备第二次机会） */
-  window.__fxRecheck=function(){ slow=0; if(auto) setAuto(false,'manual'); monOn=true; try{requestAnimationFrame(tick);}catch(e){} };
+  /* 手动关闭低配后，重新监控一次（给老设备第二次机会）；不会重复起循环 */
+  window.__fxRecheck=function(){ slow=0; if(auto) setAuto(false,'manual'); startMon(); };
 
   /* ---- 2) 设置页「动效档位」三选一：一个开关同时管低配/性能，避免两个开关打架 ---- */
   document.addEventListener('click',function(e){

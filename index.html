@@ -1834,7 +1834,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.7.1';
+const GVER = '3.7.2';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -3188,7 +3188,7 @@ function checkCoinGain(){
     try{ last=Number(localStorage.getItem('xingchong_coin_ts')||0); }catch(e){}
     const fresh=DB.ledger.filter(l=>l.delta>0&&(l.ts||0)>last&&(Date.now()-(l.ts||0))<3600000);
     if(!fresh.length) return;
-    const newest=Math.max(...fresh.map(l=>l.ts||0));
+    const newest=fresh.reduce((a,l)=>Math.max(a,Number(l.ts)||0),0);
     try{ localStorage.setItem('xingchong_coin_ts',String(newest)); }catch(e){}
     fresh.slice(-3).forEach(l=>{
       const card=document.querySelector('.task[data-inst="'+l.refId+'"]')||document.querySelector('.task');
@@ -4092,7 +4092,7 @@ function todayGear(){
 const DAYMS=86400000;
 function lastFeedTs(){
   const fs=(DB.ledger||[]).filter(l=>l.type==='feed');
-  return fs.length?Math.max(...fs.map(l=>l.ts||0)):0;
+  return fs.length?fs.reduce((a,l)=>Math.max(a,Number(l.ts)||0),0):0;
 }
 function lastActiveTs(){
   let mx=0;
@@ -4531,7 +4531,7 @@ function viewMe(){
     <div class="hr"></div>
     <div class="between"><span>累计获得</span><span class="money">${DB.ledger.filter(l=>l.delta>0).reduce((a,b)=>a+b.delta,0)} 分</span></div>
     <div class="between" style="margin-top:8px;"><span>拥有宠物</span><span>${DB.pets.length} 只</span></div>
-    <div class="between" style="margin-top:8px;"><span>最高等级</span><span>Lv${Math.max(...DB.pets.map(p=>p.level),1)}</span></div>
+    <div class="between" style="margin-top:8px;"><span>最高等级</span><span>Lv${DB.pets.reduce((a,p)=>Math.max(a,Number(p.level)||0),1)}</span></div>
   </div>
   ${badgeWall()}
   <h3>更多</h3>
@@ -6452,7 +6452,7 @@ document.addEventListener('click', e=>{
       const b=norm($('#newpin2')?$('#newpin2').value:'');
       if(a.length!==6){ toast('验证码要 6 位数字'); break; }
       if(a!==b){ toast('两次输入不一致'); break; }
-      DB.pin=a; window._pinFail=0; save(); MODAL=null; render(); toast('验证码已改为 '+a);
+      DB.pin=a; window._pinFail=0; save(); MODAL=null; render(); toast('验证码已修改');
       break;
     }
     case 'export': exportJson(); break;

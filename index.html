@@ -1534,10 +1534,13 @@ function syncSay(msg){
   syncPaint();
   if(Date.now()-(SYNC.lastToast||0)>45000){ SYNC.lastToast=Date.now(); toast('同步没成功：'+SYNC.msg.slice(0,36)); }
 }
+function _fetchTmo(ms){ try{ return AbortSignal.timeout(ms); }catch(e){ return undefined; } }
 function cloudSchedule(){
   if(window.__NOCLOUD) return;
-  if(!cloudReady()||!cloudAuto()||cloudBusy) return;
+  if(!cloudReady()||!cloudAuto()) return;
   clearTimeout(cloudTimer);
+  /* 上一轮同步还没结束时不能把这次预约丢掉：稍后重试，等 cloudBusy 释放后再推 */
+  if(cloudBusy){ cloudTimer=setTimeout(cloudSchedule,1500); return; }
   cloudTimer=setTimeout(()=>{ cloudPush().catch((e)=>{ syncSay(e&&e.message); }); },1200);
 }
 async function cloudPull(force){
@@ -1613,6 +1616,7 @@ async function cloudPull(force){
       return ids[ids.length-1];
     }catch(e){ return null; }
   }
+  var _tieDecided=false;   /* 设备号已裁决云端胜时，后面按时间兜底的分支不能再翻转结论 */
   const localRev=Number(DB&&DB.rev)||0, remoteRev=Number(data&&data.rev)||0;
   if(!force && dirty && localRev && remoteRev && remoteRev>localRev){
     syncNote('cloud-wins','云端 rev '+remoteRev+' > 本机 '+localRev+'，采用云端');
@@ -1625,7 +1629,7 @@ async function cloudPull(force){
       syncNote('local-wins','rev 相同 '+localRev+'，设备号裁决本机胜，保留本机');
       return {ok:true,skipped:'local-newer'};
     }
-    if(_win) syncNote('cloud-wins','rev 相同 '+localRev+'，设备号裁决 '+_win+' 胜，采用云端');
+    if(_win){ _tieDecided=true; syncNote('cloud-wins','rev 相同 '+localRev+'，设备号裁决 '+_win+' 胜，采用云端'); }
     else{
       syncNote('conflict','rev 相同 '+localRev+'，设备表不足，回退时间判断');
       /* 本分支命中后下方 else-if 不再执行：这里必须显式完成时间兜底，否则本机较新数据被覆盖 */
@@ -1639,7 +1643,7 @@ async function cloudPull(force){
     syncNote('local-wins','本机较新 '+Math.round((localT-remoteT)/1000)+' 秒，保留本机并稍后上传');
     return {ok:true,skipped:'local-newer'};
   }
-  if(!force && dirty && Math.abs(localT-remoteT)<=1500 && cloudH!==localH && localT>remoteT){
+  if(!force && dirty && !_tieDecided && Math.abs(localT-remoteT)<=1500 && cloudH!==localH && localT>remoteT){
     syncNote('conflict','时间接近，本机较晚，保留本机');
     return {ok:true,skipped:'local-newer'};
   }
@@ -1656,7 +1660,7 @@ async function cloudPull(force){
   if(data.swapCost===undefined) data.swapCost=30;
   if(!data.pin||!/^\d{6}$/.test(String(data.pin))) data.pin='258096';
   DB=data;
-  ['tasks','instances','ledger','pets','rewards','redemptions','touches'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
+  cleanDBLists(DB);
   if(!DB.child||!DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
   if(!DB.activePet&&DB.pets.length) DB.activePet=DB.pets[0].id;
   try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){}
@@ -1688,7 +1692,7 @@ async function cloudPush(){
   try{
     let sha=null, cloudData=null;
     try{
-      const g=await fetch(ghURL('?ref='+GH.branch+'&t='+Date.now()),{headers:ghHeaders(true),cache:'no-store'});
+      const g=await fetch(ghURL('?ref='+GH.branch+'&t='+Date.now()),{headers:ghHeaders(true),cache:'no-store',signal:_fetchTmo(15000)});
       if(g.ok){ const gj=await g.json(); sha=gj.sha;
         try{ cloudData=JSON.parse(decJson(ghB64d(gj.content))); }catch(e){} }
     }catch(e){}
@@ -1715,22 +1719,27 @@ async function cloudPush(){
     if(DB) DB.updatedAt=Date.now();
     const body={message:'sync '+new Date().toLocaleString('zh-CN',{hour12:false}),content:ghB64e(encJson(JSON.stringify(DB))),branch:GH.branch};
     if(sha) body.sha=sha;
-    const r=await fetch(ghURL(),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body)});
+    const r=await fetch(ghURL(),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body),signal:_fetchTmo(15000)});
     if(!r.ok){
       const txt=await r.text();
       if(r.status===409){
-        const g2=await fetch(ghURL('?ref='+GH.branch+'&t='+Date.now()),{headers:ghHeaders(true),cache:'no-store'});
+        const g2=await fetch(ghURL('?ref='+GH.branch+'&t='+Date.now()),{headers:ghHeaders(true),cache:'no-store',signal:_fetchTmo(15000)});
         if(g2.ok){ const g2j=await g2.json().catch(()=>null); body.sha=(g2j&&g2j.content&&g2j.content.sha)||body.sha;
           /* 409：解析当时真实云端内容，重跑裁决；备份必须是被覆盖的那一版，不能用预检旧数据 */
           var _fresh=null;
           try{ if(g2j&&g2j.content) _fresh=JSON.parse(decJson(ghB64d(g2j.content))); }catch(e){}
-          try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:_fresh||cloudData||null,reason:'push-409'})); }catch(e){}
-          if(_fresh && dbHash(_fresh)!==h){
+          try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:_fresh||null,reason:'push-409'})); }catch(e){}
+          /* 409 说明云端文件确实变了；解不开就别盲写，否则会把云端现有数据覆盖掉 */
+          if(!_fresh){
+            toast('云端数据没解开（令牌或家庭配对码不符），本次不上传');
+            return {ok:false,remoteNewer:true};
+          }
+          if(dbHash(_fresh)!==h){
             try{ await cloudPull(false); }catch(e){}
             toast('别的设备刚改过，已取回最新数据，请重试');
             return {ok:false,remoteNewer:true};
           }
-          const r2=await fetch(ghURL(),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body)});
+          const r2=await fetch(ghURL(),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body),signal:_fetchTmo(15000)});
           if(r2.ok){ const j2=await r2.json().catch(()=>null);
             ghSet({lastPush:Date.now()});
             syncMetaSet({sha:(j2&&j2.content&&j2.content.sha)||'',hash:h,at:Date.now()});
@@ -1825,7 +1834,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.7.0';
+const GVER = '3.7.1';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -2099,8 +2108,20 @@ async function primeBlobs(silent){
     if(bk.length>400){
       bk.slice(0,bk.length-400).forEach(k=>{ try{ URL.revokeObjectURL(map[k]); }catch(e){} delete map[k]; });
     }
-    /* 覆盖前回收旧 map 的 blob URL，避免反复存图内存累积 */
-    try{ Object.keys(IMG_BLOB||{}).forEach(function(k){ try{ URL.revokeObjectURL(IMG_BLOB[k]); }catch(e){} }); }catch(e){}
+    /* 覆盖前回收旧 map 的 blob URL，避免反复存图内存累积；
+       仍指向已回收 blob 而新表里没有的地址要还原成本地路径，否则出现裂图 */
+    try{
+      const oldBk=IMG_BLOB||{};
+      Object.keys(oldBk).forEach(function(k){ try{ URL.revokeObjectURL(oldBk[k]); }catch(e){} });
+      for(const k in IMG_URL){
+        const v=String(IMG_URL[k]||'');
+        if(v.indexOf('blob:')===0 && !map[v]) IMG_URL[k]='pets/'+k+'.png';
+      }
+      SPECIES.forEach(function(sp){
+        const v=String((sp&&sp.img)||'');
+        if(v.indexOf('blob:')===0 && !map[v]) sp.img='pets/'+sp.base+'.png';
+      });
+    }catch(e){}
     IMG_BLOB=map;
     IMG_CACHE_N=nCached;
     const ready=[];
@@ -2903,6 +2924,15 @@ function seed(){
     redemptions:[]
   };
 }
+/* 统一规整数据库列表：保证 10 个数组字段都是数组并剔除 null/非对象元素，避免异常备份/云端数据导致白屏 */
+function cleanDBLists(d){
+  if(!d || typeof d!=='object') return d;
+  ['tasks','instances','ledger','pets','rewards','redemptions','touches','diary','devices','cats'].forEach(function(k){
+    if(!Array.isArray(d[k])){ d[k]=[]; return; }
+    try{ d[k]=d[k].filter(function(x){ return x && typeof x==='object'; }); }catch(e){ d[k]=[]; }
+  });
+  return d;
+}
 (function boot(){
   try{ const raw=localStorage.getItem(KEY); DB = raw?JSON.parse(raw):seed(); }
   catch(e){ DB=seed(); memoryOnly=true; }
@@ -2925,11 +2955,7 @@ function seed(){
   if(!DB.pin || !/^\d{6}$/.test(String(DB.pin))) DB.pin='258096';
   DB.pin=String(DB.pin);
   if(!DB.child || !DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
-  ['tasks','instances','ledger','pets','touches'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
-  /* 异常备份/导入可能含 null 元素：先剔除，否则 ensureToday/balance/activePet 会抛错白屏 */
-  ['tasks','instances','ledger','pets','touches'].forEach(k=>{
-    try{ DB[k]=DB[k].filter(function(x){ return x && typeof x==='object'; }); }catch(e){ DB[k]=[]; }
-  });
+  cleanDBLists(DB);   /* 10 类数组一次性规整 + 剔除 null，避免 ensureToday/balance/activePet 白屏 */
   if((!DB.activePet || !DB.pets.some(p=>p&&p.id===DB.activePet)) && DB.pets.length) DB.activePet=DB.pets[0].id;
   if(DB._lastUp===undefined) DB._lastUp=0;
   if(!DB.petLimit || DB.petLimit<1) DB.petLimit=3;
@@ -3213,10 +3239,10 @@ function cloudErrMsg(e){
 /* 建议 40：每天一份云端快照，保留最近 5 份 */
 async function cloudSnapshot(){
   try{
-    if(!cloudReady()) return;
+    if(!cloudReady()) return {ok:false,reason:'not-ready'};
     const day=today();
     const flag='xingchong_snap_'+day;
-    if(localStorage.getItem(flag)) return;
+    if(localStorage.getItem(flag)) return {ok:true,exists:true};
     const api='https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/contents/';
     const dir='_backup';
     const name='data-'+day.replace(/-/g,'')+'.json';
@@ -3229,7 +3255,7 @@ async function cloudSnapshot(){
     if(!files.includes(name)){
       const pr=await fetch(api+dir+'/'+name,{method:'PUT',headers:H(),
         body:JSON.stringify({message:'每日快照 '+day,content:ghB64e(encJson(JSON.stringify(DB))),branch:GH.branch})});
-      if(!pr.ok) return;                 /* 没存上就不写标记，下次还要再试 */
+      if(!pr.ok) return {ok:false,reason:'http'};   /* 没存上就不写标记，下次还要再试 */
       files=files.concat([name]);
     }
     let snaps=files.filter(f=>/^data-\d{8}\.json$/.test(f)).sort();
@@ -3243,7 +3269,8 @@ async function cloudSnapshot(){
       }catch(e){}
     }
     localStorage.setItem(flag,'1');
-  }catch(e){}
+    return {ok:true};
+  }catch(e){ return {ok:false,reason:'error'}; }
 }
 /* 建议 49：本地使用统计，只存在本机、不联网不上报 */
 function usageBump(key){
@@ -4229,7 +4256,7 @@ function viewTasks(){
       : st==='rejected'?`<span class="chip red">被驳回：${esc(i.reason||'')}</span>`
       : late?`<span class="chip soft">已超时 · 可补交</span>`:`<span class="chip">待完成</span>`;
     return `<div class="task${picked?' sel':''}" data-inst="${i.id}" data-task="${t.id}">
-      ${can?`<input type="checkbox" class="pick" ${picked?'checked':''} data-act="pick" data-id="${i.id}" aria-label="勾选这项任务">`:''}
+      ${can?`<input type="checkbox" class="pick" ${picked?'checked':''} data-act="pick" data-id="${esc(String(i.id))}" aria-label="勾选这项任务">`:''}
       <div class="ico">${icoOf(t)}</div>
       <div class="body">
         <div class="t">${esc(t.title)}</div>
@@ -4238,8 +4265,8 @@ function viewTasks(){
       </div>
       <div class="side">
         <div class="pt">+${t.points}</div>
-        ${st==='pending'||st==='rejected'?`<button class="btn sm pri" style="margin-top:8px" data-act="submit" data-id="${i.id}">提交</button>`:''}
-        ${st==='submitted'?`<button class="btn sm ghost" style="margin-top:8px" data-act="unsubmit" data-id="${i.id}">撤销</button>`:''}
+        ${st==='pending'||st==='rejected'?`<button class="btn sm pri" style="margin-top:8px" data-act="submit" data-id="${esc(String(i.id))}">提交</button>`:''}
+        ${st==='submitted'?`<button class="btn sm ghost" style="margin-top:8px" data-act="unsubmit" data-id="${esc(String(i.id))}">撤销</button>`:''}
       </div>
     </div>`;
   }).join(''):`<div class="card"><div class="empty">今天没有任务，休息一下 ☕</div></div>`}
@@ -4286,7 +4313,7 @@ function viewPet(){
   ${petStatCard(pet)}
   <div class="atlas" id="petAtlas" data-ordergroup="1">
     ${DB.pets.map(p=>{const sp=SP(p.speciesId);const s=54+LEVEL_SCALE[p.level-1]*12;
-      return `<div class="sp ${p.id===DB.activePet?'cur':''}" data-act="usepet" data-id="${p.id}" data-spdrag="1"${DB.pets.length>1?' title="按住可拖动排序"':''}>
+      return `<div class="sp ${p.id===DB.activePet?'cur':''}" data-act="usepet" data-id="${esc(String(p.id))}" data-spdrag="1"${DB.pets.length>1?' title="按住可拖动排序"':''}>
       <img class="ei" src="${lvImg(sp,p.level)}" srcset="${lvThumb(sp,p.level)} 1x, ${lvImg(sp,p.level)} 2x" sizes="(max-width:480px) 72px, 96px" data-fb="${sp.img}"
         onerror="this.onerror=null;this.src=this.dataset.fb" decoding="async" fetchpriority="high"
         alt="${esc(sp.name)}" style="width:${s}px;height:${s}px" draggable="false">
@@ -4356,7 +4383,7 @@ function viewAtlas(){
       const famN=list.filter(x=>x.fam===sp.fam).length;
       const famHead=(UI.atlasGroup&&firstOfFam)?`<div class="famsep" data-act="atlasfold" data-fam="${sp.fam}"><b>${sp.fam}</b><em>${famN} 只</em><i>${foldOf(sp.fam)?'▸ 展开':'▾ 收起'}</i></div>`:'';
       if(UI.atlasGroup&&foldOf(sp.fam)) return famHead;
-      return famHead+`<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${own?own.id:sp.id}">
+      return famHead+`<div class="sp ${own?'':'lock'}" data-act="${own?'usepet':'adopt'}" data-id="${esc(String(own?own.id:sp.id))}">
         <img class="ei" src="${own?lvImg(sp,own.level):thumbOf(sp)}"${own?` srcset="${lvThumb(sp,own.level)} 1x, ${lvImg(sp,own.level)} 2x" sizes="(max-width:480px) 96px, 132px"`:''} data-fb="${sp.img}"
           data-thumb="${CLEAN_FAMS[sp.base]?(PETS_CDN+'pets_clean/thumb/'+sp.base+'_l1.webp'):(PETS_CDN+'pets/thumb/'+sp.base+'.webp')}" data-cdn="${IMG_REMOTE[sp.base]||''}"
           onerror="if(!this.dataset.f1){this.dataset.f1=1;this.src=this.dataset.thumb||this.dataset.fb;}
@@ -4417,7 +4444,7 @@ function viewWall(){
   <div class="wall">
     ${DB.pets.length?DB.pets.map(p=>{
       const sp=SP(p.speciesId), nd=need(p.level, p), pct=nd?Math.min(100,Math.round(p.pointsIn/nd*100)):100;
-      return `<div class="wcard ${p.id===DB.activePet?'on':''}" data-act="switchpet" data-id="${p.id}">
+      return `<div class="wcard ${p.id===DB.activePet?'on':''}" data-act="switchpet" data-id="${esc(String(p.id))}">
         <img src="${lvImg(sp,p.level)}" data-fb="${sp.img}" data-base="${sp.base}" data-lv="${p.level}"
           onerror="var l=+this.dataset.lv-1;if(l>1){this.dataset.lv=l;this.src=(IMG_REMOTE[this.dataset.base+'_l'+l]||this.dataset.base+'_l'+l+'.png')}else{this.onerror=null;this.src=this.dataset.fb}"
           alt="${esc(sp.name)}" draggable="false" loading="lazy" decoding="async">
@@ -4526,15 +4553,15 @@ function viewRewards(){
   ${mine.length?`<div class="card" style="padding:14px 16px;margin-bottom:12px;">
     <div class="between"><b>等待家长兑现</b><span class="chip amber">${mine.length} 个</span></div>
     ${mine.map(r=>`<div class="between" style="margin-top:8px;">
-      <span>${r.emoji} ${esc(r.name)}</span><span class="muted">${r.cost} 分</span></div>`).join('')}
+      <span>${esc(String(r.emoji||''))} ${esc(r.name)}</span><span class="muted">${r.cost} 分</span></div>`).join('')}
   </div>`:''}
   <div class="rg">
     ${list.length?list.map(r=>{const ok=bal>=r.cost;return `<div class="reward ${ok?'':'dis'}">
-      <div class="em">${r.emoji}</div>
+      <div class="em">${esc(String(r.emoji||''))}</div>
       <div class="nm">${esc(r.name)}</div>
       <div class="cost">🪙 ${r.cost} 分</div>
       ${r.note?`<div class="nt">${esc(r.note)}</div>`:''}
-      <button class="btn sm ${ok?'pri':'ghost'} block" data-act="redeem" data-id="${r.id}" ${ok?'':'disabled'}>${ok?'兑换':'还差 '+(r.cost-bal)+' 分'}</button>
+      <button class="btn sm ${ok?'pri':'ghost'} block" data-act="redeem" data-id="${esc(String(r.id))}" ${ok?'':'disabled'}>${ok?'兑换':'还差 '+(r.cost-bal)+' 分'}</button>
     </div>`;}).join(''):'<div class="card"><div class="empty">家长还没有设置奖励</div></div>'}
   </div>
   <div class="muted" style="margin-top:12px;">兑换会先扣分，家长确认兑现后生效；家长退回会还分。</div>`;
@@ -4545,12 +4572,12 @@ function viewRewardManage(){
   return `<h2 class="between">奖励管理 <button class="btn sm pri" data-act="newreward">＋ 新建</button></h2>
   <div class="muted" style="margin-bottom:12px;">孩子用积分兑换这里设的奖励，兑换后要你确认才兑现。</div>
   ${DB.rewards.map(r=>`<div class="task">
-    <div class="ico">${r.emoji}</div>
+    <div class="ico">${esc(String(r.emoji||''))}</div>
     <div class="body"><div class="t">${esc(r.name)}</div>
       <div class="meta"><span>需要 ${r.cost} 分</span>${r.note?`<span>${esc(r.note)}</span>`:''}</div></div>
     <div class="row" style="gap:6px;flex:none;">
-      <button class="btn sm ghost" data-act="editreward" data-id="${r.id}">改</button>
-      <button class="btn sm danger" data-act="delreward" data-id="${r.id}">删</button>
+      <button class="btn sm ghost" data-act="editreward" data-id="${esc(String(r.id))}">改</button>
+      <button class="btn sm danger" data-act="delreward" data-id="${esc(String(r.id))}">删</button>
     </div></div>`).join('')||'<div class="card"><div class="empty">还没有奖励，点右上角新建</div></div>'}`;
 }
 
@@ -4558,13 +4585,13 @@ function viewRedemptionQueue(){
   const list=DB.redemptions.filter(r=>r.status==='pending').sort((a,b)=>b.ts-a.ts);
   if(!list.length) return '';
   return `<h3>兑换申请</h3>`+list.map(r=>`<div class="task">
-    <div class="ico">${r.emoji}</div>
+    <div class="ico">${esc(String(r.emoji||''))}</div>
     <div class="body"><div class="t">${esc(r.name)}</div>
       <div class="meta"><span>${new Date(r.ts).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>
       <span class="chip amber">已扣 ${r.cost} 分</span></div></div>
     <div class="row" style="gap:6px;flex:none;">
-      <button class="btn sm mint" data-act="reddone" data-id="${r.id}">已兑现</button>
-      <button class="btn sm danger" data-act="redback" data-id="${r.id}">退回分</button>
+      <button class="btn sm mint" data-act="reddone" data-id="${esc(String(r.id))}">已兑现</button>
+      <button class="btn sm danger" data-act="redback" data-id="${esc(String(r.id))}">退回分</button>
     </div></div>`).join('');
 }
 
@@ -4616,15 +4643,15 @@ function viewTaskManage(){
     <button class="btn sm ghost" data-act="catmanage">🏷 分类管理</button>
   </div>
   ${DB.tasks.map(t=>`<div class="task">
-    <div class="ico">${catIcon(t.cat)}</div>
+    <div class="ico">${esc(catIcon(t.cat))}</div>
     <div class="body"><div class="t">${esc(t.title)}</div>
       <div class="meta"><span>${cycleText(t)}</span><span>截止 ${t.dueTime}</span>${t.needAudit?'<span class="chip blue">需审核</span>':'<span class="chip">免审</span>'}</div>
     </div>
     <div class="side"><div class="pt">+${t.points}</div>
       <div class="row" style="gap:6px;margin-top:6px;justify-content:flex-end;">
-        <button class="btn sm mint" data-act="taskbonus" data-id="${t.id}" title="不用孩子提交，直接奖分">＋${t.points}分</button>
-        <button class="btn sm ghost" data-act="edittask" data-id="${t.id}">改</button>
-        <button class="btn sm danger" data-act="deltask" data-id="${t.id}">删</button>
+        <button class="btn sm mint" data-act="taskbonus" data-id="${esc(String(t.id))}" title="不用孩子提交，直接奖分">＋${t.points}分</button>
+        <button class="btn sm ghost" data-act="edittask" data-id="${esc(String(t.id))}">改</button>
+        <button class="btn sm danger" data-act="deltask" data-id="${esc(String(t.id))}">删</button>
       </div></div>
   </div>`).join('')}`;
 }
@@ -4686,14 +4713,14 @@ function viewAudit(){
   ${list.length?list.map(i=>{const t=taskById(i.taskId)||{title:'（任务已删除）',points:0};
     const picked=UI.ppick.includes(i.id);
     return `<div class="task${picked?' sel':''}">
-      <input type="checkbox" class="pick" ${picked?'checked':''} data-act="ppick" data-id="${i.id}" aria-label="勾选这条审核">
+      <input type="checkbox" class="pick" ${picked?'checked':''} data-act="ppick" data-id="${esc(String(i.id))}" aria-label="勾选这条审核">
       <div class="ico">📨</div>
       <div class="body"><div class="t">${esc(t.title)}</div>
         <div class="meta"><span>提交 ${new Date(i.submittedAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>
         <span class="chip mint">建议 +${t.points}</span></div></div>
       <div class="row" style="gap:6px;flex:none;">
-        <button class="btn sm mint" data-act="approve" data-id="${i.id}">通过</button>
-        <button class="btn sm danger" data-act="reject" data-id="${i.id}">驳回</button>
+        <button class="btn sm mint" data-act="approve" data-id="${esc(String(i.id))}">通过</button>
+        <button class="btn sm danger" data-act="reject" data-id="${esc(String(i.id))}">驳回</button>
       </div></div>`;}).join(''):'<div class="card"><div class="empty">暂无待审核任务 🎉</div></div>'}`;
 }
 function syncTip(){
@@ -4773,10 +4800,10 @@ function viewParentMore(){
         <div class="sdbody">
           <div class="muted" style="font-size:12px;margin-bottom:4px">${qq}</div>
           <div class="sprows" data-ordergroup="1">
-          ${(DB.pets||[]).map((p,idx)=>`<div class="sprow between" data-spdrag="1" data-id="${p.id}" style="margin-top:8px;gap:8px;">
+          ${(DB.pets||[]).map((p,idx)=>`<div class="sprow between" data-spdrag="1" data-id="${esc(String(p.id))}" style="margin-top:8px;gap:8px;">
             <span style="flex:1;min-width:0;font-size:14px;"><span class="muted" style="display:inline-block;width:22px;">${idx===0?'📌':'⠿'}</span>${esc(petLabel(p))} <span class="muted">Lv${p.level}</span></span>
             <span style="display:flex;gap:6px;">
-              <button class="btn sm ghost" data-act="delpet" data-id="${p.id}" title="删除" style="color:#C0392B">✕</button>
+              <button class="btn sm ghost" data-act="delpet" data-id="${esc(String(p.id))}" title="删除" style="color:#C0392B">✕</button>
             </span></div>`).join('') || '<div class="muted">还没有领养宠物</div>'}
           </div>
         </div>
@@ -4890,7 +4917,7 @@ function viewParentMore(){
           </div>
           <div class="field" style="margin-top:8px;"><label>自定义 GitHub 令牌（普通使用不用管）</label>
             <div class="row" style="gap:8px;">
-              <input id="ghtok" class="inp" type="password" autocomplete="off" placeholder="可选：换成自己的令牌">
+              <input id="ghtok" class="inp" type="password" maxlength="256" autocomplete="off" placeholder="可选：换成自己的令牌">
               <button class="btn ghost" data-act="ghsave" style="flex:none;min-width:70px;">保存</button>
             </div></div>
           <div class="row" style="gap:8px;margin-top:8px;">
@@ -5176,7 +5203,7 @@ function render(){
 /* 图片预热与淡入兜底：
    ① 已缓存的图 onload 可能早于挂载，这里补打 ld 类，避免一直半透明；
    ② 首页预取当前宠物的下一等级，升级瞬间不用等网络。 */
-let _pfQ=[], _pfRun=0, _pfSeen=new Set(), _pfTimer=null;
+let _pfQ=[], _pfRun=0, _pfSeen=new Set(), _pfTimer=null, _pfEpoch=0;
 function preloadSeries(urls){
   urls.forEach(u=>{ if(u && !_pfSeen.has(u)){ _pfSeen.add(u); _pfQ.push(u); } });
   pumpPreload();
@@ -5184,14 +5211,16 @@ function preloadSeries(urls){
 function pumpPreload(){
   /* 每次重入先清旧器：render 高频调用时否则线性堆积定时器 */
   if(_pfTimer){ clearTimeout(_pfTimer); _pfTimer=null; }
+  const ep=_pfEpoch;
   while(_pfRun<6 && _pfQ.length){
     const u=_pfQ.shift(); _pfRun++;
     const im=new Image(); im.decoding='async';
-    im.onload=im.onerror=function(){ _pfRun=Math.max(0,_pfRun-1); pumpPreload(); };
+    /* 超时整批作废后，旧图回调不能再扣新批次的计数（用 epoch 隔离），否则并发上限被击穿 */
+    im.onload=im.onerror=function(){ if(ep!==_pfEpoch) return; _pfRun=Math.max(0,_pfRun-1); pumpPreload(); };
     im.src=u;
   }
   if(_pfQ.length || _pfRun>0) _pfTimer=setTimeout(function(){
-    _pfTimer=null; if(_pfRun>0){ _pfRun=0; pumpPreload(); }
+    _pfTimer=null; if(_pfRun>0){ _pfEpoch++; _pfRun=0; pumpPreload(); }
   }, 8000);
 }
 function imgWarm(){
@@ -5410,8 +5439,8 @@ function modalView(){
       return `<div style="border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;">
         <div class="row between" style="align-items:center;gap:8px;">
           <label class="row" style="gap:8px;align-items:center;flex:1;min-width:0;">
-            <input type="checkbox" class="qa-chk" data-id="${i.id}" checked style="width:20px;height:20px;flex:0 0 auto;">
-            <span style="font-size:18px">${catIcon(t.cat)}</span>
+            <input type="checkbox" class="qa-chk" data-id="${esc(String(i.id))}" checked style="width:20px;height:20px;flex:0 0 auto;">
+            <span style="font-size:18px">${esc(catIcon(t.cat))}</span>
             <span style="flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.title)}</span>
           </label>
           <span class="chip mint" style="flex:0 0 auto">+${t.points}</span>
@@ -5456,8 +5485,8 @@ function modalView(){
       <h3>任务分类管理</h3>
       <p class="note">内置模板 ${CAT_TPL.length} 个（语数英科理化生史地政体音美、信息技术、编程、阅读、书法、劳动实践、生活自理、品德习惯、家务劳动、兴趣培养…），下面是你自己加的，可删除。</p>
       ${mine.length? mine.map(c=>`<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line);">
-        <div class="row" style="gap:8px;align-items:center;"><span style="font-size:20px">${c.icon||'📘'}</span><b>${esc(c.name)}</b></div>
-        <button class="btn sm danger" data-act="catdel" data-id="${c.id}">删除</button></div>`).join('')
+        <div class="row" style="gap:8px;align-items:center;"><span style="font-size:20px">${esc(String(c.icon||'📘'))}</span><b>${esc(c.name)}</b></div>
+        <button class="btn sm danger" data-act="catdel" data-id="${esc(String(c.id))}">删除</button></div>`).join('')
         : '<div class="empty">还没有自定义分类</div>'}
       <div class="actions"><button class="btn ghost" data-act="maskclose">关闭</button>
         <button class="btn pri" data-act="newcat" data-from="manage">＋ 新增分类</button></div>
@@ -5476,11 +5505,11 @@ function modalView(){
     const t=m.task||{title:'',cat:'学习',points:10,cycle:{type:'daily',days:[1,3,5],dom:1,n:2},dueTime:'20:00',needAudit:true,startDate:today()};
     return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
       <h3>${m.task?'编辑任务':'新建任务'}</h3>
-      <div class="field"><label>任务名称</label><input id="f_title" value="${esc(t.title)}" placeholder="如 晨读 15 分钟"></div>
+      <div class="field"><label>任务名称</label><input id="f_title" maxlength="40" value="${esc(t.title)}" placeholder="如 晨读 15 分钟"></div>
       <div class="field"><label>分类（模板库 + 自定义）</label>
         <input type="hidden" id="f_cat" value="${esc(t.cat||'学习')}">
         <div class="row" style="flex-wrap:wrap;gap:6px;max-height:142px;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:2px;">
-          ${allCats().map(c=>`<button type="button" class="btn sm cat-chip ${t.cat===c.name?'pri':'ghost'}" data-act="pickcat" data-id="${esc(c.name)}">${c.icon} ${esc(c.name)}</button>`).join('')}
+          ${allCats().map(c=>`<button type="button" class="btn sm cat-chip ${t.cat===c.name?'pri':'ghost'}" data-act="pickcat" data-id="${esc(c.name)}">${esc(String(c.icon||'📘'))} ${esc(c.name)}</button>`).join('')}
         </div>
         <button type="button" class="btn sm ghost" data-act="newcat" data-from="form" style="margin-top:8px;">＋ 自定义分类（自己起名字 + 选图标）</button></div>
       <div class="field"><label>常用模板（点一下自动填，可再改）</label>
@@ -5510,7 +5539,7 @@ function modalView(){
       <div class="field"><label>提交后需要家长审核</label>
         <select id="f_audit"><option value="1" ${t.needAudit?'selected':''}>需要审核</option><option value="0" ${!t.needAudit?'selected':''}>免审核（直接发分）</option></select></div>
       <div class="actions"><button class="btn ghost" data-act="close">取消</button>
-      <button class="btn pri" data-act="savetask" data-id="${(m.task&&m.task.id)||''}">保存</button></div>
+      <button class="btn pri" data-act="savetask" data-id="${esc(String((m.task&&m.task.id)||''))}">保存</button></div>
     </div></div>`;
   }
   if(m.type==='diary'){
@@ -5647,13 +5676,13 @@ function modalView(){
               style="flex:none;width:46px;font-size:18px;padding:0">${e}</button>`).join('')}
         </div></div>
       <div class="field"><label>奖励名称</label>
-        <input id="g_name" value="${esc(r.name)}" placeholder="如 看动画片 30 分钟"></div>
+        <input id="g_name" maxlength="30" value="${esc(r.name)}" placeholder="如 看动画片 30 分钟"></div>
       <div class="field"><label>需要多少积分</label>
         <input id="g_cost" type="number" inputmode="numeric" value="${r.cost}" min="1" max="2000"></div>
       <div class="field"><label>说明（可选）</label>
-        <input id="g_note" value="${esc(r.note||'')}" placeholder="如 周末才能用"></div>
+        <input id="g_note" maxlength="60" value="${esc(r.note||'')}" placeholder="如 周末才能用"></div>
       <div class="actions"><button class="btn ghost" data-act="close">取消</button>
-      <button class="btn pri" data-act="savreward" data-id="${m.reward?m.reward.id:''}">保存</button></div>
+      <button class="btn pri" data-act="savreward" data-id="${esc(String(m.reward?m.reward.id:''))}">保存</button></div>
     </div></div>`;
   }
   if(m.type==='avmenu'){
@@ -5691,9 +5720,9 @@ function modalView(){
   if(m.type==='rej'){
     return `<div class="mask" data-act="maskclose"><div class="sheet" onclick="event.stopPropagation()">
       <h3>驳回原因</h3>
-      <div class="field"><textarea id="f_reason" placeholder="告诉孩子哪里需要改进，例如：字迹太潦草，请重写一遍"></textarea></div>
+      <div class="field"><textarea id="f_reason" maxlength="120" placeholder="告诉孩子哪里需要改进，例如：字迹太潦草，请重写一遍"></textarea></div>
       <div class="actions"><button class="btn ghost" data-act="close">取消</button>
-      <button class="btn danger" data-act="rejok" data-id="${m.instId}">确认驳回</button></div>
+      <button class="btn danger" data-act="rejok" data-id="${esc(String(m.instId))}">确认驳回</button></div>
     </div></div>`;
   }
   if(m.type==='import'){
@@ -6176,7 +6205,7 @@ document.addEventListener('click', e=>{
           DB=d;
           if(!DB.pin||!/^\d{6}$/.test(String(DB.pin))) DB.pin='258096';
           DB.pin=String(DB.pin);
-          ['tasks','instances','ledger','pets','rewards','redemptions','touches'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
+          cleanDBLists(DB);
           if(!DB.child||!DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
           save(); MODAL=null; render(); toast('已同步完成');
         }};
@@ -6507,7 +6536,7 @@ document.addEventListener('click', e=>{
     }
     case 'reddone': askPin(()=>{
       const r=DB.redemptions.find(x=>x.id===id);
-      if(r){ r.status='done'; r.doneAt=Date.now(); save(); toast('已兑现'); render(); }
+      if(r && r.status==='pending'){ r.status='done'; r.doneAt=Date.now(); save(); toast('已兑现'); render(); }
     },'确认已经兑现'); break;
     case 'redback': askPin(()=>{
       const r=DB.redemptions.find(x=>x.id===id);
@@ -6535,9 +6564,10 @@ function saveTask(id){
   const maxPerDay = mpd>0 ? Math.max(1,Math.min(10,Math.round(mpd))) : undefined;
   const oldT=(id && taskById(id)) || null;
   if(oldT){
+    const wasOnce=!!(oldT.cycle && oldT.cycle.type==='once');
     Object.assign(oldT,{title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit});
-    /* 编辑成 once 必须重置 startDate，否则旧任务永不激活 */
-    if(cycle && cycle.type==='once') oldT.startDate=today();
+    /* 只有从非 once 改成 once 才重置 startDate；已是 once 的重复编辑不重置，避免已完成任务被重新激活再发一次分 */
+    if(cycle && cycle.type==='once' && !wasOnce) oldT.startDate=today();
     if(maxPerDay) oldT.maxPerDay=maxPerDay; else delete oldT.maxPerDay;
   }else{
     const nt={id:uid(),title,cat:$('#f_cat').value,points,cycle,dueTime:due,needAudit,
@@ -6583,10 +6613,7 @@ function importJson(){
     if(!d || !Array.isArray(d.pets) || !Array.isArray(d.tasks) || !Array.isArray(d.ledger)) throw 0;
     const meta=d._meta||{};
     delete d._meta;
-    ['pets','tasks','instances','ledger','rewards','redemptions','touches'].forEach(k=>{ if(!Array.isArray(d[k])) d[k]=[]; });
-    ['pets','tasks','instances','ledger','rewards','redemptions','touches'].forEach(k=>{
-      try{ d[k]=d[k].filter(function(x){ return x && typeof x==='object'; }); }catch(e){ d[k]=[]; }
-    });
+    cleanDBLists(d);
     if((!d.activePet || !d.pets.some(p=>p&&p.id===d.activePet)) && d.pets.length) d.activePet=d.pets[0].id;
     if(!d.pin||!/^\d{6}$/.test(String(d.pin))) d.pin='258096';
     if(!d.child||!d.child.name) d.child={name:'小雨',avatar:'🐣',age:7};
@@ -6922,7 +6949,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
   function applyRemote(data,sha,h){
     try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:data})); }catch(e){}
     DB=data;
-    ['tasks','instances','ledger','pets','rewards','redemptions','touches'].forEach(function(k){ if(!Array.isArray(DB[k])) DB[k]=[]; });
+    cleanDBLists(DB);
     if(!DB.child||!DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
     if(!DB.activePet&&DB.pets.length) DB.activePet=DB.pets[0].id;
     ensureDB();
@@ -7365,7 +7392,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
     var list=[]; try{ list=todayList(); }catch(e){ list=[]; }
     var can=list.filter(function(x){ try{ return canSubmit(x.i); }catch(e){ return false; } });
     if(!can.length){ toast('今天没有可交的了'); return; }
-    can.forEach(function(x){ x.i.state='submitted'; x.i.submittedAt=Date.now(); x.i.reason=''; if(!x.i.note) x.i.note='一键提交（等家长审核）'; });
+    can.forEach(function(x){ x.i.state='submitted'; x.i.submittedAt=Date.now(); x.i.reason=''; });
     save(); render(); toast('已提交 '+can.length+' 项，等家长审核');
     var bar=q('#app .v4allbtn'); if(bar){ var b=q('button',bar); if(b){ b.textContent='✓ 今天都交上去了，等家长审核'; b.disabled=true; } }
   }
@@ -7558,6 +7585,8 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
 
   var CLOUD_VER=null, CLOUD_ERR='', CLOUD_NOTE='';
   var CLOUD_LAST=''; try{ CLOUD_LAST=String(localStorage.getItem('xingchong_cloudver')||'').trim(); }catch(e){}
+  /* 老两段式缓存（如 3.68）会被 vNum 解析成 [3,68,0] 误判成比 3.7.x 新；不合三段式就丢弃，等联网重取 */
+  if(CLOUD_LAST && !/^\d+\.\d+\.\d+$/.test(CLOUD_LAST)) CLOUD_LAST='';
   function verChkTxt(){
     var ts=0; try{ ts=Number(localStorage.getItem('xingchong_verchk')||0); }catch(e){}
     if(!ts) return '还没查过';

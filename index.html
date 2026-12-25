@@ -1248,6 +1248,7 @@ html{scroll-padding-top:78px;}
   .task .pick{width:22px;height:22px;transform:none;}
   .switch-btn{height:44px;}
   .viewbtn{width:44px;height:44px;}
+  .sp-eye{width:44px;height:44px;}
 }
 /* 4) 平板触屏字号略升一档 */
 @media (min-width:760px) and (pointer:coarse){
@@ -1544,6 +1545,8 @@ function cloudSchedule(){
   cloudTimer=setTimeout(()=>{ cloudPush().catch((e)=>{ syncSay(e&&e.message); }); },1200);
 }
 async function cloudPull(force){
+  /* 导入备份后尚未上传云端前，自动同步预检不得把刚导入的数据换回云端旧版 */
+  if(window._importForce && !force) return {ok:true,skipped:'local-newer'};
   /* 被限流后进入冷却：冷却期内不发请求，等冷却结束（或写入后强拉）再说 */
   if(!force && SYNC.cool && Date.now()<SYNC.cool) return {ok:true,cooled:true};
   SYNC.req=(SYNC.req||0)+1;   /* 建议9：本次打开实际发了多少次请求，家长端可查 */
@@ -1556,7 +1559,7 @@ async function cloudPull(force){
   /* 匿名额度被限流（403/429）时，用页面内的令牌再试一次，成功就记住以后都带令牌 */
   if(r.status===403 || r.status===429){
     try{
-      const r2=await fetch(url,{headers:ghHeaders(true),cache:'no-store'});
+      const r2=await fetch(url,{headers:ghHeaders(true),cache:'no-store',signal:_fetchTmo(15000)});
       if(r2.ok){ SYNC.authOk=true; SYNC.cool=0; r=r2; }
     }catch(e){}
   }
@@ -1609,7 +1612,10 @@ async function cloudPull(force){
      新设备首次连云就被云端静默覆盖。现在先问一次：保留本机 / 采用云端。 */
   if(!meta.hash && !force && !window.__adoptAsked){
     window.__adoptAsked=true;
-    if(typeof askAdopt==='function'){ try{ askAdopt(data, cloudSha, cloudH, localH); }catch(e){} return {ok:true,asked:'first-adopt'}; }
+    if(typeof askAdopt==='function'){
+      try{ cleanDBLists(data); askAdopt(data, cloudSha, cloudH, localH); return {ok:true,asked:'first-adopt'}; }
+      catch(e){ window.__adoptAsked=false; throw new Error('云端数据异常，未覆盖本机'); }
+    }
   }
   const dirty = meta.hash ? (localH!==meta.hash) : true;   /* 没基线按"有过改动"处理：宁可多问一句，也不覆盖 */
   /* P2：优先比 rev 版本号（每台设备每次保存 +1），时间只做兜底 —— 时钟漂移不再能翻转胜负 */
@@ -1672,7 +1678,7 @@ async function cloudPull(force){
   if(!DB.child||!DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
   if(!DB.activePet&&DB.pets.length) DB.activePet=DB.pets[0].id;
   try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){}
-  syncMetaSet({sha:cloudSha,hash:cloudH,at:Date.now()}); window._pullOk=true;
+  syncMetaSet({sha:cloudSha,hash:dbHash(DB),at:Date.now()}); window._pullOk=true;
   SYNC.state='ok'; SYNC.fail=0; SYNC.nextAt=0; SYNC.lastPull=Date.now(); syncPaint();
   deviceSync();
   cloudState.lastPull=Date.now();
@@ -1694,6 +1700,7 @@ async function cloudPush(){
     if(!_okPush) throw new Error('云端数据还没取回，暂不上传');
     window._pullOk=true;
   }
+  cleanDBLists(DB);
   const h=dbHash(), meta=syncMeta();
   if(h===meta.hash) return {ok:true,skipped:true};     /* 内容没变就不传，避免空写覆盖别人 */
   cloudBusy=true; cloudState.lastErr='';
@@ -1718,10 +1725,12 @@ async function cloudPush(){
         }
       }catch(e){ _pushTieLose=false; }
     }
-    if(cloudData && ((Number(cloudData.rev)||0) > (Number(DB&&DB.rev)||0) || _pushTieLose) &&
+    if(!window._importForce && cloudData && ((Number(cloudData.rev)||0) > (Number(DB&&DB.rev)||0) || _pushTieLose) &&
        dbHash(cloudData)!==h && dbHash(cloudData)!==meta.hash){
-      await cloudPull(false).catch(()=>{});
-      toast(_pushTieLose?'rev 相同，设备号裁决云端胜，已取回最新数据':'云端已有更新，已先取回最新数据');
+      const _pr=await cloudPull(false).catch(()=>null);
+      toast(_pr&&(_pr.applied||_pr.same||_pr.empty)
+        ? (_pushTieLose?'rev 相同，设备号裁决云端胜，已取回最新数据':'云端已有更新，已先取回最新数据')
+        : '云端已有更新，本次未取回，请稍后重试');
       return {ok:false,remoteNewer:true};
     }
     if(DB) DB.updatedAt=Date.now();
@@ -1736,19 +1745,24 @@ async function cloudPush(){
           /* 409：解析当时真实云端内容，重跑裁决；备份必须是被覆盖的那一版，不能用预检旧数据 */
           var _fresh=null;
           try{ if(g2j&&g2j.content) _fresh=JSON.parse(decJson(ghB64d(g2j.content))); }catch(e){}
-          try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:_fresh||null,reason:'push-409'})); }catch(e){}
-          /* 409 说明云端文件确实变了；解不开就别盲写，否则会把云端现有数据覆盖掉 */
+          /* 409 说明云端文件确实变了；解不开就别盲写，也别用空 cloud 覆盖已有有效冲突备份 */
           if(!_fresh){
+            window._importForce=false;
             toast('云端数据没解开（令牌或家庭配对码不符），本次不上传');
             return {ok:false,remoteNewer:true};
           }
+          try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:_fresh,reason:'push-409'})); }catch(e){}
           if(dbHash(_fresh)!==h){
-            try{ await cloudPull(false); }catch(e){}
-            toast('别的设备刚改过，已取回最新数据，请重试');
+            window._importForce=false;
+            let _pr2=null; try{ _pr2=await cloudPull(false); }catch(e){}
+            toast(_pr2&&(_pr2.applied||_pr2.same||_pr2.empty)
+              ? '别的设备刚改过，已取回最新数据，请重试'
+              : '别的设备刚改过，本次未取回，请稍后重试');
             return {ok:false,remoteNewer:true};
           }
           const r2=await fetch(ghURL(),{method:'PUT',headers:Object.assign(ghHeaders(true),{'Content-Type':'application/json'}),body:JSON.stringify(body),signal:_fetchTmo(15000)});
           if(r2.ok){ const j2=await r2.json().catch(()=>null);
+            window._importForce=false;
             ghSet({lastPush:Date.now()});
             syncMetaSet({sha:(j2&&j2.content&&j2.content.sha)||'',hash:h,at:Date.now()});
             SYNC.state='ok'; SYNC.fail=0; SYNC.nextAt=0; SYNC.lastPush=Date.now(); syncPaint();
@@ -1758,6 +1772,7 @@ async function cloudPush(){
       throw new Error('上传失败 HTTP '+r.status+' '+txt.slice(0,90));
     }
     const okj=await r.json().catch(()=>null);
+    window._importForce=false;
     ghSet({lastPush:Date.now()});
     syncMetaSet({sha:(okj&&okj.content&&okj.content.sha)||'',hash:h,at:Date.now()});
     setTimeout(()=>{ cloudSnapshot(); },1200);
@@ -1842,7 +1857,7 @@ const IS_HOSTED = /\.doubao\.link|\.feishu\.link/.test(location.hostname);
    任何修改 —— 程序、样式、素材、配置、缓存清单、SW 桶名、更新对比 —— 全部认这一个号。
    全站只有下面这一行是字面量，其余都是派生的，永不再出现「素材号 / 页面号 / 产品号」三套数对不上的情况。
    升档只跑一条命令：node _tools\_bump.js 3.26（会同时写这里、sw.js 两个桶、manifest.imgVer、version.json、packManifest 的 ?v=） */
-const GVER = '3.7.3';
+const GVER = '3.7.5';
 /* 下面两个是历史名字的兼容别名，值恒等于 GVER；新代码请直接用 GVER */
 const IMG_V = GVER;
 const PAGE_V = GVER;
@@ -2070,8 +2085,10 @@ async function imgBgSync(opts){
     };
     await Promise.all(Array.from({length:CONC},function(){ return worker(); }));
     st.running=false; st.ms=Date.now()-st.t0; IMGBG=st;
-    try{ await pcScan(true); pcSaveState(); }catch(e){}
-    try{ await primeBlobs(true); }catch(e){}
+    if(!auto){
+      try{ await pcScan(true); pcSaveState(); }catch(e){}
+      try{ await primeBlobs(true); }catch(e){}
+    }
     if(!opts.silent){ try{ render(); }catch(e){} }
     return st;
   })();
@@ -2114,13 +2131,18 @@ async function primeBlobs(silent){
     const prio=prioImgKeys();
     const map={};
     let nCached=0;
-    for(const req of reqs){
+    const entries=await Promise.all(reqs.map(async function(req){
       const key=String(req.url||'').replace(/^.*?\/pets\//,'').replace(/\.png$/,'');
-      const res=await c.match(req);
-      if(res) nCached++;
-      if(!res||!prio.has(key)) continue;
-      try{ const blob=await res.blob(); map[req.url]=URL.createObjectURL(blob); }catch(e){}
-    }
+      let res=null;
+      try{ res=await c.match(req); }catch(e){}
+      return {url:String(req.url||''),res:res,prio:prio.has(key)};
+    }));
+    await Promise.all(entries.map(async function(e){
+      if(!e.res) return;
+      nCached++;
+      if(!e.prio) return;
+      try{ const blob=await e.res.blob(); map[e.url]=URL.createObjectURL(blob); }catch(err){}
+    }));
     const bk=Object.keys(map);
     if(bk.length>400){
       bk.slice(0,bk.length-400).forEach(k=>{ try{ URL.revokeObjectURL(map[k]); }catch(e){} delete map[k]; });
@@ -2246,29 +2268,27 @@ function pcUrls(u){
   return out;
 }
 /* 兼容老地址（不带指纹的裸路径 / ?v=版本号）：只用于读判断，不作新写入的键 */
-function pcAnyHit(hit,u){
+function pcAnyHit(hit,tails,u){
   if(pcHit(hit,u)) return true;
-  const tail=String(u).split('?')[0];
-  for(const k of hit){ if(String(k).split('?')[0].endsWith(tail)) return true; }
-  return false;
+  return tails.has(String(u).split('?')[0]);
 }
 function pcHit(hit,u){ const us=pcUrls(u); for(let i=0;i<us.length;i++){ if(hit.has(us[i])) return true; } return false; }
 async function pcScan(save){
   const list=pcList();
   PCS.total=list.length||400;
-  const hit=new Set();
+  const hit=new Set(), tails=new Set();
   try{
     if('caches' in window){
       const c=await caches.open(IMG_CACHE);
       const ks=await c.keys();
-      for(const r of ks){ try{ hit.add(String(r.url||'')); }catch(e){} }
+      for(const r of ks){ try{ const u=String(r.url||''); hit.add(u); tails.add(u.split('?')[0]); }catch(e){} }
     }
   }catch(e){}
   const items={}; let thu=0;
   for(const it of list){
     /* 「已下载」以主图（512 全屏那张）为准：只要主图在本机，离线就能看清宠物；
        缩略只影响列表小图出图速度，缺了有网时现拉，不阻塞状态 */
-    const hasMain=pcAnyHit(hit,it.main);
+    const hasMain=pcAnyHit(hit,tails,it.main);
     if(pcHit(hit,it.thumb) && pcHit(hit,it.thumbS)) thu++;
     items[it.key]= hasMain ? 'done' : (PCS.items[it.key]==='fail' ? 'fail' : 'todo');
   }
@@ -2331,7 +2351,7 @@ async function pcRun(list,opts){
         for(let a=0;a<alts.length && !ok;a++){
           for(let k=0;k<2 && !ok;k++){
             try{
-              const r=await fetch(alts[a],{cache:'default'});   /* default 允许复用 HTTP 缓存 */
+              const r=await fetch(alts[a],{cache:'default',signal:_fetchTmo(15000)});   /* default 允许复用 HTTP 缓存 */
               if(r && r.ok){
                 const len=Number(r.headers.get('content-length'))||0;
                 await c.put(alts[a],r.clone());
@@ -3050,16 +3070,22 @@ function initFsGate(){
 const balance = () => DB.ledger.reduce((a,b)=>a+(Number(b&&b.delta)||0),0);
 const taskById = id => DB.tasks.find(t=>t.id===id);
 function taskActiveOn(t,ds){
+  if(!t || !t.cycle || typeof t.cycle!=='object') return false;
   const d=ymd(ds), wd=d.getDay(), dom=d.getDate();
   if(ds < t.startDate) return false;
-  const span=Math.floor((d - ymd(t.startDate))/86400000);
-  if(!t || !t.cycle || typeof t.cycle!=='object') return false;
+  /* 按 UTC 日历日算天数差：夏令时 23/25 小时日不会让 interval 排期整体顺延 */
+  const st=ymd(t.startDate);
+  const span=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())
+    - Date.UTC(st.getFullYear(),st.getMonth(),st.getDate()))/86400000);
   switch(t.cycle.type){
     case 'daily': return true;
     case 'weekly': return Array.isArray(t.cycle.days) && t.cycle.days.includes(wd);
-    case 'monthly': return dom === t.cycle.dom;
+    case 'monthly': return dom === Math.min(31,Math.max(1,Math.round(Number(t.cycle.dom)||1)));
     case 'once': return ds === t.startDate;
-    case 'interval': return span>=0 && span % t.cycle.n === 0;
+    case 'interval': {
+      const n=Math.min(60,Math.max(2,Math.round(Number(t.cycle.n)||2)));
+      return span>=0 && span % n === 0;
+    }
     default: return false;
   }
   return false;
@@ -3137,7 +3163,7 @@ function taskFromDraft(d,cat){
 }
 function capOf(taskId){
   const t=taskById(taskId)||{};
-  const lim=Number(t.maxPerDay||DB.maxPerDayDefault||1);
+  const lim=Math.max(1,Math.min(10,Number(t.maxPerDay||DB.maxPerDayDefault||1)));
   return lim>0?lim:0;
 }
 function doneToday(taskId){
@@ -3439,7 +3465,8 @@ function approve(instId,silent){
   i.state='approved'; i.reviewedAt=Date.now(); addLed('task',t.points,i.taskId,'任务通过：'+t.title);
   /* 允许一天做多次：还没到上限就再补一条，孩子可以接着做 */
   const lim=capOf(i.taskId);
-  if(lim>1 && doneToday(i.taskId)<lim &&
+  if(t.active && taskActiveOn(t, today()) &&
+     lim>1 && doneToday(i.taskId)<lim &&
      !DB.instances.some(x=>x.taskId===i.taskId&&x.date===today()&&['pending','submitted','rejected'].includes(x.state)) &&
      DB.instances.filter(x=>x.taskId===i.taskId&&x.date===today()).length<lim)
     DB.instances.push({id:uid(),taskId:i.taskId,date:today(),state:'pending'});
@@ -4272,7 +4299,7 @@ function viewTasks(){
       : st==='submitted'?`<span class="chip blue">待家长审核</span>`
       : st==='rejected'?`<span class="chip red">被驳回：${esc(i.reason||'')}</span>`
       : late?`<span class="chip soft">已超时 · 可补交</span>`:`<span class="chip">待完成</span>`;
-    return `<div class="task${picked?' sel':''}" data-inst="${i.id}" data-task="${t.id}">
+    return `<div class="task${picked?' sel':''}" data-inst="${esc(String(i.id))}" data-task="${esc(String(t.id))}">
       ${can?`<input type="checkbox" class="pick" ${picked?'checked':''} data-act="pick" data-id="${esc(String(i.id))}" aria-label="勾选这项任务">`:''}
       <div class="ico">${icoOf(t)}</div>
       <div class="body">
@@ -4795,7 +4822,7 @@ function viewParentMore(){
           <div class="field"><label>孩子昵称</label>
             <input id="nm_child" value="${esc(DB.child.name)}" maxlength="12" placeholder="如 小雨"></div>
           <div class="field"><label>要改名的宠物</label>
-            <select id="nm_pet">${DB.pets.map(p=>`<option value="${p.id}">${esc(SP(p.speciesId).name)}${p.nick?'（'+esc(p.nick)+'）':''}</option>`).join('')||'<option value="">还没领养宠物</option>'}</select></div>
+            <select id="nm_pet">${DB.pets.map(p=>`<option value="${esc(String(p.id))}">${esc(SP(p.speciesId).name)}${p.nick?'（'+esc(p.nick)+'）':''}</option>`).join('')||'<option value="">还没领养宠物</option>'}</select></div>
           <div class="field"><label>宠物昵称</label>
             <input id="nm_petname" maxlength="10" placeholder="如 团子、小橘"></div>
           <div class="row" style="gap:8px;">
@@ -5107,7 +5134,7 @@ function viewReport(){
 /* ---------- 跨设备同步码（不依赖账号） ---------- */
 const b64e = s => btoa(unescape(encodeURIComponent(s)));
 const b64d = s => decodeURIComponent(escape(atob(s)));
-function makeSyncCode(){ try{ return 'XC1:'+b64e(JSON.stringify(DB)); }catch(e){ return ''; } }
+function makeSyncCode(){ try{ const o=Object.assign({},DB); delete o.pin; return 'XC1:'+b64e(JSON.stringify(o)); }catch(e){ return ''; } }
 function makePairCode(){
   try{
     const t=ghTok(); if(!t) return '';
@@ -5124,9 +5151,11 @@ function parseSyncCode(str){
     }catch(e){ return null; }
   }
   if(!s.startsWith('XC1:')) return null;
+  if(s.length>28*1024*1024) return null;
   try{
     const d=JSON.parse(b64d(s.slice(4)));
     if(!d||!Array.isArray(d.tasks)||!Array.isArray(d.ledger)||!Array.isArray(d.pets)) return null;
+    if(validateBackup(d)) return null;
     return cleanPhotos(d);
   }catch(e){ return null; }
 }
@@ -6048,8 +6077,9 @@ document.addEventListener('click', e=>{
     }
     case 'famoff': {
       MODAL={type:'confirm',title:'关闭家庭配对码',desc:'关闭后云端回到基础加密（仍是乱码，但保护少一层）。确定关闭吗？',
-        next:()=>{ famSet(''); DB.familyCodeOn=false; save();
-          cloudPush(false).then(()=>toast('已关闭配对码')).catch(e=>toast(cloudErrMsg(e))); }};
+        next:()=>{ const old=famCode(); famSet(''); DB.familyCodeOn=false; save();
+          cloudPush(false).then(()=>toast('已关闭配对码'))
+            .catch(e=>{ famSet(old); DB.familyCodeOn=true; save(); toast(cloudErrMsg(e)); }); }};
       render(); break;
     }
     case 'fcok': {
@@ -6057,7 +6087,7 @@ document.addEventListener('click', e=>{
       if(c.length!==6){ toast('要输入 6 位数字'); break; }
       famSet(c); fcAskReset(); MODAL=null; render();
       toast('正在解锁…');
-      cloudPull(true).then(r=>{ toast(r&&r.same?'配对码正确，已是最新':'配对码正确，数据已同步到本机'); })
+      cloudPull(true).then(r=>{ toast(r&&r.skipped==='local-newer'?'配对码正确，本机较新，未覆盖本机数据':(r&&r.same?'配对码正确，已是最新':'配对码正确，数据已同步到本机')); })
         .catch(e=>{ famSet(''); toast('配对码好像不对，再试一次'); });
       break;
     }
@@ -6222,7 +6252,7 @@ document.addEventListener('click', e=>{
         famSet(d.c||'');
         render();
         toast('已接上云端，正在拉最新数据…');
-        cloudPull(true).then(r=>{ toast(r&&r.same?'已是最新数据':'已拉到最新数据'); render(); })
+        cloudPull(true).then(r=>{ toast(r&&r.skipped==='local-newer'?'本机较新，未覆盖本机数据':(r&&r.same?'已是最新数据':'已拉到最新数据')); render(); })
           .catch(e=>{ toast(cloudErrMsg(e)); render(); });
         break;
       }
@@ -6231,8 +6261,7 @@ document.addEventListener('click', e=>{
         danger:true,okText:'确认覆盖',
         next:()=>{
           DB=d;
-          if(!DB.pin||!/^\d{6}$/.test(String(DB.pin))) DB.pin='258096';
-          DB.pin=String(DB.pin);
+          DB.pin=String(DB.pin||'258096');   /* 同步码不含家长验证码，保留本机设置 */
           cleanDBLists(DB);
           if(!DB.child||!DB.child.name) DB.child={name:'小雨',avatar:'🐣',age:7};
           save(); MODAL=null; render(); toast('已同步完成');
@@ -6505,7 +6534,7 @@ document.addEventListener('click', e=>{
       ghSet(v?{token:v,off:false}:{token:'',off:true});
       toast(v?'已保存，正在拉取云端数据…':'已清除令牌');
       render();
-      if(v) cloudPull(true).then(r=>{ toast(r.empty?'云端还没有数据，先点「立即上传」':'已同步云端数据'); render(); }).catch(e=>toast(e.message));
+      if(v) cloudPull(true).then(r=>{ toast(r&&r.skipped==='local-newer'?'本机较新，未覆盖本机数据':(r.empty?'云端还没有数据，先点「立即上传」':'已同步云端数据')); render(); }).catch(e=>toast(e.message));
       break;
     }
     case 'ghauto': {
@@ -6652,12 +6681,23 @@ function validateBackup(d){
     if(!t||typeof t!=='object'||!t.id||typeof t.title!=='string') return '任务记录不完整';
     if(t.cycle!==undefined && (!t.cycle||typeof t.cycle!=='object'
       || ['daily','weekly','monthly','once','interval'].indexOf(t.cycle.type)<0)) return '任务周期不认识';
+    if(t.cycle && t.cycle.type==='interval' && t.cycle.n!==undefined
+      && (!Number.isFinite(Number(t.cycle.n))||Number(t.cycle.n)<2||Number(t.cycle.n)>60)) return '任务间隔超范围';
+    if(t.cycle && t.cycle.type==='monthly' && t.cycle.dom!==undefined
+      && (!Number.isFinite(Number(t.cycle.dom))||Number(t.cycle.dom)<1||Number(t.cycle.dom)>31)) return '任务月日超范围';
+    if(t.maxPerDay!==undefined && (!Number.isFinite(Number(t.maxPerDay))||Number(t.maxPerDay)<1||Number(t.maxPerDay)>10)) return '任务每日上限超范围';
     if(t.points!==undefined && (!Number.isFinite(Number(t.points))||Number(t.points)<0||Number(t.points)>100000)) return '任务积分超范围';
   }
   for(const l of d.ledger) if(!l||typeof l!=='object'||!Number.isFinite(Number(l.delta))) return '积分流水不是数字';
   for(const i of (d.instances||[])) if(!i||typeof i!=='object'||!i.id) return '打卡记录缺 id';
   for(const r of (d.rewards||[])) if(!r||typeof r!=='object'||!r.id||typeof r.name!=='string') return '奖励记录不完整';
   for(const r of (d.redemptions||[])) if(!r||typeof r!=='object'||!r.id||!Number.isFinite(Number(r.cost))) return '兑换记录不完整';
+  if(d.maxPerDayDefault!==undefined && (!Number.isFinite(Number(d.maxPerDayDefault))||Number(d.maxPerDayDefault)<1||Number(d.maxPerDayDefault)>10)) return '默认每日上限超范围';
+  for(const k in lim){
+    for(const row of (d[k]||[])){
+      if(row && row.id!==undefined && (typeof row.id!=='string' || !/^[^<>"'\s]{1,64}$/.test(row.id))) return k+' 的 id 不合法';
+    }
+  }
   return '';
 }
 function importJson(){
@@ -6677,10 +6717,14 @@ function importJson(){
     d.pin=String(DB.pin||'258096');   /* 备份不含验证码，保留本机设置 */
     if(!d.child||!d.child.name) d.child={name:'小雨',avatar:'🐣',age:7};
     cleanPhotos(d);
+    try{ localStorage.setItem('xingchong_conflict',JSON.stringify({ts:Date.now(),mine:DB,cloud:d,reason:'import'})); }catch(e){}
+    window._importForce=true;   /* 显式导入：本次上传前不让自动同步把导入数据换回云端旧版 */
     DB=d; save(); MODAL=null; render();
     try{ if('caches' in window){ syncImgVer().then(()=>initImgCache()).catch(()=>{}); } }catch(e){}
     toast('导入完成'+(meta.imgVer?('（备份图片版本 v'+meta.imgVer+'）'):'')+'，正在核对宠物图');
   }catch(e){ toast(String((e&&e.message)||'文件格式不对').slice(0,60)); } };
+  fr.onerror=()=>toast('文件读取失败，请重新选择');
+  fr.onabort=()=>toast('文件读取已中断，请重新选择');
   fr.readAsText(f);
 }
 
@@ -7032,7 +7076,7 @@ window.addEventListener('error',function(ev){ try{ var d=document.getElementById
         +'<div class="v4muted sm">两种都会先把对方存一份快照（xingchong_conflict），选错还能找回。</div>'
         +'</div>';
       document.body.appendChild(box);
-    }catch(e){}
+    }catch(e){ window.__adoptAsked=false; try{ syncSay('云端数据异常，未覆盖本机'); }catch(e2){} }
   };
 
   /* ---------- 3) 远端摘要 + 联网立即补拉（P3） ---------- */
